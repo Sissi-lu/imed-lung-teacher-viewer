@@ -7,6 +7,7 @@ const run=s=>vm.runInContext(s,c);
 const app=fs.readFileSync(path.join(__dirname,'../app.js'),'utf8');
 run(app.slice(app.indexOf('function localizationRequired'),app.indexOf('const windows=')));
 run(fs.readFileSync(path.join(__dirname,'../localization.js'),'utf8'));
+run(require('./teaching_policy_fixture.cjs'));
 const teaching=fs.readFileSync(path.join(__dirname,'../teaching.js'),'utf8');
 run(teaching.slice(0,teaching.indexOf('// Navigation is kept')));
 assert.equal(run('localizationIndex({clientX:100,clientY:50})'),null,'letterbox is not CT');

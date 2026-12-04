@@ -16,6 +16,8 @@ window.resultProvider={
   const read=async path=>{const r=await fetch(path);if(!r.ok)throw Error('读取失败：'+path);return r};
   const decode=async path=>{const r=await read(path);return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()};
   const [meta,ct,mask]=await Promise.all([read('data/case.json').then(r=>r.json()),decode('data/ct.bin.gz'),decode('data/mask.bin.gz')]);
+  // Older static bundles contain Word tables in sections.
+  if(!meta.referenceAnswers)meta.sections=[];
   return {meta,ct:new Int16Array(ct),mask:new Uint8Array(mask)};
  }
 };

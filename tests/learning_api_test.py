@@ -6,8 +6,12 @@ from pathlib import Path
 import re
 import tempfile
 import threading
+from types import SimpleNamespace
 import unittest
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+
+from case_reports import B203_GRADING_POLICY
+from case_catalog import select_practice_cases
 
 
 class LearningApiTest(unittest.TestCase):
@@ -25,9 +29,12 @@ class LearningApiTest(unittest.TestCase):
         project = Path(__file__).resolve().parents[1]
         source = ast.parse((project / 'remote_server.py').read_text(encoding='utf-8'))
         handler = next(node for node in source.body if isinstance(node, ast.ClassDef) and node.name == 'BaseHandler')
+        self.b203_reports = {}
         namespace = {
             'SimpleHTTPRequestHandler': SimpleHTTPRequestHandler,
             'ROOT': project, 'DATA': self.data, 're': re, 'json': json,
+            'ROWS': {}, 'B203_REPORTS': self.b203_reports, 'B203_GRADING_POLICY': B203_GRADING_POLICY,
+            'select_practice_cases': select_practice_cases, 'args': SimpleNamespace(case_limit=30),
             'load': lambda case_id: {'meta': {'caseId': case_id}, 'ct': b'ct', 'mask': b'mask'},
         }
         exec(compile(ast.Module(body=[handler], type_ignores=[]), 'remote_server.py', 'exec'), namespace)
@@ -80,6 +87,41 @@ class LearningApiTest(unittest.TestCase):
             with self.subTest(kind=kind):
                 status, _, body = self.request('/api/cases/30/' + kind)
                 self.assertEqual((status, body), (200, content))
+
+    def test_grading_policy_is_served_from_the_data_root(self):
+        path = '/data/teaching-grading-policy.js'
+        self.assertEqual(self.request(path)[0], 404)
+        policy = self.data / B203_GRADING_POLICY
+        policy.parent.mkdir(parents=True)
+        policy.write_bytes(b'const teachingGradingPolicy={};')
+        self.assertEqual(self.request(path), (200, 'application/javascript; charset=utf-8', policy.read_bytes()))
+
+    def test_catalog_includes_only_b203_cases_with_ct_and_seg(self):
+        self.b203_reports.update({
+            cid: {'suitability': '中', 'referenceAnswers': {'density': '实性', 'long': size}}
+            for cid, size in [('10', '20'), ('4', '10'), ('30', '15'), ('50', '25')]
+        })
+        for cid, suffixes in {
+            '10': ['.nii.gz', '.seg.nrrd'],
+            '4': ['.nii.gz', '.seg.nrrd'],
+            '30': ['.nii.gz'],
+            '50': ['.seg.nrrd'],
+            '99': ['.nii.gz', '.seg.nrrd'],
+        }.items():
+            case = self.data / 'Pulm' / cid
+            case.mkdir(parents=True)
+            for suffix in suffixes:
+                (case / (cid + suffix)).touch()
+
+        status, _, body = self.request('/api/cases')
+        self.assertEqual(status, 200)
+        self.assertEqual([(row['id'], row['difficulty']) for row in json.loads(body)['cases']],
+                         [('10', 'easy'), ('4', 'medium')])
+
+        self.b203_reports.clear()
+        status, _, body = self.request('/api/cases')
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)['cases'], [])
 
 
 if __name__ == '__main__':

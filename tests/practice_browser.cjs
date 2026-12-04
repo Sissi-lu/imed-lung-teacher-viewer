@@ -1,17 +1,65 @@
 const assert=require('node:assert/strict');const {chromium}=require('playwright');const zlib=require('zlib');const fs=require('fs');
 (async()=>{const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true,args:['--no-sandbox']});const page=await browser.newPage({viewport:{width:1600,height:1100}});let errors=[];page.on('pageerror',e=>errors.push(e.message));
 const dims=[32,32,2],ct=Buffer.alloc(4096),mask=Buffer.alloc(2048);for(let y=10;y<=20;y++)for(let x=10;x<=20;x++)mask[y*32+x]=mask[1024+y*32+x]=1;
-await page.route('**/api/cases',r=>r.fulfill({json:{cases:[{id:'30',examId:'TEST',hasMask:true,hasReport:true}]}}));
-await page.route('**/api/cases/30/*',r=>{let kind=r.request().url().split('/').pop();if(kind==='meta')return r.fulfill({json:{caseId:'30',examId:'TEST',dims,spacing:[1,1,1],target:0,maskVoxels:121,hasMask:true,sections:[{title:'径线',rows:[['结节径线','长径__11__ mm × 垂直短径__7__ mm；另测上下径__14__ mm']]}],displayGeometry:{flipX:false,flipY:false,reverseZ:false,verified:true}}});return r.fulfill({body:zlib.gzipSync(kind==='ct'?ct:mask),contentType:'application/octet-stream'})});
+await page.route('**/api/cases',r=>r.fulfill({json:{cases:[{id:'388',examId:'TEST',hasMask:true,hasReport:true,difficulty:'demo'}]}}));
+await page.route('**/api/cases/388/*',r=>{let kind=r.request().url().split('/').pop();if(kind==='meta')return r.fulfill({json:{caseId:'388',examId:'TEST',dims,spacing:[1,1,1],target:0,maskVoxels:121,hasMask:true,referenceAnswers:{long:'11',short:'7',height:'14',signs:{'贴邻胸膜':'无','胸膜牵拉':'','血管集束':'无法判断','空气支气管征':'无'},enhance:'无法可靠评估'},sections:[{title:'尺寸（mm）',rows:[['长径','11'],['短径','7'],['上下径','14']]}],displayGeometry:{flipX:false,flipY:false,reverseZ:false,verified:true}}});return r.fulfill({body:zlib.gzipSync(kind==='ct'?ct:mask),contentType:'application/octet-stream'})});
 await page.route('**/api/practice/submissions',r=>r.fulfill({json:{submissionId:'test',passed:true,dice:.75,score:18.75,applicable:true,precision:.6,recall:1}}));
 await require('./account_fixture.cjs')(page);
 await page.goto(process.env.PRACTICE_BASE_URL||'http://127.0.0.1:8765/');
 assert.equal(await page.locator('.launch-actions button').count(),1);assert.equal(await page.locator('.launch-actions button').getAttribute('id'),'startExplore');assert.equal(await page.locator('#selectCaseLaunch, #startImport').count(),0);
-await page.click('#startExplore');await page.waitForSelector('#caseDialog[open]');await page.click('#closeCases');assert.equal(await page.locator('.app').isVisible(),true);assert.match(await page.locator('#import').textContent(),/阅片练习/);await page.click('#import');await page.waitForSelector('#caseDialog[open]');assert.equal(await page.locator('[data-level]').count(),3);console.log('single homepage entry and first practice step passed');await page.click('[data-level="application"]');await page.click('.case-option');await page.waitForFunction(()=>!!document.querySelector('#practiceBadge').textContent);
+await page.click('#startExplore');await page.waitForSelector('#caseDialog[open]');await page.click('#closeCases');assert.equal(await page.locator('.app').isVisible(),true);assert.match(await page.locator('#import').textContent(),/阅片练习/);await page.click('#import');await page.waitForSelector('#caseDialog[open]');assert.equal(await page.locator('[data-level]').count(),3);console.log('single homepage entry and first practice step passed');await page.click('[data-level="application"]');assert.equal(await page.locator('.case-option[data-difficulty="demo"] .case-difficulty').textContent(),'示例');assert.equal(await page.locator('.case-option[data-difficulty="demo"]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(221, 242, 255)');await page.click('.case-option');await page.waitForFunction(()=>!!document.querySelector('#practiceBadge').textContent);
+await page.waitForSelector('#demoTour:not([hidden])');
+assert.match(await page.locator('#demoTourTitle').textContent(),/浏览 CT 切片/);
+assert.match(await page.locator('#demoTourProgress').textContent(),/示例 388/);
+assert.equal(await page.evaluate(()=>{
+ const hole=document.querySelector('#demoTourHoles rect').getBoundingClientRect();
+ const track=document.querySelector('#slice').getBoundingClientRect();
+ return hole.top<=track.top-8 && hole.bottom>=track.bottom+8;
+}),true);
+assert.equal(await page.locator('#demoTourMask').isVisible(),true);
+assert.equal(await page.locator('#nextDemoTour').isDisabled(),true);
+assert.equal(await page.locator('#report').evaluate(el=>Boolean(el.closest('[inert]'))),true);
+await page.click('#closeDemoTour');
+assert.equal(await page.locator('#demoTourMask').isVisible(),false);
+assert.equal(await page.locator('#report').evaluate(el=>Boolean(el.closest('[inert]'))),false);
+await page.click('#openDemoTour');
+await page.click('#skipDemoTour');
+assert.equal(await page.locator('#demoTour').isVisible(),false);
+await page.click('#openDemoTour');
+await page.locator('#slice').press('End');
+await page.locator('#slice').press('Home');
+await page.click('#nextDemoTour');
+assert.match(await page.locator('#demoTourText').textContent(),/选择此帧/);
+assert.equal(await page.locator('#nextDemoTour').isDisabled(),true);
+await page.click('#prevDemoTour');
+assert.match(await page.locator('#demoTourProgress').textContent(),/1\/6/);
+await page.click('#nextDemoTour');
+
 await page.click('#practiceNew');assert.match(await page.locator('#practiceStatus').textContent(),/正在绘制第 1 个病灶/);assert.equal(await page.evaluate(()=>practiceData().sliceIndex),0);const rect=await page.locator('#ct').boundingBox();const xy=(x,y)=>[rect.x+(x+.5)*rect.width/32,rect.y+(y+.5)*rect.height/32];for(const p of [[10,10],[20,10],[20,20],[10,20]])await page.mouse.click(...xy(...p));await page.keyboard.press('Enter');assert.equal(await page.evaluate(()=>practiceData().polygons.length),1);
 await page.click('#measureToggle');await page.click('#practiceNew');assert.match(await page.locator('#practiceStatus').textContent(),/正在绘制第 2 个病灶/);assert.equal(await page.evaluate(()=>measureMode),false);assert.equal(await page.evaluate(()=>practiceData().polygons.length),1);
 for(const point of [[23,13],[27,13],[27,17],[23,17]]){const at=await page.evaluate(([x,y])=>{const f=measurementFrame();return[f.v.left+f.x+(x+.5)*f.scale,f.v.top+f.y+(y+.5)*f.scale]},point);await page.mouse.click(...at)}
-await page.keyboard.press('Enter');assert.equal(await page.evaluate(()=>practiceData().polygons.length),2);await page.click('#analyze');await page.waitForFunction(()=>document.querySelector('#analyze').textContent.includes('完成'));await page.click('#report');await page.waitForSelector('#vqaAnswer, .answer-options');if(process.env.PRACTICE_SCREENSHOT)await page.screenshot({path:process.env.PRACTICE_SCREENSHOT,fullPage:true});
+await page.keyboard.press('Enter');assert.equal(await page.evaluate(()=>practiceData().polygons.length),2);await page.click('#analyze');await page.waitForFunction(()=>document.querySelector('#analyze').textContent.includes('完成'));await page.click('#nextDemoTour');await page.click('#report');await page.waitForSelector('#vqaAnswer, .answer-options');if(process.env.PRACTICE_SCREENSHOT)await page.screenshot({path:process.env.PRACTICE_SCREENSHOT,fullPage:true});
+await page.click('#nextDemoTour');
+assert.match(await page.locator('#demoTourProgress').textContent(),/4\/6/);
+assert.equal(await page.locator('#demoTourHoles rect').count(),2);
+assert.equal(await page.locator('.viewer').evaluate(el=>Boolean(el.closest('[inert]'))),false);
+assert.equal(await page.locator('#reportPanel').evaluate(el=>Boolean(el.closest('[inert]'))),false);
+assert.equal(await page.locator('#nextDemoTour').isDisabled(),true);
+await page.getByRole('button',{name:/^第\d+题 肺段$/}).click();
+assert.equal(await page.locator('select#vqaAnswer').count(),1);
+await page.selectOption('#vqaAnswer','背段');
+assert.equal(await page.locator('#nextDemoTour').isEnabled(),true);
+await page.selectOption('#vqaAnswer','');
+assert.equal(await page.locator('#nextDemoTour').isDisabled(),true);
+await page.selectOption('#vqaAnswer','背段');
+
+assert.equal(await page.evaluate(()=>getDraft().answers.segment),'背段');
+await page.getByRole('button',{name:/^第\d+题 含气腔$/}).click();
+assert.match(await page.locator('#reportContent').textContent(),/标记的病灶内是否可见明显含气腔（包括空洞或囊腔）？/);
+await page.getByRole('radio',{name:'无',exact:true}).check();
+assert.equal(await page.evaluate(()=>getDraft().answers.cavity),'无');
+await page.click('#questionNext');
+assert.match(await page.locator('.question-card').textContent(),/邻近征象/);
 async function assertNoGtPixels(){assert.equal(await page.evaluate(()=>{const [r,g,b]=ctx.getImageData(15,15,1,1).data;return r===g&&g===b}),true,'CT canvas must not contain GT overlay in application/innovation')}
 async function assertOwnMasksOnly(){
  await assertNoGtPixels();assert.equal(await page.locator('#practiceOverlay image').count(),1);
@@ -23,15 +71,25 @@ async function assertOwnMasksOnly(){
 }
 await assertNoGtPixels();
 assert.match(await page.locator('#practiceFeedback').textContent(),/收紧多画/);
-await page.evaluate(()=>{const d=getDraft();d.answers={long:'7',short:'11'};d.findings='教学测试影像所见';d.diagnosis='教学测试诊断意见';submitLesson()});
+await page.click('#nextDemoTour');
+assert.equal(await page.locator('#nextDemoTour').isDisabled(),true);
+await page.click('#evaluate');
+await page.evaluate(()=>{const d=getDraft();d.answers={long:'7',short:'11',enhance:'轻度强化'};d.findings='教学测试影像所见';d.diagnosis='教学测试诊断意见'});
+await page.click('#submitLesson');
+await page.click('#nextDemoTour');
+assert.equal(await page.locator('#nextDemoTour').isDisabled(),true);
 assert.match(await page.locator('.blackboard').textContent(),/可能把长短径填反/);
+assert.match(await page.locator('.review-row.right').filter({hasText:'邻近征象'}).textContent(),/征象答对 4\/4 项/);
+assert.match(await page.locator('.blackboard').textContent(),/强化选择「轻度强化」。当前资料不足以确认参考答案，本项仅计填写完成度。/);
 assert.equal(await page.locator('.blackboard > .feedback-list').first().locator('li').count(),3);
 assert.equal(await page.evaluate(()=>getDraft().evaluation.localizationScore),18.75);
 assert.equal(await page.evaluate(()=>getDraft().evaluation.feedback.summary.length),3);
+const downloadEvent=page.waitForEvent('download');await page.click('#export');const download=await downloadEvent;
+await page.click('#nextDemoTour');
+assert.equal(await page.locator('#demoTourMask').isVisible(),false);
 for(const skin of ['mint','peach','sunshine','lavender','ocean','forest','sakura','night']){await page.selectOption('#skinPicker',skin);assert.match(await page.locator('.blackboard').textContent(),/可能把长短径填反/)}
 await page.selectOption('#skinPicker','mint');
 if(process.env.FEEDBACK_REVIEW_SCREENSHOT)await page.screenshot({path:process.env.FEEDBACK_REVIEW_SCREENSHOT,fullPage:true});
-const downloadEvent=page.waitForEvent('download');await page.click('#export');const download=await downloadEvent;
 const exported=JSON.parse(fs.readFileSync(await download.path(),'utf8'));
 assert.match(exported.student.evaluation.feedback.summary.join(' '),/长短径填反/);
 await page.evaluate(()=>{delete getDraft().evaluation.feedback;showReview()});
