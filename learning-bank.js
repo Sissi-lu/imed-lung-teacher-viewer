@@ -63,7 +63,7 @@ const learningBankTools = (() => {
       saved.optionOrder[question.id] = validOrder ? [...order] : shuffled(ids);
     }
     const viewed = Array.isArray(stored?.viewed) ? stored.viewed : [];
-    saved.viewed = ['normal', 'lesion', 'quality'].filter(id => viewed.includes(id));
+    saved.viewed = [...new Set(bank.questions.map(question => question.group))].filter(id => viewed.includes(id));
     return saved;
   }
 
