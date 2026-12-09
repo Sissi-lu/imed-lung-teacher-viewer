@@ -9,7 +9,7 @@ function updateImageInfo(){
  const seed=Array.from(key).reduce((n,c)=>n*31+c.charCodeAt(0),0)>>>0;
  const names=['林知远','陈清和','沈星宁','苏予安','许云舒','周景初'];
  $('#patientLabel').textContent='姓名：'+names[seed%names.length];
- $('#caseNo').textContent='SIM-'+String(100000+seed%900000);
+ $('#caseNo').textContent=window.resultProvider.caseLabel(reportMeta?.caseId)||'SIM-'+String(100000+seed%900000);
  $('#patientDemographics').textContent=`年龄：${reportMeta?.patientAge||'未提供'} · 性别：${reportMeta?.patientSex||'未提供'}`;
  $('#exam').textContent='教学示例 · 姓名及ID为虚构';
  $('#scanInfo').textContent=`${dims[0]} × ${dims[1]} · ${dims[2]} 层`;

@@ -1,6 +1,7 @@
 """Read-only laboratory data service. Run under the deploying user's account."""
 import argparse,gzip,json,os,struct,threading,re
 from pathlib import Path
+import exam
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 import numpy as np
 import base64, urllib.request, urllib.error
@@ -118,19 +119,26 @@ class BaseHandler(SimpleHTTPRequestHandler):
       continue
      eligible[cid]=report
     cases=[]
-    for cid, difficulty in select_practice_cases(eligible,args.case_limit):
+    selected=select_practice_cases(eligible,args.case_limit)
+    if any(exam.is_exam_case(cid) for cid, _ in selected):
+     selected=select_practice_cases({cid:r for cid,r in eligible.items() if not exam.is_exam_case(cid)},args.case_limit)
+    for cid, difficulty in selected:
      row=ROWS.get(cid,{})
      cases.append({'id':cid,'examId':row.get('M','未匹配'),'hasStructuredReport':True,
                    'hasMask':True,'hasReport':bool(row.get('P')),'difficulty':difficulty})
-    return self.send_json({'server':'70服务器','cases':cases})
+    return self.send_json({'server':'70服务器','cases':cases+exam.catalog(eligible)})
    match=re.fullmatch(r'/api/cases/(\d+|upload_[0-9a-f]{32})/(meta|ct|mask)',path)
    if match:
-    cid,kind=match.groups(); result=self.load_case(cid)
-    if kind=='meta':return self.send_json(result['meta'])
+    cid,kind=match.groups()
+    if kind=='mask':exam.practice_only(cid)
+    result=self.load_case(cid)
+    if kind=='meta':
+     if exam.is_exam_case(cid):return self.send_json(exam.public_metadata(result['meta'],self.store,self.user,cid))
+     return self.send_json(result['meta'])
     return self.send_bytes(result[kind],'application/octet-stream')
    if path.startswith('/api/'):return self.send_error(404)
    # Serve only UI resources. No arbitrary directory listings or dataset paths.
-   allowed={'/accounts.js','/accounts.css','/account-workspace.js','/','/index.html','/style.css','/game.css','/app.js','/game.js','/result-provider.js','/cases.js','/demo-tour.js','/demo-tour.css','/localization.js','/teaching.js','/teaching.css','/measurement.js','/cartoon.js','/cartoon.css','/assets/lab-emblem.png','/assets/ei-logo.png','/practice.js','/practice.css','/image-info.js','/learning.js','/learning-bank.js','/learning.css'}
+   allowed={'/accounts.js','/accounts.css','/account-workspace.js','/','/index.html','/style.css','/game.css','/app.js','/game.js','/result-provider.js','/cases.js','/demo-tour.js','/demo-tour.css','/exam.js','/exam.css','/localization.js','/teaching.js','/teaching.css','/measurement.js','/cartoon.js','/cartoon.css','/assets/lab-emblem.png','/assets/ei-logo.png','/practice.js','/practice.css','/image-info.js','/learning.js','/learning-bank.js','/learning.css'}
    allowed.update(f'/assets/segment-atlas/{n:02}.jpg' for n in range(1,29))
    allowed.update({'/assets/segment-case.gif','/assets/report-ct-1.gif', '/assets/report-ct-2.gif', '/assets/report-ct-3.gif', '/assets/report-ct-4.gif', '/assets/report-ct-5.gif', '/assets/report-ct-6.jpg', '/assets/report-ct-7.jpg', '/assets/report-ct-8.gif', '/assets/report-ct-9.jpg', '/assets/report-ct-10.jpg', '/assets/report-ct-11.jpg', '/assets/report-ct-12.gif', '/assets/report-ct-13.gif', '/assets/report-ct-14.jpg', '/assets/report-ct-15.gif', '/assets/report-ct-16.gif', '/assets/report-ct-17.gif', '/assets/report-ct-18.jpg', '/assets/report-ct-19.jpg', '/assets/report-ct-20.jpg', '/assets/report-ct-21.jpg', '/assets/report-ct-22.gif', '/assets/report-ct-23.gif', '/assets/report-ct-24.jpg', '/assets/report-ct-25.jpg', '/assets/report-ct-26.gif', '/assets/report-ct-27.gif', '/assets/report-ct-28.gif'})
    if path not in allowed:return self.send_error(404)
@@ -154,7 +162,10 @@ class BaseHandler(SimpleHTTPRequestHandler):
    if not 0<size<=8*1024*1024:return self.send_json({'error':'请求体大小无效'},400)
    data=json.loads(self.rfile.read(size))
    path=self.path.split('?',1)[0]
+   if path=='/api/exams/submissions':
+    return self.send_json(exam.submit(data,self.load_case,self.store,self.user))
    if path=='/api/practice/submissions':
+    exam.practice_only(data.get('caseId'))
     result=submit_practice(data,self.load_case,args.practice_output_root)
     self.store.own_resource(result['submissionId'],self.user,'submission')
     return self.send_json(result)
@@ -177,7 +188,9 @@ class Handler(AccountHandler,BaseHandler):
  store=Store(args.user_data_root)
  secure_cookie=args.secure_cookie
  clinical_load=staticmethod(load)
- grade_preview=staticmethod(submit_practice)
+ grade_preview=staticmethod(exam.preview_practice)
+
+exam.open_store(Handler.store)
 
 print('Serving laboratory UI on port',args.port,'data',DATA,flush=True)
 ThreadingHTTPServer((args.host,args.port),Handler).serve_forever()
