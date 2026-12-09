@@ -119,7 +119,7 @@
   targets = selectors.map(selector => document.querySelector(selector)).filter(Boolean);
   lockBackground(document.body);
   title.textContent = heading;
-  document.querySelector('#demoTourProgress').textContent = `示例 ${caseId} · ${index + 1}/${steps.length}`;
+  document.querySelector('#demoTourProgress').textContent = `示例 ${window.resultProvider.caseLabel(caseId)||"病例"} · ${index + 1}/${steps.length}`;
   document.querySelector('#demoTourText').textContent = typeof description === 'string' ? description : description[mode];
   previous.hidden = index === 0;
   next.textContent = index === steps.length - 1 ? '完成引导' : '下一步';

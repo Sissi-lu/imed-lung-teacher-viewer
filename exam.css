@@ -1,0 +1,43 @@
+.case-option[data-difficulty="exam"] {
+  --case-difficulty-bg: #eee4fa;
+  --case-difficulty-edge: #b589d2;
+  --case-difficulty-ink: #472663;
+}
+
+#examCasesFilter {
+  display: block;
+  min-height: 44px;
+  margin-block: .65rem;
+  padding: .5rem 1.1rem;
+  border: 1px solid #b589d2;
+  border-radius: .65rem;
+  background: #f6effc;
+  color: #472663;
+  font-size: 17px;
+  font-weight: 750;
+}
+
+#examCasesFilter[aria-pressed="true"] {
+  background: #eee4fa;
+  border-color: #8853a8;
+}
+
+.exam-active #export,
+.exam-active #reviewReference,
+.exam-submitted :is(#practiceRestart, #practiceEdit) {
+  display: none;
+}
+
+.exam-result {
+  text-align: center;
+  padding: 2rem 1rem;
+}
+
+.exam-result p {
+  font-size: 2.5rem;
+  font-weight: 700;
+}
+
+.exam-result small {
+  font-size: 1rem;
+}
