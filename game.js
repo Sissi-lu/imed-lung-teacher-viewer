@@ -16,7 +16,33 @@ document.querySelector('.app').hidden=true;
 let soundOn=false,guideIndex=0;
 function chime(){if(!soundOn)return;try{const ac=new (window.AudioContext||window.webkitAudioContext)(),o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);o.frequency.setValueAtTime(660,ac.currentTime);o.frequency.exponentialRampToValueAtTime(880,ac.currentTime+.12);g.gain.setValueAtTime(.035,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.2);o.start();o.stop(ac.currentTime+.22);o.onended=()=>ac.close()}catch{}}
 function enter(){chime();launch.classList.add('leaving');document.querySelector('.app').hidden=false;companion.hidden=false;setTimeout(()=>{launch.hidden=true;launch.classList.remove('leaving')},400)}
-document.querySelector('#startExplore').onclick=enter;
+document.body.insertAdjacentHTML('beforeend',`<dialog id="exploreRoutes" class="guide-dialog" aria-labelledby="exploreRoutesTitle">
+  <form method="dialog" class="route-dismiss"><button aria-label="关闭路线选择">×</button></form>
+  <h2 id="exploreRoutesTitle">选择探索路线</h2>
+  <p class="route-intro">第一次来？从新手教程开始。</p>
+  <div class="route-options">
+    <button id="startTutorial" class="route-card route-tutorial" autofocus>
+      <span class="route-icon" aria-hidden="true">📖</span>
+      <strong>新手教程</strong>
+      <small>看图学定位、测量和结节判读。</small>
+      <span class="route-link">先学基础 →</span>
+    </button>
+    <button id="startReading" class="route-card route-reading">
+      <span class="route-icon" aria-hidden="true">🩻</span>
+      <strong>病例阅片</strong>
+      <small>选择病例和难度，开始实战练习。</small>
+      <span class="route-link">开始训练 →</span>
+    </button>
+  </div>
+</dialog>`);
+const exploreRoutes=document.querySelector('#exploreRoutes');
+document.querySelector('#startExplore').onclick=()=>exploreRoutes.showModal();
+document.querySelector('#startReading').onclick=()=>{exploreRoutes.close();enter()};
+document.querySelector('#startTutorial').onclick=()=>{
+  exploreRoutes.close();
+  launch.hidden=true;
+  document.querySelector('.lb-tutorial-entry').click();
+};
 document.querySelector('#sound').onclick=e=>{soundOn=!soundOn;e.currentTarget.textContent=soundOn?'♫ 音效开':'♫ 音效关';e.currentTarget.setAttribute('aria-label',soundOn?'关闭音效':'开启音效');chime()};
 document.querySelector('#guideIntro').onclick=()=>document.querySelector('#guideDialog').showModal();document.querySelector('#closeGuide').onclick=()=>document.querySelector('#guideDialog').close();
 document.querySelector('header').insertAdjacentHTML('beforeend','<button id="backLobby" class="quiet">⌂ 返回探索站</button>');
@@ -50,7 +76,7 @@ document.addEventListener('segmentation-started',()=>{guideStage='ready';focusGu
 document.addEventListener('segmentation-complete',()=>{guideStage='ready';focusGuideStep(2,true);chime()});
 document.addEventListener('report-opened',()=>{guideStage='ready';focusGuideStep(3,true);chime()});
 document.addEventListener('report-exported',()=>{guideStage='done';document.querySelectorAll('.quest-focus').forEach(e=>e.classList.remove('quest-focus'));document.querySelector('#botMessage').textContent='四步探索完成！病例报告已经导出，可以继续浏览或选择新的病例。';document.querySelector('#nextHint').disabled=false;document.querySelector('#nextHint').textContent='选择新病例 →'});
-document.querySelector('#startExplore').addEventListener('click',()=>{if(guideStage==='done')return;focusGuideStep(ct?(reportUnlocked?3:segmented?2:1):0,true)});
+document.querySelector('#startReading').addEventListener('click',()=>{if(guideStage==='done')return;focusGuideStep(ct?(reportUnlocked?3:segmented?2:1):0,true)});
 document.querySelector('.intro h1').innerHTML='肺部 CT 阅片训练<span class="cyan"> · 030</span>';document.querySelector('.intro p').textContent='完成病例阅片、结节定位与报告填写，提交后查看评估与复盘。';
 document.querySelector('.panel-heading span').textContent='训练流程';
 // Keep the supplied laboratory emblem unchanged, on a light enamel plaque.
@@ -64,7 +90,7 @@ for(let i=0;i<23;i++){const dot=document.createElement('i');dot.style.cssText=`-
 launch.prepend(particles);
 document.querySelector('.lab-scene').insertAdjacentHTML('beforeend','<div class="lab-orbit" aria-hidden="true"><i></i><i></i><i></i></div><div class="scene-beacon" aria-hidden="true"></div>');
 const warp=document.createElement('div');warp.className='warp-screen';warp.setAttribute('aria-hidden','true');warp.innerHTML='<div class="warp-ring"></div><span>正在进入影像实验室</span><small>准备探索档案 · 030</small>';document.body.append(warp);
-document.querySelector('#startExplore').addEventListener('click',()=>{warp.classList.remove('play');void warp.offsetWidth;warp.classList.add('play');setTimeout(()=>warp.classList.remove('play'),1050)});
+document.querySelector('#startReading').addEventListener('click',()=>{warp.classList.remove('play');void warp.offsetWidth;warp.classList.add('play');setTimeout(()=>warp.classList.remove('play'),1050)});
 document.querySelector('.hero-robot').addEventListener('click',()=>{const bubble=document.querySelector('.hero-bubble');const lines=['准备好了吗？点击「开始探索」出发！','拖动切片，看看影像里藏着什么细节。','我是小肺，今天也很高兴见到你！'];bubble.innerHTML=lines[Math.floor(Math.random()*lines.length)]+'<span>✦</span>';chime()});
 document.querySelector('.hero-robot').setAttribute('role','button');document.querySelector('.hero-robot').setAttribute('tabindex','0');document.querySelector('.hero-robot').setAttribute('aria-label','和小肺打招呼');document.querySelector('.hero-robot').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.currentTarget.click()}};
 document.querySelectorAll('.start-game,.secondary-game,.step,.bot-button').forEach(button=>button.addEventListener('click',()=>{button.classList.remove('button-pop');void button.offsetWidth;button.classList.add('button-pop');setTimeout(()=>button.classList.remove('button-pop'),480)}));

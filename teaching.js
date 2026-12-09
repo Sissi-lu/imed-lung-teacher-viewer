@@ -138,7 +138,7 @@ $('#collapseMission').onclick=()=>{const collapsed=document.body.classList.toggl
 document.querySelectorAll('.step').forEach(b=>{b.title=b.innerText.replace(/\s+/g,' ');b.setAttribute('aria-label',b.title)});
 report();
 
-document.querySelector('#startExplore').addEventListener('click',()=>{if(ct){guideStage='ready';focusGuideStep(reportUnlocked?(getDraft().submitted?4:2):segmented?2:1,true)}});
+document.querySelector('#startReading').addEventListener('click',()=>{if(ct){guideStage='ready';focusGuideStep(reportUnlocked?(getDraft().submitted?4:2):segmented?2:1,true)}});
 
 document.querySelector('.launch-nav').insertAdjacentHTML('beforeend','<label class="skin-picker">🎨 <select id="launchSkin" aria-label="启动页皮肤"><option value="mint">薄荷实验室</option><option value="peach">奶油桃子</option><option value="night">星空探索</option></select></label>');$('#launchSkin').value=document.body.dataset.skin;$('#launchSkin').onchange=e=>setSkin(e.target.value);
 
