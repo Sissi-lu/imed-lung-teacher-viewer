@@ -1,20 +1,23 @@
 /* Teaching UI. Reference reports remain hidden until the learner submits. */
+const noSigns='未见上述征象';
+const gradingPolicy=typeof teachingGradingPolicy==='undefined'?null:teachingGradingPolicy;
 const teachingFields=[
  {id:'count',title:'肺内结节有多少？',label:'数目',kind:'radio',options:['单发','多发','无法判断']},
  {id:'lobe',title:'目标结节在哪个肺叶？',label:'肺叶',options:['右上叶','右中叶','右下叶','左上叶','左下叶']},
- {id:'segment',title:'还可以描述它的肺段吗？',label:'肺段',kind:'text'},
+ {id:'segment',title:'目标病灶位于哪个肺段？',label:'肺段',options:['尖段','后段','前段','尖后段','外侧段','内侧段','上舌段','下舌段','舌段（上下未分）','背段','内基底段','前基底段','前内基底段','外基底段','后基底段','无法判断']},
  {id:'long',title:'目标结节的长径是多少？',label:'长径',kind:'number',unit:'mm'},
  {id:'short',title:'垂直短径是多少？',label:'短径',kind:'number',unit:'mm'},
  {id:'height',title:'上下径是多少？',label:'上下径',kind:'number',unit:'mm'},
- {id:'density',title:'它呈现哪一种密度？',label:'密度',kind:'radio',options:['实性','纯磨玻璃','部分实性','无法判断']},
- {id:'shape',title:'整体形状更像哪一种？',label:'形态',options:['圆形','类圆形','不规则形']},
+ {id:'density',title:'它呈现哪一种密度？',label:'密度',kind:'radio',options:['实性','纯磨玻璃','部分实性','软组织','其他','无法判断']},
+ {id:'shape',title:'整体形状更像哪一种？',label:'形态',options:['圆形','类圆形','椭圆形','不规则形','楔形','无法判断']},
  {id:'boundary',title:'结节与周围的边界清楚吗？',label:'边界',kind:'radio',options:['清楚','模糊','无法判断']},
  {id:'lobulation',title:'你观察到分叶了吗？',label:'分叶',kind:'radio',options:['无','有','无法判断']},
  {id:'spiculation',title:'你观察到毛刺了吗？',label:'毛刺',kind:'radio',options:['无','有','无法判断']},
- {id:'signs',title:'周围结构有哪些表现？',label:'邻近征象',kind:'multi',options:['贴邻胸膜','胸膜牵拉','血管集束','空气支气管征']},
- {id:'enhance',title:'增强情况能评估吗？',label:'强化',options:['未行增强','无法可靠评估','无明确强化','轻度强化','中度强化','明显强化']},
+ {id:'cavity',title:'标记的病灶内是否可见明显含气腔（包括空洞或囊腔）？',label:'含气腔',kind:'radio',options:['有','无']},
+ {id:'signs',title:'周围结构有哪些表现？',label:'邻近征象',kind:'multi',options:['贴邻胸膜','胸膜牵拉','血管集束','空气支气管征',noSigns]},
+ {id:'enhance',title:'增强情况能评估吗？',label:'强化',options:['未行增强','无法可靠评估','无明确强化','可见强化','轻度强化','轻中度强化','中度强化','明显强化']},
  {id:'comparison',title:'有既往检查可供比较吗？',label:'既往对比',options:['无既往片可供比较','稳定','增大','缩小','无法判断']},
- {id:'risk',title:'你选择哪个分类？',label:'Lu-RADS',options:['0','1','2','3','4A','4B','4C','5','资料不足待评估']}
+ {id:'risk',title:'你选择哪个分类？',label:'Lu-RADS',options:['0','1','2','3','4A','4B','4C','5','不适用','资料不足待评估']}
 ];
 const doctorArt=`<svg viewBox="0 0 130 150" aria-hidden="true"><ellipse cx="65" cy="143" rx="45" ry="6" fill="#5f807629"/><path d="M28 141V114Q30 94 65 94Q100 94 102 114V141" fill="#fffaf0" stroke="#aac6be" stroke-width="3"/><path d="M58 97L65 113L74 97" fill="#80c9bb"/><path d="M47 105V125Q65 143 84 125V105" fill="none" stroke="#477979" stroke-width="3"/><circle cx="84" cy="127" r="6" fill="#80c9bb"/><rect x="58" y="79" width="16" height="24" rx="7" fill="#f8d8ba"/><ellipse cx="65" cy="55" rx="37" ry="39" fill="#f8d8ba"/><path d="M27 55Q18 7 66 9Q108 7 103 56L90 38Q51 48 45 31Z" fill="#55494e"/><path d="M31 25Q33 1 65 1Q97 1 100 25Z" fill="#fffaf0" stroke="#aac6be" stroke-width="2"/><path d="M65 8V20M59 14H71" stroke="#80bca4" stroke-width="5" stroke-linecap="round"/><g fill="#394c50"><ellipse cx="50" cy="60" rx="3" ry="4"/><ellipse cx="80" cy="60" rx="3" ry="4"/></g><path d="M57 76Q65 83 74 76" fill="none" stroke="#b87872" stroke-width="3" stroke-linecap="round"/><g fill="none" stroke="#527a78" stroke-width="2"><circle cx="49" cy="60" r="12"/><circle cx="81" cy="60" r="12"/><path d="M61 60H69"/></g><circle cx="40" cy="74" r="6" fill="#f1ad9d" opacity=".6"/><circle cx="90" cy="74" r="6" fill="#f1ad9d" opacity=".6"/><path d="M85 18L98 28" stroke="#f2ca83" stroke-width="5" stroke-linecap="round"/></svg>`;
 const teachingDrafts=new Map();let teachingTab='structured',teachingQuestion=0,teachingBoard=false;
@@ -27,15 +30,19 @@ function getDraft(){const key=draftKey();if(!teachingDrafts.has(key)){
  return d}
 function saveDraft(){try{sessionStorage.setItem(globalThis.account?account.cacheKey('teaching:'+draftKey()):'lung-teaching:'+draftKey(),JSON.stringify(getDraft()))}catch{}}
 function updateDraft(){const d=getDraft();d.submitted=false;delete d.evaluation;teachingBoard=false;$('#evaluate').classList.remove('done');$('#export').classList.remove('done');saveDraft()}
-function composeFindings(a){const parts=[];if(a.count)parts.push('肺内见'+a.count+'结节');if(a.lobe||a.segment)parts.push('目标结节位于'+(a.lobe||'')+(a.segment||''));const size=[a.long,a.short,a.height].filter(v=>v!==undefined&&v!=='');if(size.length)parts.push('所填径线约'+size.join('×')+' mm');if(a.density&&a.density!=='无法判断')parts.push('呈'+a.density+'密度');if(a.shape)parts.push('形态'+a.shape);if(a.boundary)parts.push('边界'+a.boundary);if(a.lobulation&&a.lobulation!=='无法判断')parts.push(a.lobulation==='有'?'可见分叶':'未见分叶');if(a.spiculation&&a.spiculation!=='无法判断')parts.push(a.spiculation==='有'?'可见毛刺':'未见毛刺');if(a.signs?.length)parts.push('邻近征象：'+a.signs.join('、'));if(a.enhance)parts.push('增强评估：'+a.enhance);if(a.comparison)parts.push('既往对比：'+a.comparison);return parts.length?parts.join('；')+'。':''}
-function referenceAnswers(){if(!example||!meta?.sections?.length)return{};
- const rows=meta.sections.flatMap(s=>s.rows);const text=label=>rows.filter(r=>r[0].includes(label)).map(r=>r[1]).join('\n');
- const checked=(t,options)=>{const matches=options.filter(v=>new RegExp('☑\\s*'+v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?=\\s|□|☑|[；;：:（(]|$)').test(t));return matches.length===1?matches[0]:undefined};
- const ref={};const specs={count:['结节数量',teachingFields[0].options],lobe:['肺叶肺段',teachingFields[1].options],density:['密度类型',teachingFields[6].options],shape:['整体形状',teachingFields[7].options],risk:['分类输出',teachingFields[14].options]};
- for(const [key,[label,opts]]of Object.entries(specs)){const v=checked(text(label),opts);if(v)ref[key]=v}
- const edges=text('边界');for(const [k,label,opts]of [['boundary','边界',['清楚','模糊']],['lobulation','分叶',['无','有']],['spiculation','毛刺',['无','有']]]){const t=edges.match(new RegExp(label+'[：:]([^；;\\n]+)'));if(t){const v=checked(t[1],opts);if(v)ref[k]=v}}
- const sizes=text('结节径线');for(const [key,re]of [['long',/长径[_\s]*([\d.]+)/],['short',/短径[_\s]*([\d.]+)/],['height',/上下径[_\s]*([\d.]+)/]]){const m=sizes.match(re);if(m)ref[key]=m[1]}
- return ref;
+function composeFindings(a){const parts=[];if(a.count)parts.push('肺内见'+a.count+'结节');const segment=a.segment==='无法判断'?'':a.segment;if(a.lobe||segment)parts.push('目标结节位于'+(a.lobe||'')+(segment||''));const size=[a.long,a.short,a.height].filter(v=>v!==undefined&&v!=='');if(size.length)parts.push('所填径线约'+size.join('×')+' mm');if(a.density&&a.density!=='无法判断')parts.push('呈'+a.density+'密度');if(a.shape)parts.push('形态'+a.shape);if(a.boundary)parts.push('边界'+a.boundary);if(a.lobulation&&a.lobulation!=='无法判断')parts.push(a.lobulation==='有'?'可见分叶':'未见分叶');if(a.spiculation&&a.spiculation!=='无法判断')parts.push(a.spiculation==='有'?'可见毛刺':'未见毛刺');if(a.cavity==='有')parts.push('病灶内可见明显含气腔');if(a.cavity==='无')parts.push('病灶内未见明显含气腔');if(a.signs?.length)parts.push('邻近征象：'+a.signs.join('、'));if(a.enhance)parts.push('增强评估：'+a.enhance);if(a.comparison)parts.push('既往对比：'+a.comparison);return parts.length?parts.join('；')+'。':''}
+// 原先使用 Word 表格的勾选和径线文本提取答案。
+// function referenceAnswers(){if(!example||!meta?.sections?.length)return{};
+//  const rows=meta.sections.flatMap(s=>s.rows);const text=label=>rows.filter(r=>r[0].includes(label)).map(r=>r[1]).join('\n');
+//  const checked=(t,options)=>{const matches=options.filter(v=>new RegExp('☑\\s*'+v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?=\\s|□|☑|[；;：:（(]|$)').test(t));return matches.length===1?matches[0]:undefined};
+//  const ref={};const specs={count:['结节数量',teachingFields[0].options],lobe:['肺叶肺段',teachingFields[1].options],density:['密度类型',teachingFields[6].options],shape:['整体形状',teachingFields[7].options],risk:['分类输出',teachingFields[14].options]};
+//  for(const [key,[label,opts]]of Object.entries(specs)){const v=checked(text(label),opts);if(v)ref[key]=v}
+//  const edges=text('边界');for(const [k,label,opts]of [['boundary','边界',['清楚','模糊']],['lobulation','分叶',['无','有']],['spiculation','毛刺',['无','有']]]){const t=edges.match(new RegExp(label+'[：:]([^；;\\n]+)'));if(t){const v=checked(t[1],opts);if(v)ref[k]=v}}
+//  const sizes=text('结节径线');for(const [key,re]of [['long',/长径[_\s]*([\d.]+)/],['short',/短径[_\s]*([\d.]+)/],['height',/上下径[_\s]*([\d.]+)/]]){const m=sizes.match(re);if(m)ref[key]=m[1]}
+//  return ref;
+// }
+function referenceAnswers(){
+ return example&&gradingPolicy ? meta?.referenceAnswers ?? {} : {};
 }
 // Feedback describes saved observations and reference comparisons; it never changes scores.
 function practiceAdvice(r={}){
@@ -61,13 +68,20 @@ function reviewFeedback(d,e){
  const long=reference('long'),short=reference('short'),numeric=v=>v!==''&&v!==undefined&&v!==null&&Number.isFinite(Number(v));
  const swapped=long&&short&&!long.correct&&!short.correct&&[long.answer,short.answer,long.reference,short.reference].every(numeric)&&Math.abs(Number(long.answer)-Number(short.reference))<=.5&&Math.abs(Number(short.answer)-Number(long.reference))<=.5;
  for(const f of teachingFields){
-  const c=reference(f.id),missing=!filled(answers[f.id]);let text,priority;
+  const c=reference(f.id),missing=!c?.signChecks&&!filled(answers[f.id]);let text,priority;
   if(missing){text=`${f.label}暂未记录，建议回到影像补充观察；没有把握时可以先留空，不要把未填写当成阴性。`;priority=3}
   else if(c&&!c.correct){
    if(f.kind==='number'){
     priority=0;
     if(!numeric(c.answer)||!numeric(c.reference))text=`${f.label}的数值格式需要核对，请确认填写的是有效的毫米数值。`;
     else{const delta=Number(c.answer)-Number(c.reference);text=`${f.label}填写 ${c.answer} mm，参考为 ${c.reference} mm，${delta>0?'偏大':'偏小'} ${Number(Math.abs(delta).toFixed(2))} mm，超出当前±0.5 mm容差。${swapped&&['long','short'].includes(f.id)?'可能把长短径填反了，建议核对对应栏位。':'建议回到CT，使用测量工具重新核对径线，再确认填写位置。'}`}
+   }else if(c.signChecks){
+    const missed=c.signChecks.filter(item=>!item.correct&&item.value==='有').map(item=>item.name);
+    const extra=c.signChecks.filter(item=>!item.correct&&item.value==='无').map(item=>item.name);
+    const findings=[];
+    if(missed.length)findings.push('漏选：'+missed.join('、'));
+    if(extra.length)findings.push('多选：'+extra.join('、'));
+    priority=2;text='邻近征象'+findings.join('。')+'。';
    }else{priority=2;text=`${f.label}选择“${c.answer}”，参考为“${c.reference}”。建议重新观察对应影像，再核对所选类型。`}
   }
   if(text){fields.push({id:f.id,text});report.push({priority,text})}
@@ -80,26 +94,71 @@ function reviewFeedback(d,e){
  return {summary,fields,practice};
 }
 function feedbackList(items){return '<ul class="feedback-list">'+items.map(text=>'<li>'+escape(text)+'</li>').join('')+'</ul>'}
+function completedFields(d,ref){
+ return teachingFields.filter(f=>{
+  const answer=d.answers[f.id];
+  if(f.kind==='multi')return Boolean(ref[f.id]||answer?.length);
+  return answer!=null&&String(answer).trim()!=='';
+ }).length;
+}
 function evaluateDraft(d,ref=referenceAnswers()){
- const complete=teachingFields.filter(f=>Array.isArray(d.answers[f.id])?d.answers[f.id].length:d.answers[f.id]!==undefined&&d.answers[f.id]!=='').length;
- const comparisons=teachingFields.filter(f=>ref[f.id]!==undefined).map(f=>({id:f.id,label:f.label,answer:d.answers[f.id]??'未填写',reference:ref[f.id],correct:f.kind==='number'?d.answers[f.id]!==''&&d.answers[f.id]!==undefined&&Math.abs(Number(d.answers[f.id])-Number(ref[f.id]))<=.5:String(d.answers[f.id]??'')===String(ref[f.id])}));
+ const complete=completedFields(d,ref);
+ const {positiveSignReference,defaultSignReference,completionOnlyReferences}=gradingPolicy??{};
+ const hasReference=Boolean(gradingPolicy&&Object.keys(ref).length);
+ const isUncertain=f=>!gradingPolicy||completionOnlyReferences.has(String(ref[f.id]??'').trim());
+ const ungraded=hasReference?teachingFields.filter(isUncertain)
+  .map(f=>({label:f.label,answer:String(d.answers[f.id]??'').trim()})):[];
+ const comparisons=teachingFields.filter(f=>!isUncertain(f)).map(f=>{
+  let answer=d.answers[f.id],reference=ref[f.id],correct,details={};
+  if(f.kind==='multi'){
+   const selected=Array.isArray(answer)?answer:[];
+   const signChecks=f.options.filter(name=>name!==noSigns).map(name=>{
+    const positive=reference[name]===positiveSignReference;
+    return {name,value:positive?positiveSignReference:defaultSignReference,correct:selected.includes(name)===positive};
+   });
+   const signMatches=signChecks.filter(item=>item.correct).length;
+   correct=signMatches===signChecks.length;
+   details={signChecks,signMatches};
+   answer=selected.length?selected:noSigns;
+   reference=signChecks.map(({name,value})=>name+'：'+value).join('、');
+  }else if(f.kind==='number'){
+   correct=answer!==''&&answer!=null&&Math.abs(Number(answer)-Number(reference))<=.5;
+  }else{
+   correct=String(answer??'').trim()===String(reference);
+  }
+  return {id:f.id,label:f.label,answer:answer??'未填写',reference,correct,...details};
+ });
  const matched=comparisons.filter(c=>c.correct).length,applicable=localizationRequired();
- const reportMax=applicable?75:100,reportRaw=comparisons.length?reportMax/2*(complete/teachingFields.length+matched/comparisons.length):reportMax*complete/teachingFields.length;
+ const agreement=comparisons.reduce((total,c)=>total+(c.signChecks?c.signMatches/c.signChecks.length:Number(c.correct)),0);
+ const reportMax=applicable?75:100,reportRaw=comparisons.length?reportMax/2*(complete/teachingFields.length+agreement/comparisons.length):reportMax*complete/teachingFields.length;
  const localizationScore=applicable?localizationPoints(d.localization):null;
- const evaluation={complete,comparisons,matched,score:Math.round((reportRaw+(localizationScore||0))*10)/10,reportScore:Math.round(reportRaw*10)/10,reportMax,localizationScore,completionOnly:!comparisons.length};
+ const evaluation={complete,questionCount:teachingFields.length,comparisons,ungraded,matched,score:Math.round((reportRaw+(localizationScore||0))*10)/10,reportScore:Math.round(reportRaw*10)/10,reportMax,localizationScore,completionOnly:!comparisons.length};
  evaluation.feedback=reviewFeedback(d,evaluation);return evaluation;
 }
 function doctorSays(text){return `<div class="doctor-chat"><div class="doctor-portrait">${doctorArt}<span>林医生</span></div><div class="doctor-speech"><small>影像课堂 · 一起观察吧</small><p>${escape(text)}</p></div></div>`}
-function teachingShell(){ $('.report-summary').hidden=true;$('.report-footer').hidden=true;$('.tabs').hidden=!reportUnlocked||teachingBoard;$('#reportPanel .panel-heading span').textContent=teachingBoard?'黑板复盘课堂':'医生问答课堂';$('#source').textContent='教学答题 · 参考答案在提交后开放';document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('selected',b.dataset.tab===teachingTab);b.setAttribute('aria-selected',String(b.dataset.tab===teachingTab))}) }
+function teachingShell(){ $('.report-footer').hidden=true;$('.tabs').hidden=!reportUnlocked||teachingBoard;$('#reportPanel .panel-heading span').textContent=teachingBoard?'黑板复盘课堂':'医生问答课堂';$('#source').textContent='教学答题 · 参考答案在提交后开放';document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('selected',b.dataset.tab===teachingTab);b.setAttribute('aria-selected',String(b.dataset.tab===teachingTab))}) }
 report=function(){if(ct&&!localizationFinished())reportUnlocked=false;teachingShell();if(!reportUnlocked||!ct){$('#reportContent').innerHTML='<div class="report-locked">'+doctorArt+'<h3>今天，你来当小医生！</h3><p>先选择病例、完成阅片练习，再点击第02步<br>开启问答课堂。参考答案会在提交后开放。</p></div>';return}if(teachingBoard){showReview();return}
  const d=getDraft();const root=$('#reportContent');root.classList.add('teaching-content');
  if(teachingTab==='structured'){
   const f=teachingFields[teachingQuestion],value=d.answers[f.id];let input='';
   if(['radio','multi'].includes(f.kind))input='<div class="answer-options">'+f.options.map((v,i)=>`<label class="answer-option"><input type="${f.kind==='multi'?'checkbox':'radio'}" name="answer" value="${escape(v)}" ${f.kind==='multi'?(value||[]).includes(v)?'checked':'':value===v?'checked':''}><span>${escape(v)}</span></label>`).join('')+'</div>';
   else if(f.options)input=`<select id="vqaAnswer" aria-label="${f.label}"><option value="">请选择你的观察</option>${f.options.map(v=>`<option ${value===v?'selected':''}>${escape(v)}</option>`).join('')}</select>`;
-  else input=`<label class="numeric-answer"><input id="vqaAnswer" aria-label="${f.label}" type="${f.kind==='number'?'number':'text'}" ${f.kind==='number'?'min="0" max="500" step="0.1"':''} value="${escape(value??'')}" placeholder="${f.kind==='number'?'填写数值':'例如：背段'}">${f.unit||''}</label>`;
-  root.innerHTML=doctorSays(f.title)+`<div class="lesson-progress"><span>问答 ${teachingQuestion+1} / ${teachingFields.length}</span><span>已填写 ${evaluateDraft(d,{}).complete} 项</span></div><progress value="${teachingQuestion+1}" max="${teachingFields.length}"></progress><div class="question-card"><span class="question-sticker">✦ 观察笔记</span><h3>${escape(f.label)}</h3>${input}</div><div class="question-navigation"><button id="questionPrev" ${!teachingQuestion?'disabled':''}>← 上一题</button><button id="questionNext" ${teachingQuestion===teachingFields.length-1?'disabled':''}>下一题 →</button></div><div class="question-dots">${teachingFields.map((x,i)=>`<button data-question="${i}" class="${i===teachingQuestion?'current':''}" aria-label="第${i+1}题 ${x.label}">${i+1}</button>`).join('')}</div><p class="teaching-note">按医生模板填写；不知道可留空。这里只保存你的答案，不展示GT。</p><button id="confirmVqa" class="lesson-primary">确认填写，生成影像所见 ✨</button>`;
-  const answerChange=()=>{if(f.kind==='multi')d.answers[f.id]=Array.from(root.querySelectorAll('input:checked'),el=>el.value);else{const el=root.querySelector('#vqaAnswer')||root.querySelector('input:checked');if(el?.type==='number'&&!el.checkValidity()){el.reportValidity();return}d.answers[f.id]=el?.value??''}d.confirmed=false;updateDraft()};root.querySelectorAll('input,select').forEach(el=>{el.onchange=answerChange;if(el.type==='number'||el.type==='text')el.oninput=answerChange});
+  else input=`<label class="numeric-answer"><input id="vqaAnswer" aria-label="${f.label}" type="${f.kind==='number'?'number':'text'}" ${f.kind==='number'?'min="0" max="500" step="any"':''} value="${escape(value??'')}" placeholder="${f.kind==='number'?'填写数值':'例如：背段'}">${f.unit||''}</label>`;
+  root.innerHTML=doctorSays(f.title)+`<div class="lesson-progress"><span>问答 ${teachingQuestion+1} / ${teachingFields.length}</span><span>已填写 ${completedFields(d,referenceAnswers())} 项</span></div><progress value="${teachingQuestion+1}" max="${teachingFields.length}"></progress><div class="question-card"><span class="question-sticker">✦ 观察笔记</span><h3>${escape(f.label)}</h3>${input}</div><div class="question-navigation"><button id="questionPrev" ${!teachingQuestion?'disabled':''}>← 上一题</button><button id="questionNext" ${teachingQuestion===teachingFields.length-1?'disabled':''}>下一题 →</button></div><div class="question-dots">${teachingFields.map((x,i)=>`<button data-question="${i}" class="${i===teachingQuestion?'current':''}" aria-label="第${i+1}题 ${x.label}">${i+1}</button>`).join('')}</div><p class="teaching-note">${f.kind==='multi'?'勾选可见的征象，未勾选的项目按无处理。':'根据影像填写，暂不确定的项目可留空。'}</p><button id="confirmVqa" class="lesson-primary">确认填写，生成影像所见 ✨</button>`;
+  const answerChange=event=>{if(f.kind==='multi'){
+   const changed=event.target;
+   if(changed.checked){
+    root.querySelectorAll('input:checked').forEach(el=>{
+     if(el!==changed&&(changed.value===noSigns||el.value===noSigns))el.checked=false;
+    });
+   }
+   d.answers[f.id]=Array.from(root.querySelectorAll('input:checked'),el=>el.value);
+  }else{const el=root.querySelector('#vqaAnswer')||root.querySelector('input:checked');if(el?.type==='number'&&!el.checkValidity()){el.reportValidity();return}d.answers[f.id]=el?.value??''}d.confirmed=false;updateDraft();
+   const answer=d.answers[f.id];
+   document.dispatchEvent(new CustomEvent('report-answer-changed',{detail:{
+    questionId:f.id, answered:Array.isArray(answer)?answer.length>0:String(answer).trim()!==''
+   }}));
+  };root.querySelectorAll('input,select').forEach(el=>{el.onchange=answerChange;if(el.type==='number'||el.type==='text')el.oninput=answerChange});
   $('#questionPrev').onclick=()=>{teachingQuestion--;report()};$('#questionNext').onclick=()=>{teachingQuestion++;report()};root.querySelectorAll('[data-question]').forEach(el=>el.onclick=()=>{teachingQuestion=+el.dataset.question;report()});
   $('#confirmVqa').onclick=()=>{const text=composeFindings(d.answers);if(!text){toast('先填写至少一项观察，再生成文字吧');return}if(d.findings&&d.findings!==text&&!confirm('重新生成会覆盖当前影像所见，是否继续？'))return;d.findings=text;d.confirmed=true;updateDraft();teachingTab='findings';report();chime()};
  }else if(teachingTab==='findings'){
@@ -116,7 +175,7 @@ report=function(){if(ct&&!localizationFinished())reportUnlocked=false;teachingSh
 };
 function submitLesson(){if(busy||!ct||!requireLocalization())return;const d=getDraft();if(!d.findings.trim()||!d.diagnosis.trim()){toast('请先完成影像所见和诊断意见，再提交复盘');return}d.submitted=true;d.evaluation=evaluateDraft(d);d.submittedAt=new Date().toISOString();saveDraft();teachingBoard=true;$('#evaluate').classList.add('done');$('#report').classList.add('done');report();guideStage='ready';focusGuideStep(4,true,'复盘黑板已打开！看看哪些观察一致、哪些值得再看一遍。完成后可导出你的作业。');chime()}
 function showReview(){const d=getDraft();if(!d.submitted){teachingBoard=false;report();return}const e=d.evaluation,feedback=e.feedback||reviewFeedback(d,e);
- $('#reportContent').innerHTML=`<div class="blackboard"><div class="board-title">✦ 林医生的复盘课堂 ✦</div><div class="chalk-score">${e.score}<small>/ 100</small></div><p>${e.localizationScore===null?'定位不适用，本次仅评价报告。':`阅片练习 ${e.localizationScore} / 25 分 · 报告 ${e.reportScore} / 75 分。${d.localization.mode&&d.localization.mode!=='learning'?`Dice ${Number(d.localization.dice).toFixed(3)}`:d.localization.outcome==='hint'?'使用提示完成定位。':`第 ${d.localization.attempts} 次尝试命中。`}`} ${e.completionOnly?'本病例无可自动提取的Word参考字段，报告仅按填写完整度评分。':`报告完整度${e.reportMax/2}分＋参考字段一致性${e.reportMax/2}分。数值允许±0.5 mm。`}</p><div class="board-stats">已填 ${e.complete}/${teachingFields.length} 项 · 参考一致 ${e.matched}/${e.comparisons.length} 项</div><h3>下次可以这样改进</h3>${feedbackList(feedback.summary)}${feedback.practice.length?'<h3>阅片练习建议</h3>'+feedbackList(feedback.practice.map(x=>x.text)):''}<h3>一起来复盘</h3>${e.comparisons.length?e.comparisons.map(c=>`<div class="review-row ${c.correct?'right':'wrong'}"><b>${c.correct?'✓ 一致':'↻ 再观察'} · ${escape(c.label)}</b><span>你的答案：${escape(c.answer)}</span><span>Word参考：${escape(c.reference)}</span>${feedback.fields.filter(f=>f.id===(c.id||teachingFields.find(t=>t.label===c.label)?.id)).map(f=>'<p class="field-feedback">'+escape(f.text)+'</p>').join('')}</div>`).join(''):'<p>参考字段缺失不判错。请结合下方原报告人工复盘。</p>'}${feedback.fields.filter(f=>!e.comparisons.some(c=>c.id===f.id||c.label===teachingFields.find(t=>t.id===f.id)?.label)).map(f=>'<div class="review-row"><b>待补充 · '+escape(teachingFields.find(t=>t.id===f.id).label)+'</b><p class="field-feedback">'+escape(f.text)+'</p></div>').join('')}<h3>老师的反馈</h3><p>你完成了${e.complete}项观察。${e.comparisons.length?`其中${e.matched}项与可提取的Word字段一致，${e.comparisons.length-e.matched}项需要复核。`:''}未比较的字段、自由文本和句式建议暂不评判对错。请特别检查报告与影像是否对应。</p></div><details class="gt-reference"><summary>打开GT参考档案（提交后可见）</summary><h3>Word结构化参考 · ${escape(meta?.structuredSource||'病例Word')}</h3>${example&&meta?.sections?.length?meta.sections.map(s=>`<h4>${escape(s.title)}</h4>${s.rows.map(r=>`<p>${escape(r.join('：'))}</p>`).join('')}`).join(''):'<p>无匹配Word报告。</p>'}<h3>Excel影像所见</h3><p>${escape(example?meta?.findings||'无参考':'无关联参考')}</p><h3>Excel诊断意见</h3><p>${escape(example?meta?.diagnosis||'无参考':'无关联参考')}</p><p>来源：${escape(example?meta?.source||'未匹配':'本地导入')}。不同来源可能存在差异，此处保留原文。</p></details><button id="reviseLesson" class="lesson-primary">回到作业，再观察一次 ↺</button>`;
+ $('#reportContent').innerHTML=`<div class="blackboard"><div class="board-title">✦ 林医生的复盘课堂 ✦</div><div class="chalk-score">${e.score}<small>/ 100</small></div><p>${e.localizationScore===null?'定位不适用，本次仅评价报告。':`阅片练习 ${e.localizationScore} / 25 分 · 报告 ${e.reportScore} / 75 分。${d.localization.mode&&d.localization.mode!=='learning'?`Dice ${Number(d.localization.dice).toFixed(3)}`:d.localization.outcome==='hint'?'使用提示完成定位。':`第 ${d.localization.attempts} 次尝试命中。`}`} ${e.completionOnly?'本病例没有可判分的参考答案，报告仅按填写完整度评分。':`报告完整度${e.reportMax/2}分＋参考字段一致性${e.reportMax/2}分。数值允许±0.5 mm，邻近征象按四个选项的答对比例给分。`}</p><div class="board-stats">已填 ${e.complete}/${e.questionCount??teachingFields.length-1} 项 · 完全一致 ${e.matched}/${e.comparisons.length} 项</div><h3>下次可以这样改进</h3>${feedbackList(feedback.summary)}${feedback.practice.length?'<h3>阅片练习建议</h3>'+feedbackList(feedback.practice.map(x=>x.text)):''}<h3>一起来复盘</h3>${e.comparisons.length?e.comparisons.map(c=>`<div class="review-row ${c.correct?'right':'wrong'}"><b>${c.correct?'✓ 一致':c.signMatches?'部分一致':'↻ 再观察'} · ${escape(c.label)}</b><span>你的答案：${escape(c.answer)}</span><span>参考答案：${escape(c.reference)}</span>${c.signChecks?`<p class="field-feedback">征象答对 ${c.signMatches}/${c.signChecks.length} 项。</p>`:''}${feedback.fields.filter(f=>f.id===(c.id||teachingFields.find(t=>t.label===c.label)?.id)).map(f=>'<p class="field-feedback">'+escape(f.text)+'</p>').join('')}</div>`).join(''):'<p>参考字段缺失不判错。请结合下方原报告人工复盘。</p>'}${feedback.fields.filter(f=>!e.comparisons.some(c=>c.id===f.id||c.label===teachingFields.find(t=>t.id===f.id)?.label)).map(f=>'<div class="review-row"><b>待补充 · '+escape(teachingFields.find(t=>t.id===f.id).label)+'</b><p class="field-feedback">'+escape(f.text)+'</p></div>').join('')}${e.ungraded?.length?`<h3>仅计填写完成度</h3>${feedbackList(e.ungraded.map(({label,answer})=>(answer?`${label}选择「${answer}」。`:`${label}未填写。`)+ '当前资料不足以确认参考答案，本项仅计填写完成度。'))}`:''}<h3>老师的反馈</h3><p>你完成了${e.complete}项观察。${e.comparisons.length?`其中${e.matched}项与参考答案完全一致，另有${e.comparisons.length-e.matched}项可继续复核。`:''}未比较的字段、自由文本和句式建议暂不评判对错。请特别检查报告与影像是否对应。</p></div><details class="gt-reference"><summary>打开GT参考档案（提交后可见）</summary><h3>结构化参考${meta?.structuredSource?' · '+escape(meta.structuredSource):''}</h3>${example&&meta?.sections?.length?meta.sections.map(s=>`<h4>${escape(s.title)}</h4>${s.rows.map(r=>`<p>${escape(r.join('：'))}</p>`).join('')}`).join(''):'<p>本病例无匹配的 B203 目标结节报告。</p>'}<h3>Excel影像所见</h3><p>${escape(example?meta?.findings||'无参考':'无关联参考')}</p><h3>Excel诊断意见</h3><p>${escape(example?meta?.diagnosis||'无参考':'无关联参考')}</p><p>来源：${escape(example?meta?.source||'未匹配':'本地导入')}。不同来源可能存在差异，此处保留原文。</p></details><button id="reviseLesson" class="lesson-primary">回到作业，再观察一次 ↺</button>`;
  $('#reportContent').scrollTop=0;
  $('#reviseLesson').onclick=()=>{teachingBoard=false;teachingTab='structured';report();guideStage='ready';focusGuideStep(2,true,'回到第02步修改作业。修改后请重新提交，系统会重新计算分数。')};
 }

@@ -3,21 +3,42 @@ const vm=require('node:vm');
 const assert=require('node:assert/strict');
 const source=fs.readFileSync(require('node:path').join(__dirname,'../teaching.js'),'utf8');
 const storage=new Map();
-const context=vm.createContext({example:true,meta:{caseId:'30',sections:[{rows:[
- ['肺叶肺段','□右下叶 ☑左下叶\n肺段名称：__背段__'],
- ['密度类型','□实性 ☑纯磨玻璃 □部分实性'],
- ['结节径线','长径__11__ mm × 垂直短径__7__ mm；另测上下径__14__ mm'],
- ['分类输出','□4A ☑4B □4C □5'],
- ['边界及征象','边界：☑清楚 □模糊；分叶：☑无 □有；毛刺：☑无 □有'],
- ['结节数量','□单发 □多发：☑散在']
- ]}]},localizationRequired:()=>false,sessionStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},console});
+const context=vm.createContext({example:true,meta:{caseId:'30',
+ sections:[{rows:[['肺叶肺段','☑右下叶']]}],
+ referenceAnswers:{lobe:'左下叶',segment:'背段',density:'纯磨玻璃',risk:'4B',long:'11',
+  signs:{'贴邻胸膜':'有','血管集束':'无'}}
+},localizationRequired:()=>false,sessionStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},console});
+vm.runInContext(require('./teaching_policy_fixture.cjs'),context);
 vm.runInContext(source.slice(0,source.indexOf('// Navigation is kept')),context);
 const run=code=>vm.runInContext(code,context);
 assert.equal(run('referenceAnswers().lobe'),'左下叶');
 assert.equal(run('referenceAnswers().density'),'纯磨玻璃');
 assert.equal(run('referenceAnswers().risk'),'4B');
 assert.equal(run('referenceAnswers().long'),'11');
-assert.equal(run('referenceAnswers().count'),undefined,'unselected count is not a negative finding');
+assert.equal(run('referenceAnswers().count'),undefined,'blank cells are ungraded');
+assert.equal(run('evaluateDraft({answers:{segment:" 背段 ",signs:["贴邻胸膜"]}}).matched'),2);
+assert.equal(run('evaluateDraft({answers:{signs:["血管集束","贴邻胸膜"]}}).matched'),0);
+assert.equal(run('evaluateDraft({answers:{signs:[noSigns]}},{signs:{"贴邻胸膜":"无"}}).matched'),1);
+assert.equal(run('evaluateDraft({answers:{signs:[]}},{signs:{"贴邻胸膜":"无"}}).matched'),1);
+context.partialReview=run('evaluateDraft({answers:{signs:["胸膜牵拉","血管集束"]}},{signs:{"胸膜牵拉":"有","空气支气管征":"有","血管集束":"无法判断"}})');
+assert.equal(context.partialReview.comparisons[0].signMatches,2);
+assert.match(context.partialReview.feedback.fields.find(f=>f.id==='signs').text,/多选：血管集束/);
+assert.equal(context.partialReview.reportScore,28.1);
+assert.match(context.partialReview.feedback.fields.find(f=>f.id==='signs').text,/漏选：空气支气管征/);
+assert.equal(run('evaluateDraft({answers:{}},{signs:{"贴邻胸膜":"无法判断","血管集束":""}}).comparisons[0].signMatches'),4);
+assert.equal(run('evaluateDraft({answers:{enhance:"可见强化"}},{enhance:"无法可靠评估"}).ungraded.find(field=>field.label==="强化").answer'),'可见强化');
+assert.equal(run('evaluateDraft({answers:{enhance:"可见强化"}},{enhance:"无法可靠评估"}).comparisons.length'),0);
+assert.equal(run('evaluateDraft({answers:{enhance:"未行增强"}},{enhance:"未行增强"}).matched'),1);
+assert.equal(run('evaluateDraft({answers:{risk:"不适用"}},{risk:"不适用"}).matched'),1);
+assert.equal(run('evaluateDraft({answers:{risk:"4A"}},{risk:"不适用"}).matched'),0);
+assert.equal(run('evaluateDraft({answers:{risk:"4A"}},{risk:"资料不足"}).comparisons.length'),0);
+assert.equal(run('teachingFields.findIndex(f=>f.id==="cavity")+1'),run('teachingFields.findIndex(f=>f.id==="signs")'));
+assert.equal(run('evaluateDraft({answers:{cavity:"有"}},{cavity:"有"}).matched'),1);
+assert.equal(run('teachingFields.find(f=>f.id==="segment").options.includes("前内基底段")'),true);
+assert.equal(run('example=false; Object.keys(referenceAnswers()).length'),0);
+run('example=true');
+assert.equal(run('const savedReference = meta.referenceAnswers; delete meta.referenceAnswers; Object.keys(referenceAnswers()).length'),0);
+run('meta.referenceAnswers=savedReference');
 assert.equal(run('composeFindings({lobe:"左下叶"})'),'目标结节位于左下叶。','missing fields must not become normal findings');
 assert.match(run('composeFindings({long:"11",short:"7",height:"14"})'),/11×7×14/);
 run('getDraft().answers.long="11";saveDraft();meta.caseId="6"');
@@ -29,7 +50,7 @@ assert.equal(run('evaluateDraft({answers:{long:"12"}},{long:"11"}).matched'),0);
 assert.equal(run('evaluateDraft({answers:{}},{long:"0"}).matched'),0,'empty answer must not match a numeric zero');
 assert.equal(run('evaluateDraft({answers:{}},{}).completionOnly'),true);
 assert.equal(run('evaluateDraft({answers:{}},{}).score'),0);
-console.log('PASS: reference extraction, missing GT, sentence generation, case isolation, grading tolerance');
+console.log('PASS: B203 references, missing GT, multi-select, sentence generation, case isolation, grading tolerance');
 
 const full=()=>run('Object.fromEntries(teachingFields.map(f=>[f.id,"x"]))');
 context.d={answers:{...full(),long:'14',short:'7'}};

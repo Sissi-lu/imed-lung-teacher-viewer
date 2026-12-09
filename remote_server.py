@@ -1,63 +1,43 @@
 """Read-only laboratory data service. Run under the deploying user's account."""
-import argparse,gzip,json,struct,threading,zipfile,re
+import argparse,gzip,json,os,struct,threading,re
 from pathlib import Path
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
-import xml.etree.ElementTree as ET
 import numpy as np
 import base64, urllib.request, urllib.error
 from account_store import Store, DEFAULT_ROOT, ApiError
 from account_http import AccountHandler
+from case_catalog import DEFAULT_CASE_LIMIT, select_practice_cases
+from case_reports import DEFAULT_DATA_ROOT, B203_GRADING_POLICY, B203_WORKBOOK, read_b203_reports, read_original_reports
 from practice_api import submit as submit_practice, download as download_practice, frame as practice_frame
 
 ROOT=Path(__file__).resolve().parent
 parser=argparse.ArgumentParser()
-parser.add_argument('--data-root',default='/data5/zhangzhixuan/Med3DVLM/data')
+parser.add_argument('--data-root',default=os.environ.get('DATA_ROOT', DEFAULT_DATA_ROOT))
+parser.add_argument('--host',default='0.0.0.0')
 parser.add_argument('--port',type=int,default=8765)
+parser.add_argument('--case-limit',type=int,default=DEFAULT_CASE_LIMIT,
+                    help='阅片练习展示的病例数，默认 %(default)s')
 parser.add_argument('--sam-api-url',default='http://127.0.0.1:8766')
 parser.add_argument('--practice-output-root',default='/data_new/moyancheng/experiments/imed-lung-teacher-viewer/practice_records')
 parser.add_argument('--user-data-root',default=DEFAULT_ROOT)
 parser.add_argument('--secure-cookie',action='store_true')
 args=parser.parse_args(); DATA=Path(args.data_root).resolve()
-W='{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
-X='{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
-def excel_rows():
- with zipfile.ZipFile(DATA/'0512勾画影像检查报告.xlsx') as z:
-  strings=[]
-  if 'xl/sharedStrings.xml' in z.namelist():
-   strings=[''.join(e.itertext()) for e in ET.fromstring(z.read('xl/sharedStrings.xml'))]
-  rows={}
-  for row in ET.fromstring(z.read('xl/worksheets/sheet3.xml')).iter(X+'row'):
-   cells={}
-   for c in row.findall(X+'c'):
-    col=re.sub(r'\d','',c.attrib['r']); v=c.find(X+'v'); value=v.text if v is not None else ''
-    if c.attrib.get('t')=='s': value=strings[int(value)]
-    elif c.attrib.get('t')=='inlineStr': value=''.join(c.itertext())
-    cells[col]=value or ''
-   key=cells.get('L','').strip()
-   if key.isdigit(): rows[str(int(key))]={**cells,'row':row.attrib['r']}
-  return rows
-ROWS=excel_rows()
+if args.case_limit < 0:
+ parser.error('--case-limit 必须大于或等于 0')
+ROWS=read_original_reports(DATA)
 def case_paths(cid):
  if not re.fullmatch(r'\d+',cid): raise ValueError('无效病例编号')
  p=DATA/'Pulm'/cid
  if not p.is_dir(): raise FileNotFoundError('病例不存在')
  return p,ROWS.get(cid,{})
-def word_path(row): return DATA/'10月6日新一批报告'/(row.get('M','')+'.docx')
-def sections(path):
- if not path.is_file(): return []
- with zipfile.ZipFile(path) as z: body=ET.fromstring(z.read('word/document.xml')).find(W+'body')
- result=[]; heading='结构化描述'
- for el in body:
-  if el.tag==W+'p':
-   text=''.join(el.itertext()).strip()
-   if text and len(text)<50: heading=text
-  elif el.tag==W+'tbl':
-   rows=[]
-   for row in el.findall(W+'tr'):
-    cells=['\n'.join(''.join(p.itertext()) for p in c.findall(W+'p')) for c in row.findall(W+'tc')]
-    if cells: rows.append([cells[0],'\n'.join(cells[1:])])
-   result.append({'title':heading,'rows':rows})
- return result
+# 原先从检查号定位 Word，并将表格解析为结构化报告。
+# doc = DATA / '10月6日新一批报告' / (row.get('M', '') + '.docx')
+# docSections = sections(doc)
+B203_REPORTS = read_b203_reports(DATA)
+if not (DATA / B203_WORKBOOK).is_file():
+ print('缺少 B203 出题表，当前仅提供原始 Excel 报告', flush=True)
+elif not (DATA / B203_GRADING_POLICY).is_file():
+ print('B203 出题表目录缺少评分配置，网页仅按完成度计分', flush=True)
 cache={}; lock=threading.Lock()
 def load(cid):
  with lock:
@@ -96,8 +76,8 @@ def load(cid):
   diag=np.diag(display_affine)
   axial=bool(struct.unpack(e+'h',raw[254:256])[0] and np.all(np.abs(diag)>1e-5) and np.allclose(display_affine,np.diag(diag),atol=1e-4))
   display_geometry={'flipX':bool(axial and diag[0]>0),'flipY':bool(axial and diag[1]>0),'reverseZ':bool(axial and diag[2]>0),'verified':axial}
-  doc=word_path(row); docSections=sections(doc)
-  meta={'caseId':cid,'examId':row.get('M','未匹配'),'patientAge':row.get('H','').strip(),'patientSex':row.get('D','').strip(),'dims':dims,'spacing':spacing,'target':target,'maskVoxels':int(np.count_nonzero(mask)),'labelCount':len(labels),'labels':labels,'hasMask':bool(labels),'warning':warning,'sections':docSections,'structuredSource':doc.name if docSections else '未找到对应Word报告','findings':row.get('P','未找到Excel影像所见'),'diagnosis':row.get('Q','未找到Excel诊断意见'),'source':'Sheet3 · 第'+str(row.get('row','?'))+'行 · 序号'+cid,'excelRow':row.get('row','?'),'orientationVerified':axial,'displayGeometry':display_geometry}
+  meta={'caseId':cid,'examId':row.get('M','未匹配'),'patientAge':row.get('H','').strip(),'patientSex':row.get('D','').strip(),'dims':dims,'spacing':spacing,'target':target,'maskVoxels':int(np.count_nonzero(mask)),'labelCount':len(labels),'labels':labels,'hasMask':bool(labels),'warning':warning,'sections':[],'structuredSource':'','referenceAnswers':{},'findings':row.get('P','未找到Excel影像所见'),'diagnosis':row.get('Q','未找到Excel诊断意见'),'source':'Sheet3 · 第'+str(row.get('row','?'))+'行 · 序号'+cid,'excelRow':row.get('row','?'),'orientationVerified':axial,'displayGeometry':display_geometry}
+  meta.update(B203_REPORTS.get(cid, {}))
   result={'meta':meta,'ct':gzip.compress(np.clip(ct,-32768,32767).astype('<i2').tobytes(),compresslevel=1),'mask':gzip.compress(mask.tobytes(),compresslevel=1)}
   cache.clear();cache[cid]=result;return result
 class BaseHandler(SimpleHTTPRequestHandler):
@@ -106,6 +86,10 @@ class BaseHandler(SimpleHTTPRequestHandler):
  def do_GET(self):
   path=self.path.split('?',1)[0]
   try:
+   if path=='/data/teaching-grading-policy.js':
+    policy=DATA/B203_GRADING_POLICY
+    if not policy.is_file():return self.send_error(404)
+    return self.send_bytes(policy.read_bytes(),'application/javascript; charset=utf-8')
    learning=re.fullmatch(r'/api/learning/imaging-basics-v3/(questions\.json|(?:images|answers)/[NLQ]\d{2}\.png)',path)
    if learning:
     bank_root=(DATA/'imaging-basics-v3').resolve()
@@ -118,14 +102,27 @@ class BaseHandler(SimpleHTTPRequestHandler):
    archive=re.fullmatch(r'/api/practice/submissions/([^/]+)/download',path)
    if archive:return self.send_bytes(download_practice(args.practice_output_root,archive.group(1)),'application/zip')
    if path=='/api/cases':
+    # 原先列出 Pulm 中所有有 CT 的病例，并追加个人上传的影像。
+    # cases=[]
+    # for p in (DATA/'Pulm').iterdir():
+    #  if p.is_dir() and p.name.isdigit() and (p/(p.name+'.nii.gz')).is_file():
+    #   r=ROWS.get(p.name,{})
+    #   cases.append({'id':p.name,'examId':r.get('M','未匹配'),'hasStructuredReport':p.name in B203_REPORTS,'hasMask':(p/(p.name+'.seg.nrrd')).is_file(),'hasReport':bool(r.get('P'))})
+    # with self.store.db() as db:
+    #  imports=db.execute("SELECT id,name FROM resources WHERE user_id=? AND kind='upload'",(self.user['id'],)).fetchall()
+    # return self.send_json({'server':'70服务器','cases':sorted(cases,key=lambda c:int(c['id']))+[{'id':r['id'],'name':r['name'],'examId':r['name'],'hasMask':False,'hasStructuredReport':False,'hasReport':False} for r in imports]})
+    eligible={}
+    for cid, report in B203_REPORTS.items():
+     p=DATA/'Pulm'/cid
+     if not (p/(cid+'.nii.gz')).is_file() or not (p/(cid+'.seg.nrrd')).is_file():
+      continue
+     eligible[cid]=report
     cases=[]
-    for p in (DATA/'Pulm').iterdir():
-     if p.is_dir() and p.name.isdigit() and (p/(p.name+'.nii.gz')).is_file():
-      r=ROWS.get(p.name,{})
-      cases.append({'id':p.name,'examId':r.get('M','未匹配'),'hasWord':word_path(r).is_file(),'hasMask':(p/(p.name+'.seg.nrrd')).is_file(),'hasReport':bool(r.get('P'))})
-    with self.store.db() as db:
-     imports=db.execute("SELECT id,name FROM resources WHERE user_id=? AND kind='upload'",(self.user['id'],)).fetchall()
-    return self.send_json({'server':'70服务器','cases':sorted(cases,key=lambda c:int(c['id']))+[{'id':r['id'],'name':r['name'],'examId':r['name'],'hasMask':False,'hasWord':False,'hasReport':False} for r in imports]})
+    for cid, difficulty in select_practice_cases(eligible,args.case_limit):
+     row=ROWS.get(cid,{})
+     cases.append({'id':cid,'examId':row.get('M','未匹配'),'hasStructuredReport':True,
+                   'hasMask':True,'hasReport':bool(row.get('P')),'difficulty':difficulty})
+    return self.send_json({'server':'70服务器','cases':cases})
    match=re.fullmatch(r'/api/cases/(\d+|upload_[0-9a-f]{32})/(meta|ct|mask)',path)
    if match:
     cid,kind=match.groups(); result=self.load_case(cid)
@@ -133,7 +130,9 @@ class BaseHandler(SimpleHTTPRequestHandler):
     return self.send_bytes(result[kind],'application/octet-stream')
    if path.startswith('/api/'):return self.send_error(404)
    # Serve only UI resources. No arbitrary directory listings or dataset paths.
-   allowed={'/accounts.js','/accounts.css','/account-workspace.js','/','/index.html','/style.css','/game.css','/app.js','/game.js','/result-provider.js','/cases.js','/localization.js','/teaching.js','/teaching.css','/measurement.js','/cartoon.js','/cartoon.css','/assets/lab-emblem.png','/assets/ei-logo.png','/practice.js','/practice.css','/image-info.js','/learning.js','/learning-bank.js','/learning.css'}
+   allowed={'/accounts.js','/accounts.css','/account-workspace.js','/','/index.html','/style.css','/game.css','/app.js','/game.js','/result-provider.js','/cases.js','/demo-tour.js','/demo-tour.css','/localization.js','/teaching.js','/teaching.css','/measurement.js','/cartoon.js','/cartoon.css','/assets/lab-emblem.png','/assets/ei-logo.png','/practice.js','/practice.css','/image-info.js','/learning.js','/learning-bank.js','/learning.css'}
+   allowed.update(f'/assets/segment-atlas/{n:02}.jpg' for n in range(1,29))
+   allowed.update({'/assets/segment-case.gif','/assets/report-ct-1.gif', '/assets/report-ct-2.gif', '/assets/report-ct-3.gif', '/assets/report-ct-4.gif', '/assets/report-ct-5.gif', '/assets/report-ct-6.jpg', '/assets/report-ct-7.jpg', '/assets/report-ct-8.gif', '/assets/report-ct-9.jpg', '/assets/report-ct-10.jpg', '/assets/report-ct-11.jpg', '/assets/report-ct-12.gif', '/assets/report-ct-13.gif', '/assets/report-ct-14.jpg', '/assets/report-ct-15.gif', '/assets/report-ct-16.gif', '/assets/report-ct-17.gif', '/assets/report-ct-18.jpg', '/assets/report-ct-19.jpg', '/assets/report-ct-20.jpg', '/assets/report-ct-21.jpg', '/assets/report-ct-22.gif', '/assets/report-ct-23.gif', '/assets/report-ct-24.jpg', '/assets/report-ct-25.jpg', '/assets/report-ct-26.gif', '/assets/report-ct-27.gif', '/assets/report-ct-28.gif'})
    if path not in allowed:return self.send_error(404)
    super().do_GET()
   except ApiError as ex:self.send_json({'error':str(ex)},ex.status)
@@ -181,4 +180,4 @@ class Handler(AccountHandler,BaseHandler):
  grade_preview=staticmethod(submit_practice)
 
 print('Serving laboratory UI on port',args.port,'data',DATA,flush=True)
-ThreadingHTTPServer(('0.0.0.0',args.port),Handler).serve_forever()
+ThreadingHTTPServer((args.host,args.port),Handler).serve_forever()
