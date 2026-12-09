@@ -1,7 +1,8 @@
 from collections import Counter
 import unittest
 
-from case_catalog import DENSITIES, DIFFICULTIES, DISPLAY_WEIGHTS, select_practice_cases
+from case_catalog import (DENSITIES, DIFFICULTIES, DISPLAY_WEIGHTS,
+                          select_grouped_practice_cases, select_practice_cases)
 
 
 def case(density, size, suitability='中', **answers):
@@ -65,3 +66,25 @@ class CaseCatalogTest(unittest.TestCase):
                 self.assertEqual(selected[0], ('388', 'demo'))
                 self.assertEqual(len(selected), limit)
                 self.assertEqual(sum(cid == '388' for cid, _ in selected), 1)
+
+
+    def test_grouped_practice_has_one_shared_demo_and_balanced_unique_modes(self):
+        self.cases['388'] = case('纯磨玻璃', '15', '高')
+        selected = select_grouped_practice_cases(self.cases)
+        self.assertEqual(selected[0], ('388', 'demo', None))
+        self.assertEqual(len(selected), 30)
+        self.assertEqual(len({cid for cid, _, _ in selected}), 30)
+        counts = Counter((mode, difficulty) for _, difficulty, mode in selected[1:])
+        self.assertEqual([counts['learning', level] for level in DIFFICULTIES], [3, 3, 3])
+        self.assertEqual([counts['application', level] for level in DIFFICULTIES], [3, 4, 3])
+        self.assertEqual([counts['innovation', level] for level in DIFFICULTIES], [3, 3, 4])
+        reversed_cases = dict(reversed(tuple(self.cases.items())))
+        self.assertEqual(selected, select_grouped_practice_cases(reversed_cases))
+
+    def test_grouped_practice_distributes_shortages_without_relabeling(self):
+        cases = {str(n): case('实性', '14') for n in range(1, 4)}
+        cases['4'] = case('实性', '14', '低')
+        selected = select_grouped_practice_cases(cases)
+        self.assertEqual({cid for cid, _, _ in selected}, {'1', '2', '3'})
+        self.assertEqual([(level, mode) for _, level, mode in selected],
+                         [('easy', 'learning'), ('easy', 'application'), ('easy', 'innovation')])

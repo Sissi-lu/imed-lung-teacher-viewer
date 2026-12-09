@@ -15,6 +15,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from account_store import Store, ApiError
 from account_http import AccountHandler
 from practice_api import submit
+import exam
 import uploaded_cases
 
 
@@ -24,7 +25,7 @@ class AccountTest(unittest.TestCase):
         root=Path(__file__).resolve().parents[1]
         tree=ast.parse((root/'remote_server.py').read_text())
         base=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=='BaseHandler')
-        ns=dict(SimpleHTTPRequestHandler=SimpleHTTPRequestHandler,ROOT=root,DATA=Path(self.tmp.name),re=re,json=json,ApiError=ApiError)
+        ns=dict(SimpleHTTPRequestHandler=SimpleHTTPRequestHandler,ROOT=root,DATA=Path(self.tmp.name),re=re,json=json,ApiError=ApiError,exam=exam)
         exec(compile(ast.Module(body=[base],type_ignores=[]),'remote_server.py','exec'),ns)
         store=self.store
         class Handler(AccountHandler,ns['BaseHandler']):

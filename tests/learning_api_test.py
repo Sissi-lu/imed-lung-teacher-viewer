@@ -11,7 +11,9 @@ import unittest
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from case_reports import B203_GRADING_POLICY
-from case_catalog import select_practice_cases
+import exam
+from account_store import ApiError
+from case_catalog import DEFAULT_CASE_LIMIT, select_grouped_practice_cases, select_practice_cases
 
 
 class LearningApiTest(unittest.TestCase):
@@ -34,6 +36,8 @@ class LearningApiTest(unittest.TestCase):
             'SimpleHTTPRequestHandler': SimpleHTTPRequestHandler,
             'ROOT': project, 'DATA': self.data, 're': re, 'json': json,
             'ROWS': {}, 'B203_REPORTS': self.b203_reports, 'B203_GRADING_POLICY': B203_GRADING_POLICY,
+            'exam': exam, 'ApiError': ApiError, 'DEFAULT_CASE_LIMIT': DEFAULT_CASE_LIMIT,
+            'select_grouped_practice_cases': select_grouped_practice_cases,
             'select_practice_cases': select_practice_cases, 'args': SimpleNamespace(case_limit=30),
             'load': lambda case_id: {'meta': {'caseId': case_id}, 'ct': b'ct', 'mask': b'mask'},
         }
@@ -115,8 +119,8 @@ class LearningApiTest(unittest.TestCase):
 
         status, _, body = self.request('/api/cases')
         self.assertEqual(status, 200)
-        self.assertEqual([(row['id'], row['difficulty']) for row in json.loads(body)['cases']],
-                         [('10', 'easy'), ('4', 'medium')])
+        self.assertEqual([(row['id'], row['difficulty'], row['practiceMode']) for row in json.loads(body)['cases']],
+                         [('10', 'easy', 'learning'), ('4', 'medium', 'learning')])
 
         self.b203_reports.clear()
         status, _, body = self.request('/api/cases')

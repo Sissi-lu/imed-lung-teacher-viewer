@@ -10,6 +10,11 @@ DIFFICULTY_PERCENTS = (44, 33, 23)
 DENSITIES = ('实性', '部分实性', '纯磨玻璃', '软组织')
 DISPLAY_WEIGHTS = ((4, 4, 3, 2), (3, 3, 3, 1), (2, 2, 2, 1))
 DEFAULT_CASE_LIMIT = sum(map(sum, DISPLAY_WEIGHTS))
+PRACTICE_MODE_QUOTAS = {
+    'learning': (3, 3, 3),
+    'application': (3, 4, 3),
+    'innovation': (3, 3, 4),
+}
 CASE_ORDER_SEED = 203
 DEMO_CASE_ID = '388'
 INCOMPLETE_ANSWERS = {None, '', '无法判断', '无法评估', '无法可靠评估', '资料不足', '资料不足待评估'}
@@ -47,7 +52,7 @@ def _allocate(count, weights, capacities, minimums=None):
     return seats
 
 
-def select_practice_cases(cases, limit=DEFAULT_CASE_LIMIT, *, seed=CASE_ORDER_SEED):
+def select_practice_cases(cases, limit=DEFAULT_CASE_LIMIT, *, seed=CASE_ORDER_SEED, tier_limits=None):
     """Return (case ID, difficulty) pairs in display order.
 
     cases maps case IDs to B203 reports. The first batch reserves seats for
@@ -67,6 +72,8 @@ def select_practice_cases(cases, limit=DEFAULT_CASE_LIMIT, *, seed=CASE_ORDER_SE
             pools[density].append((size, cid))
 
     groups = list(zip(*(_size_groups(pools[density]) for density in DENSITIES)))
+    if tier_limits is not None:
+        groups = [[[case for case in pool if case[1] != DEMO_CASE_ID] for pool in group] for group in groups]
     first_batch = limit == DEFAULT_CASE_LIMIT
     if first_batch:
         groups = [
@@ -79,7 +86,7 @@ def select_practice_cases(cases, limit=DEFAULT_CASE_LIMIT, *, seed=CASE_ORDER_SE
              for _, cid in pool) if limit else 0 for pool in group]
         for group in groups
     ]
-    if sum(map(sum, required)) > limit:
+    if tier_limits is None and sum(map(sum, required)) > limit:
         raise ValueError(f'出题适合度为高的病例超过 {limit} 例，无法全部列入首批')
 
     def priority(case):
@@ -90,11 +97,15 @@ def select_practice_cases(cases, limit=DEFAULT_CASE_LIMIT, *, seed=CASE_ORDER_SE
         missing = sum(report['referenceAnswers'].get(key) in INCOMPLETE_ANSWERS for key in FIELDS)
         return cid != DEMO_CASE_ID, report['suitability'] != '高', missing
 
-    tier_counts = _allocate(limit, DIFFICULTY_PERCENTS,
-                            [sum(map(len, group)) for group in groups], list(map(sum, required)))
+    tier_counts = tier_limits
+    if tier_counts is None:
+        tier_counts = _allocate(limit, DIFFICULTY_PERCENTS,
+                                [sum(map(len, group)) for group in groups], list(map(sum, required)))
     rng = Random(seed)
     selected = []
     for difficulty, group, weights, count, minimums in zip(DIFFICULTIES, groups, DISPLAY_WEIGHTS, tier_counts, required):
+        if sum(minimums) > count:
+            minimums = _allocate(count, weights, minimums)
         quotas = _allocate(count, weights, [len(pool) for pool in group], minimums)
         tier = []
         for pool, quota in zip(group, quotas):
@@ -103,9 +114,27 @@ def select_practice_cases(cases, limit=DEFAULT_CASE_LIMIT, *, seed=CASE_ORDER_SE
             tier.extend((cid, difficulty) for _, cid in pool[:quota])
         rng.shuffle(tier)
         selected.extend(tier)
+    if tier_limits is not None and DEMO_CASE_ID in cases:
+        return [(DEMO_CASE_ID, 'demo'), *selected]
     for index, (cid, _) in enumerate(selected):
         if cid == DEMO_CASE_ID:
             selected.pop(index)
             selected.insert(0, (cid, 'demo'))
             break
     return selected
+
+
+def select_grouped_practice_cases(cases):
+    """Assign the selected cases by difficulty, sharing the demo across modes."""
+    tier_quotas = list(zip(*PRACTICE_MODE_QUOTAS.values()))
+    modes_by_difficulty = {}
+    for difficulty, quotas in zip(DIFFICULTIES, tier_quotas):
+        # Allocate each difficulty one round at a time if the pool is short.
+        modes_by_difficulty[difficulty] = iter([
+            mode for turn in range(max(quotas))
+            for mode, quota in zip(PRACTICE_MODE_QUOTAS, quotas) if turn < quota
+        ])
+
+    selected = select_practice_cases(cases, tier_limits=[sum(quotas) for quotas in tier_quotas])
+    return [(cid, difficulty, None if difficulty == 'demo' else next(modes_by_difficulty[difficulty]))
+            for cid, difficulty in selected]

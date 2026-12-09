@@ -7,7 +7,7 @@ import numpy as np
 import base64, urllib.request, urllib.error
 from account_store import Store, DEFAULT_ROOT, ApiError
 from account_http import AccountHandler
-from case_catalog import DEFAULT_CASE_LIMIT, select_practice_cases
+from case_catalog import DEFAULT_CASE_LIMIT, select_grouped_practice_cases, select_practice_cases
 from case_reports import DEFAULT_DATA_ROOT, B203_GRADING_POLICY, B203_WORKBOOK, read_b203_reports, read_original_reports
 from practice_api import submit as submit_practice, download as download_practice, frame as practice_frame
 
@@ -119,13 +119,15 @@ class BaseHandler(SimpleHTTPRequestHandler):
       continue
      eligible[cid]=report
     cases=[]
-    selected=select_practice_cases(eligible,args.case_limit)
-    if any(exam.is_exam_case(cid) for cid, _ in selected):
-     selected=select_practice_cases({cid:r for cid,r in eligible.items() if not exam.is_exam_case(cid)},args.case_limit)
-    for cid, difficulty in selected:
+    practice={cid:r for cid,r in eligible.items() if not exam.is_exam_case(cid)}
+    if args.case_limit == DEFAULT_CASE_LIMIT:
+     selected=select_grouped_practice_cases(practice)
+    else:
+     selected=[(cid,difficulty,None) for cid,difficulty in select_practice_cases(practice,args.case_limit)]
+    for cid, difficulty, mode in selected:
      row=ROWS.get(cid,{})
      cases.append({'id':cid,'examId':row.get('M','未匹配'),'hasStructuredReport':True,
-                   'hasMask':True,'hasReport':bool(row.get('P')),'difficulty':difficulty})
+                   'hasMask':True,'hasReport':bool(row.get('P')),'difficulty':difficulty,'practiceMode':mode})
     return self.send_json({'server':'70服务器','cases':cases+exam.catalog(eligible)})
    match=re.fullmatch(r'/api/cases/(\d+|upload_[0-9a-f]{32})/(meta|ct|mask)',path)
    if match:
