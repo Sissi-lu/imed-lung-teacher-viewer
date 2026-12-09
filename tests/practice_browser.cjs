@@ -7,12 +7,14 @@ await page.route('**/api/practice/submissions',r=>r.fulfill({json:{submissionId:
 await require('./account_fixture.cjs')(page);
 await page.goto(process.env.PRACTICE_BASE_URL||'http://127.0.0.1:8765/');
 assert.equal(await page.locator('.launch-actions button').count(),1);assert.equal(await page.locator('.launch-actions button').getAttribute('id'),'startExplore');assert.equal(await page.locator('#selectCaseLaunch, #startImport').count(),0);
-await page.click('#startExplore');await page.waitForSelector('#caseDialog[open]');await page.click('#closeCases');assert.equal(await page.locator('.app').isVisible(),true);assert.match(await page.locator('#import').textContent(),/阅片练习/);await page.click('#import');await page.waitForSelector('#caseDialog[open]');assert.equal(await page.locator('[data-level]').count(),3);console.log('single homepage entry and first practice step passed');await page.click('[data-level="application"]');assert.equal(await page.locator('.case-option[data-difficulty="demo"] .case-difficulty').textContent(),'示例');assert.equal(await page.locator('.case-option[data-difficulty="demo"]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(221, 242, 255)');await page.click('.case-option');await page.waitForFunction(()=>!!document.querySelector('#practiceBadge').textContent);
+await page.click('#startExplore');await page.click('#startReading');await page.waitForSelector('#caseDialog[open]');await page.click('#closeCases');assert.equal(await page.locator('.app').isVisible(),true);assert.match(await page.locator('#import').textContent(),/阅片练习/);await page.click('#import');await page.waitForSelector('#caseDialog[open]');assert.equal(await page.locator('[data-level]').count(),3);console.log('single homepage entry and first practice step passed');await page.click('[data-level="application"]');assert.equal(await page.locator('.case-option[data-difficulty="demo"] .case-difficulty').textContent(),'示例');assert.equal(await page.locator('.case-option[data-difficulty="demo"]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(221, 242, 255)');await page.click('.case-option');await page.waitForFunction(()=>!!document.querySelector('#practiceBadge').textContent);
 await page.waitForSelector('#demoTour:not([hidden])');
 assert.match(await page.locator('#demoTourTitle').textContent(),/浏览 CT 切片/);
 assert.match(await page.locator('#demoTourProgress').textContent(),/示例 388/);
 assert.equal(await page.evaluate(()=>{
- const hole=document.querySelector('#demoTourHoles rect').getBoundingClientRect();
+ const cutout=document.querySelector('#demoTourHoles rect'),outline=document.querySelector('#demoTourOutlines rect');
+ if (!['x','y','width','height'].every(attr=>cutout.getAttribute(attr)===outline.getAttribute(attr))) return false;
+ const hole=outline.getBoundingClientRect();
  const track=document.querySelector('#slice').getBoundingClientRect();
  return hole.top<=track.top-8 && hole.bottom>=track.bottom+8;
 }),true);

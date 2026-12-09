@@ -96,7 +96,7 @@ async function submitPractice(){if(practicePending||!ct||!example)return;const m
 const practiceComplete=completeLocalization;completeLocalization=function(outcome){practiceComplete(outcome);if(example)submitPractice()};
 document.addEventListener('case-loading',()=>{releasePractice();practiceDrawing=[];practiceGesture=null});
 document.addEventListener('case-configured',()=>{practiceDrawing=practiceData().drawing||[];practiceObject=0;if(window.practiceMode!=='learning'&&localizationFinished())$('#overlay').checked=true;updatePractice();if(window.practiceMode==='learning'&&localizationRequired()&&!localizationFinished())setTimeout(()=>startLocalization(),0);originalFocus(localizationFinished()?1:0,true);setTimeout(()=>status('病例已就绪 · '+practiceNames[window.practiceMode]+' · 请完成阅片练习'),0)});
-$('#startExplore').addEventListener('click',()=>{if(!ct)showCases()});
+$('#startReading').addEventListener('click',()=>{if(!ct)showCases()});
 window.addEventListener('resize',drawPractice);new ResizeObserver(drawPractice).observe(practiceView);
 
 practiceView.addEventListener('contextmenu',e=>{
