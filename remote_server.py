@@ -20,7 +20,7 @@ parser.add_argument('--port',type=int,default=8765)
 parser.add_argument('--case-limit',type=int,default=DEFAULT_CASE_LIMIT,
                     help='阅片练习展示的病例数，默认 %(default)s')
 parser.add_argument('--sam-api-url',default='http://127.0.0.1:8766')
-parser.add_argument('--practice-output-root',default='/data_new/moyancheng/experiments/imed-lung-teacher-viewer/practice_records')
+parser.add_argument('--practice-output-root',default='/data5/zhangzhixuan/Med3DVLM/practice_records')
 parser.add_argument('--user-data-root',default=DEFAULT_ROOT)
 parser.add_argument('--secure-cookie',action='store_true')
 args=parser.parse_args(); DATA=Path(args.data_root).resolve()
