@@ -44,7 +44,7 @@ CT上方的测量按钮启用轴位平面直线测量。使用原始体素间距
 
 普通题库练习提交后先显示本地评分和逐题证据。账号保存成功后，`practice-review.js` 调用 `POST /api/practice/review`，仅传原病例号、模式和提交时间。服务端按登录账号读取对应进度，校验提交时间。考试、上传的 CT 和管理员临时回看不触发新请求。生成成功后正文存入 `evaluation.aiReview`，随账号记录和作业 JSON 保存。错误项目后可跳转到基础知识学习的相关课程，优点与改进建议作为逐题分析后的老师小结展示。改动答案或重新标注后需重新提交。生成失败时保留分数和逐题依据，可手动重试。
 
-通用入口是 `deepseek_client.chat(messages, *, model=None, thinking=False, max_tokens=1024, timeout=30, temperature=0.3, json_output=False)`，返回字符串，失败抛出 `DeepSeekError`。使用 Python 标准库，通过 HTTPS 访问 DeepSeek 官方接口。优先读取服务进程的 `DEEPSEEK_API_KEY`，其次读取 `DEEPSEEK_API_KEY_FILE` 指定的纯文本文件，默认使用运行账号的 `~/.config/lung-lab/deepseek.key`（一行密钥，权限 600）。不同运行账号需独立配置。默认模型 `deepseek-flash`，可按调用传入模型，也可设置 `DEEPSEEK_MODEL`。密钥仅在服务端调用时读取。
+通用入口是 `deepseek_client.chat(messages, *, model=None, thinking=False, max_tokens=1024, timeout=30, temperature=0.3, json_output=False)`，返回字符串，失败抛出 `DeepSeekError`。使用 Python 标准库，通过 HTTPS 访问 DeepSeek 官方接口。优先读取服务进程的 `DEEPSEEK_API_KEY`，其次读取 `DEEPSEEK_API_KEY_FILE` 指定的纯文本文件，默认读取 `/data5/zhangzhixuan/Med3DVLM/deepseek/api-key`。密钥仅由属主和获授权的 `moyancheng`、`luxiaoxi` 账号读取，其他账号无读取权限。默认模型 `deepseek-flash`，可按调用传入模型，也可设置 `DEEPSEEK_MODEL`。密钥仅在服务端调用时读取。
 
 系统提示词在 `practice_review.py` 的 `SYSTEM_PROMPT`。模型接收结构化评估报告、已有分数和规则、B203 目标行的参考答案、学员选项、规则生成的重点建议与逐项反馈，以及定位摘要。老师点评分为「优点」和「不足与改进」，分别保存为 `evaluation.aiReview.strengths` 和 `evaluation.aiReview.improvements`。界面先展示逐题答案、参考值和规则依据，再提供对应课程入口，最后展示老师小结。小结归纳规则反馈中的独立问题，相关建议合并表述，并给出下次练习的具体动作。没有明确不足时给出巩固建议。缺少任一段时保留分数与依据并允许重试。账号、病例号、原始 CT、影像所见和诊断意见原文、文件路径以及二进制掩膜不进入模型请求。
 
