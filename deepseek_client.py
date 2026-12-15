@@ -12,7 +12,7 @@ class DeepSeekError(Exception):
 def _api_key():
     key = os.environ.get('DEEPSEEK_API_KEY', '').strip()
     if not key:
-        path = os.environ.get('DEEPSEEK_API_KEY_FILE') or '~/.config/lung-lab/deepseek.key'
+        path = os.environ.get('DEEPSEEK_API_KEY_FILE') or '/data5/zhangzhixuan/Med3DVLM/deepseek/api-key'
         try:
             key = Path(path).expanduser().read_text(encoding='ascii').strip()
         except (OSError, UnicodeError):
