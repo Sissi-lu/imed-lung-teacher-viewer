@@ -10,7 +10,7 @@ window.practiceReview = (() => {
  function eligible(draft) {
   return window.account?.active && !account.review && !exam.active() &&
    window.resultProvider.mode === 'server' && /^\d+$/.test(meta?.caseId) &&
-   draft.submitted && draft.evaluation?.comparisons?.length > 0 && draft.submittedAt;
+   draft.submitted && draft.evaluation && draft.submittedAt;
  }
 
  function render(draft) {
@@ -27,43 +27,33 @@ window.practiceReview = (() => {
   section.replaceChildren();
   const text = document.createElement('p');
   const review = e.aiReview;
-  const legacy = typeof review === 'string' && review.trim();
-  if (hasBothParts(review) || legacy) {
+  if (hasBothParts(review)) {
    const title = document.createElement('h3');
-   title.textContent = '老师点评 · AI 辅助';
+   title.textContent = '老师复盘';
    section.append(title);
-   if (legacy) {
-    text.textContent = review;
-    section.append(text);
-   } else {
-    for (const [label, body] of [['优点', review.strengths], ['不足与改进', review.improvements]]) {
-     const heading = document.createElement('strong');
-     heading.textContent = label;
-     const paragraph = document.createElement('p');
-     paragraph.textContent = body;
-     section.append(heading, paragraph);
-    }
-   }
-   if (!board.querySelector('.review-breakdown')) {
-    const details = document.createElement('details');
-    details.className = 'review-breakdown';
-    const summary = document.createElement('summary');
-    summary.textContent = '查看逐题对照与评分建议';
-    details.append(summary);
-    while (section.nextSibling) details.append(section.nextSibling);
-    board.append(details);
+   for (const [label, body] of [['优点', review.strengths], ['不足与改进', review.improvements]]) {
+    const heading = document.createElement('strong');
+    heading.textContent = label;
+    const paragraph = document.createElement('p');
+    paragraph.textContent = body;
+    section.append(heading, paragraph);
    }
   } else if (eligible(draft)) {
    const state = states.get(e);
    if (state === 'pending') {
-    text.textContent = '正在整理本次阅片复盘，下面可先查看评分明细。';
+    text.textContent = '正在整理本次复盘…';
    } else {
-    text.textContent = state === 'failed' ? 'AI 复盘暂未生成，评分和逐题反馈已保留。' : '';
-    const retry = document.createElement('button');
-    retry.className = 'quiet';
-    retry.textContent = state === 'failed' ? '重试 AI 复盘' : '生成 AI 复盘';
-    retry.onclick = () => generate(draft);
-    section.append(retry);
+    if (state === 'failed') {
+     text.textContent = '本次复盘暂时无法生成。';
+     const retry = document.createElement('button');
+     retry.className = 'quiet';
+     retry.textContent = '重试复盘';
+     retry.onclick = () => generate(draft);
+     section.append(retry);
+    } else {
+     text.textContent = '正在整理本次复盘…';
+     queueMicrotask(() => generate(draft));
+    }
    }
    if (text.textContent) section.prepend(text);
   }

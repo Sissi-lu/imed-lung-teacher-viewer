@@ -46,7 +46,7 @@ CT上方的测量按钮启用轴位平面直线测量。使用原始体素间距
 
 通用入口是 `deepseek_client.chat(messages, *, model=None, thinking=False, max_tokens=1024, timeout=30, temperature=0.3, json_output=False)`，返回字符串，失败抛出 `DeepSeekError`。使用 Python 标准库，通过 HTTPS 访问 DeepSeek 官方接口。优先读取服务进程的 `DEEPSEEK_API_KEY`，其次读取 `DEEPSEEK_API_KEY_FILE` 指定的纯文本文件，默认使用运行账号的 `~/.config/lung-lab/deepseek.key`（一行密钥，权限 600）。不同运行账号需独立配置。默认模型 `deepseek-flash`，可按调用传入模型，也可设置 `DEEPSEEK_MODEL`。密钥仅在服务端调用时读取。
 
-系统提示词在 `practice_review.py` 的 `SYSTEM_PROMPT`。模型接收结构化评估报告、已有分数和规则、B203 目标行的参考答案、学员选项和定位摘要。老师点评分为「优点」和「不足与改进」，分别保存为 `evaluation.aiReview.strengths` 和 `evaluation.aiReview.improvements`。前者引用具体表现，后者说明差异并给出下一步操作。没有明确不足时给出巩固建议。缺少任一段时保留规则反馈并允许重试。旧版纯文本点评仍可回看。账号、病例号、原始 CT、影像所见和诊断意见原文、文件路径以及二进制掩膜不进入模型请求。
+系统提示词在 `practice_review.py` 的 `SYSTEM_PROMPT`。模型接收结构化评估报告、已有分数和规则、B203 目标行的参考答案、学员选项、规则生成的重点建议与逐项反馈，以及定位摘要。老师点评分为「优点」和「不足与改进」，分别保存为 `evaluation.aiReview.strengths` 和 `evaluation.aiReview.improvements`。点评会合并规则反馈中的独立问题，相关建议合并表述，具体逐题判定保留在折叠的评分依据中。没有明确不足时给出巩固建议。缺少任一段时保留分数与依据并允许重试。账号、病例号、原始 CT、影像所见和诊断意见原文、文件路径以及二进制掩膜不进入模型请求。
 
 `review_geometry.py` 使用原生体素坐标和界面帧号。学习模式保留点击顺序、所在帧和命中情况，超过 100 次均匀取样并保留首尾。学习模式没有用户 mask。应用和创新从本人通过的提交档案读取最终轮廓或前背景点、`mask.png`，与同帧 GT 比较。长点列按病灶等距取样，区域统计使用完整掩膜。摘要含包围框、质心、像素数、遗漏和超出区域、屏幕方向质心偏移及分割指标。服务进程需要能读到该次提交的 `--practice-output-root`。仅共享数据库不能代替共享档案。
 
