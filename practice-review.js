@@ -29,7 +29,7 @@ window.practiceReview = (() => {
   const review = e.aiReview;
   if (hasBothParts(review)) {
    const title = document.createElement('h3');
-   title.textContent = '老师复盘';
+   title.textContent = '老师小结';
    section.append(title);
    for (const [label, body] of [['优点', review.strengths], ['不足与改进', review.improvements]]) {
     const heading = document.createElement('strong');
@@ -41,7 +41,7 @@ window.practiceReview = (() => {
   } else if (eligible(draft)) {
    const state = states.get(e);
    if (state === 'pending') {
-    text.textContent = '正在整理本次复盘…';
+    text.textContent = '正在整理老师小结…';
    } else {
     if (state === 'failed') {
      text.textContent = '本次复盘暂时无法生成。';
@@ -51,7 +51,7 @@ window.practiceReview = (() => {
      retry.onclick = () => generate(draft);
      section.append(retry);
     } else {
-     text.textContent = '正在整理本次复盘…';
+     text.textContent = '正在整理老师小结…';
      queueMicrotask(() => generate(draft));
     }
    }

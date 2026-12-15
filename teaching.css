@@ -13,4 +13,15 @@ body[data-skin=mint]{--bg:#142e35;--panel:#23464a;--line:#426168;--cyan:#9de8ca}
 .blackboard .practice-narrative p{white-space:pre-line;overflow-wrap:anywhere;line-height:1.9;color:#f7f9ec;font-size:15px}
 .blackboard .review-breakdown{margin-top:16px;border-top:1px solid #ffffff40}
 .review-breakdown>summary{cursor:pointer;padding:14px 0 4px;color:#ffdf95;font-weight:700}
+.review-evidence{margin-top:18px;border-top:1px solid #ffffff40;padding-top:4px}
+.blackboard .review-evidence>h2,.blackboard .practice-narrative>h2{color:#ffdf95;font-size:19px;margin:18px 0 10px}
+.blackboard .review-evidence>h3{font-size:15px;margin:20px 0 6px;color:#dbe6ce}
+.blackboard .review-row{padding:13px 2px 15px}
+.blackboard .review-row h3{font-size:15px;margin:5px 0;color:#dbe6ce}
+.blackboard .review-row p{margin:5px 0;line-height:1.75}
+.blackboard .review-row.right h3{color:#b7e5ab}.blackboard .review-row.wrong h3{color:#ffd397}
+.blackboard .review-row.ungraded h3{color:#cbd5e1}
+.review-learning-link{margin:8px 0 0;border:1px solid #b8e6d0;border-radius:10px;padding:7px 11px;background:#e2f4e9;color:#315847;font-weight:700;cursor:pointer}
+.review-learning-link:hover{background:#ccead8;transform:translateY(-1px)}
+.blackboard .practice-narrative{margin-top:20px;border-top:1px dashed #bed5b870;padding-top:4px}
 .feedback-list{padding-left:20px;margin:12px 0;color:#eef4d8;font-size:13px;line-height:1.9}.feedback-list li+li{margin-top:9px}.blackboard .field-feedback{margin:3px 0 0;border-left:3px solid #ffdf95;padding-left:9px}.practice-tools .practice-feedback{flex-basis:100%;padding:10px 14px;border:2px solid var(--edge,var(--line));border-radius:14px;background:var(--paper,var(--panel));color:var(--ink,#dbe6ce);font-size:13px}.practice-feedback .feedback-list{color:inherit;margin:5px 0;font-size:12px}.practice-feedback strong{font-size:13px}

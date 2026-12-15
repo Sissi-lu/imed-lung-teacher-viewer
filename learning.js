@@ -99,22 +99,32 @@
     return loading;
   }
 
-  async function openLearning() {
+  async function openLearning(targetTopicId = '') {
     previousScroll = window.scrollY;
     companionHidden = companion.hidden;
     companion.hidden = true;
     app.hidden = true;
     root.hidden = false;
-    page = 'overview';
+    page = targetTopicId ? 'detail' : 'overview';
+    if (targetTopicId && topics.some(topic => topic.id === targetTopicId)) {
+      topicId = targetTopicId;
+      chapterIndex = chapterFor(topicId);
+      exampleIndex = 0;
+    } else {
+      page = 'overview';
+    }
     const pending = loadBank();
     render();
     await pending;
     if (!root.hidden) {
-      if (bank) chapterIndex = chapterFor(suggestedTopic()?.id || topics[0].id);
+      if (bank && !targetTopicId) chapterIndex = chapterFor(suggestedTopic()?.id || topics[0].id);
+      if (bank && targetTopicId && topics.some(topic => topic.id === targetTopicId)
+        && !saved.viewed.includes(targetTopicId)) { saved.viewed.push(targetTopicId); persist(); }
       render();
     }
   }
-  entry.onclick = openLearning;
+  entry.onclick = () => openLearning();
+  window.imagingLearning = { openTopic: openLearning };
 
   function returnToWork() {
     if(window.account)saveLearning().catch(()=>{});
