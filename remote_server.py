@@ -2,6 +2,7 @@
 import argparse,gzip,json,os,struct,threading,re
 from pathlib import Path
 import exam
+import practice_review
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 import numpy as np
 import base64, urllib.request, urllib.error
@@ -141,6 +142,7 @@ class BaseHandler(SimpleHTTPRequestHandler):
    if path.startswith('/api/'):return self.send_error(404)
    # Serve only UI resources. No arbitrary directory listings or dataset paths.
    allowed={'/accounts.js','/accounts.css','/account-workspace.js','/','/index.html','/style.css','/game.css','/app.js','/game.js','/result-provider.js','/cases.js','/demo-tour.js','/demo-tour.css','/exam.js','/exam.css','/localization.js','/teaching.js','/teaching.css','/measurement.js','/cartoon.js','/cartoon.css','/assets/lab-emblem.png','/assets/ei-logo.png','/practice.js','/practice.css','/image-info.js','/learning.js','/learning-bank.js','/learning.css'}
+   allowed.add('/practice-review.js')
    allowed.update(f'/assets/segment-atlas/{n:02}.jpg' for n in range(1,29))
    allowed.update({'/assets/segment-case.gif','/assets/report-ct-1.gif', '/assets/report-ct-2.gif', '/assets/report-ct-3.gif', '/assets/report-ct-4.gif', '/assets/report-ct-5.gif', '/assets/report-ct-6.jpg', '/assets/report-ct-7.jpg', '/assets/report-ct-8.gif', '/assets/report-ct-9.jpg', '/assets/report-ct-10.jpg', '/assets/report-ct-11.jpg', '/assets/report-ct-12.gif', '/assets/report-ct-13.gif', '/assets/report-ct-14.jpg', '/assets/report-ct-15.gif', '/assets/report-ct-16.gif', '/assets/report-ct-17.gif', '/assets/report-ct-18.jpg', '/assets/report-ct-19.jpg', '/assets/report-ct-20.jpg', '/assets/report-ct-21.jpg', '/assets/report-ct-22.gif', '/assets/report-ct-23.gif', '/assets/report-ct-24.jpg', '/assets/report-ct-25.jpg', '/assets/report-ct-26.gif', '/assets/report-ct-27.gif', '/assets/report-ct-28.gif'})
    if path not in allowed:return self.send_error(404)
@@ -166,6 +168,8 @@ class BaseHandler(SimpleHTTPRequestHandler):
    path=self.path.split('?',1)[0]
    if path=='/api/exams/submissions':
     return self.send_json(exam.submit(data,self.load_case,self.store,self.user))
+   if path=='/api/practice/review':
+    return self.send_json(practice_review.generate(data,self.store,self.user,self.load_case,args.practice_output_root))
    if path=='/api/practice/submissions':
     exam.practice_only(data.get('caseId'))
     result=submit_practice(data,self.load_case,args.practice_output_root)
