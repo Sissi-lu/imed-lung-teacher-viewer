@@ -9,7 +9,7 @@ import sqlite3
 import time
 from pathlib import Path
 
-DEFAULT_ROOT = '/data_new/moyancheng/experiments/imed-lung-teacher-viewer/account_data'
+DEFAULT_ROOT = '/data5/zhangzhixuan/Med3DVLM/database'
 
 
 class ApiError(Exception):

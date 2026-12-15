@@ -6,5 +6,22 @@ body[data-skin=mint]{--bg:#142e35;--panel:#23464a;--line:#426168;--cyan:#9de8ca}
 /* Localization feedback follows the current skin and keeps CT pixels unchanged. */
 .localization-tools{position:relative;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;background:var(--paper,var(--panel));border-bottom:2px dashed var(--edge,var(--line));color:var(--ink,#dbe6ce);font-size:13px}.localization-tools output{flex:1}.localization-tools button{border:2px solid var(--edge,var(--line));border-radius:12px;background:var(--candy-2);color:var(--button-ink,var(--ink));padding:7px 12px}.localization-tools p{width:100%;margin:0;border:2px solid var(--edge,var(--line));border-radius:14px;padding:10px;background:var(--wash,var(--panel));color:var(--ink,#dbe6ce);line-height:1.7}.viewport.localizing{cursor:crosshair}.viewport.localizing.measuring{cursor:crosshair}
 #localizationBubble{position:absolute;z-index:6;right:12px;top:100%;width:min(320px,calc(100% - 24px));box-shadow:0 5px 0 var(--shadow,#102b2744);pointer-events:none}
-/* Rule-based coaching uses the existing blackboard and skin palettes. */
+/* Teacher review and optional grading evidence use the existing blackboard palette. */
+.practice-narrative:empty{display:none}
+.blackboard .practice-narrative strong{display:block;color:#ffdf95;margin-top:16px}
+.blackboard .practice-narrative strong+p{margin-top:4px}
+.blackboard .practice-narrative p{white-space:pre-line;overflow-wrap:anywhere;line-height:1.9;color:#f7f9ec;font-size:15px}
+.blackboard .review-breakdown{margin-top:16px;border-top:1px solid #ffffff40}
+.review-breakdown>summary{cursor:pointer;padding:14px 0 4px;color:#ffdf95;font-weight:700}
+.review-evidence{margin-top:18px;border-top:1px solid #ffffff40;padding-top:4px}
+.blackboard .review-evidence>h2,.blackboard .practice-narrative>h2{color:#ffdf95;font-size:19px;margin:18px 0 10px}
+.blackboard .review-evidence>h3{font-size:15px;margin:20px 0 6px;color:#dbe6ce}
+.blackboard .review-row{padding:13px 2px 15px}
+.blackboard .review-row h3{font-size:15px;margin:5px 0;color:#dbe6ce}
+.blackboard .review-row p{margin:5px 0;line-height:1.75}
+.blackboard .review-row.right h3{color:#b7e5ab}.blackboard .review-row.wrong h3{color:#ffd397}
+.blackboard .review-row.ungraded h3{color:#cbd5e1}
+.review-learning-link{margin:8px 0 0;border:1px solid #b8e6d0;border-radius:10px;padding:7px 11px;background:#e2f4e9;color:#315847;font-weight:700;cursor:pointer}
+.review-learning-link:hover{background:#ccead8;transform:translateY(-1px)}
+.blackboard .practice-narrative{margin-top:20px;border-top:1px dashed #bed5b870;padding-top:4px}
 .feedback-list{padding-left:20px;margin:12px 0;color:#eef4d8;font-size:13px;line-height:1.9}.feedback-list li+li{margin-top:9px}.blackboard .field-feedback{margin:3px 0 0;border-left:3px solid #ffdf95;padding-left:9px}.practice-tools .practice-feedback{flex-basis:100%;padding:10px 14px;border:2px solid var(--edge,var(--line));border-radius:14px;background:var(--paper,var(--panel));color:var(--ink,#dbe6ce);font-size:13px}.practice-feedback .feedback-list{color:inherit;margin:5px 0;font-size:12px}.practice-feedback strong{font-size:13px}

@@ -47,7 +47,7 @@ SAM 默认使用以下绝对路径，可从任意工作目录调用上述启动�
 - SAM 源码：`/data_new/moyancheng/code/agent/SAM/segment-anything`
 - checkpoint：`/data_new/moyancheng/code/agent/SAM/segment-anything/web_ui/checkpoints/lung_sam2_hiera_l.pt`
 
-启动脚本支持 `SAM_PYTHON`、`SAM_SOURCE`、`SAM_CHECKPOINT`、`SAM_DEVICE`、`VIEWER_PYTHON`、`DATA_ROOT`、`PRACTICE_OUTPUT_ROOT` 和 `PRACTICE_LOG_ROOT`。每次启动创建新日志目录；留档默认写入仓库外的 `experiments/imed-lung-teacher-viewer/practice_records`。
+启动脚本支持 `SAM_PYTHON`、`SAM_SOURCE`、`SAM_CHECKPOINT`、`SAM_DEVICE`、`VIEWER_PYTHON`、`DATA_ROOT`、`USER_DATA_ROOT`、`PRACTICE_OUTPUT_ROOT` 和 `PRACTICE_LOG_ROOT`。每次启动创建新日志目录。账号数据默认写入 `/data5/zhangzhixuan/Med3DVLM/database`，标注档案默认写入 `/data5/zhangzhixuan/Med3DVLM/practice_records`。
 
 主服务通过 `/api/sam/` 转发健康检查和分割请求，SAM停止不影响学习及手工标注。SAM会话空闲30分钟后过期，最多缓存4个，过期后可重试重建；每次预测发送当前完整点集。`POST /api/practice/submissions` 由主服务评分并落盘，`GET /api/practice/submissions/{id}/download` 下载档案。
 
