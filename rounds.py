@@ -13,6 +13,9 @@ from account_store import ApiError
 from case_reports import FIELDS
 
 KEY = 'rounds:v1'
+# Demo, Lv.1, Lv.2, Lv.3. The first choice is the default.
+LEVEL_MODES = (('learning', 'application', 'innovation'), ('learning',),
+               ('application',), ('application', 'innovation'))
 
 
 
@@ -88,6 +91,18 @@ class Course:
             raise ApiError('此病例尚未开放',403)
         return role
 
+    def validate_mode(self, user, cid, mode, *, practice=False):
+        role = self.authorize(user, cid, practice=practice)
+        if role in ('practice', 'review'):
+            allowed = LEVEL_MODES[self.core[cid][0]]
+        elif role in ('check', 'exam'):
+            allowed = ('application', 'innovation')
+        else:
+            allowed = LEVEL_MODES[0]
+        if mode not in allowed:
+            raise ApiError('该病例不支持此标注方式，请返回阅片练习重新选择', 403)
+        return role
+
     def describe(self, state):
         results = state['results']
         levels = [plan.progress([results[c] for c in group if c in results])
@@ -96,7 +111,7 @@ class Course:
         for i, label in enumerate(plan.LABELS):
             values = [r['skills'][i] for r in results.values() if r['skills'][i] is not None]
             skills.append(dict(label=label,score=round(mean(values),1) if values else None))
-        return dict(passed=state['passed'], levels=levels, skills=skills, active=state['active'],
+        return dict(passed=state['passed'], levels=levels, levelModes=LEVEL_MODES, skills=skills, active=state['active'],
                     demoDone=state['demoDone'], completed=len(results), examScores=state['examScores'],
                     lastChecks={item['level']:item['score'] for item in state['history']},
                     minimum=plan.MIN_PRACTICE, maximum=plan.MAX_PRACTICE,
@@ -172,7 +187,7 @@ class Course:
 
     def finish(self, user, data, load):
         cid = str(data.get('caseId',''))
-        role = self.authorize(user,cid,practice=True)
+        role = self.validate_mode(user, cid, data.get('mode'), practice=True)
         if role not in ('practice','demo'):
             raise ApiError('该病例不计经验')
         answers = data.get('answers')

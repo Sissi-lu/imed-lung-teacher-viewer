@@ -210,9 +210,6 @@ document.addEventListener('case-reset',()=>{teachingQuestion=0;teachingTab='stru
 document.addEventListener('report-opened',()=>{guideStage='ready';focusGuideStep(2,true)});
 $('#export').onclick=()=>{if(!ct||!getDraft().submitted){toast('请先提交报告，完成第03步评价');return}const data={caseId:example?meta.caseId:null,examId:example?meta.examId:null,student:getDraft(),grading:'教学规则评分，非临床评价'};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='肺部探索_作业_'+(example?(window.resultProvider.caseLabel(meta.caseId)||meta.caseId):'本地')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('#export').classList.add('done');document.dispatchEvent(new Event('report-exported'));$('#botMessage').textContent='四步探索完成！你的作业和复盘结果已导出。'};
 // Cosmetic preferences do not change CT pixel rendering.
-document.querySelector('header').insertAdjacentHTML('beforeend','<label class="skin-picker">🎨 <select id="skinPicker" aria-label="界面皮肤"><option value="mint">薄荷实验室</option><option value="peach">奶油桃子</option><option value="night">星空探索</option></select></label>');
-function setSkin(value){document.body.dataset.skin=['mint','peach','night','sunshine','lavender','ocean','forest','sakura'].includes(value)?value:'mint';$('#skinPicker').value=document.body.dataset.skin;if(document.querySelector('#launchSkin'))$('#launchSkin').value=document.body.dataset.skin;try{localStorage.setItem('lung-skin',document.body.dataset.skin)}catch{}}
-let initialSkin='mint';try{initialSkin=localStorage.getItem('lung-skin')||'mint'}catch{}setSkin(initialSkin);$('#skinPicker').onchange=e=>setSkin(e.target.value);
 $('.mission .panel-heading').insertAdjacentHTML('beforeend','<button id="collapseMission" aria-label="收起流程" aria-expanded="true">◀</button>');
 $('#collapseMission').onclick=()=>{const collapsed=document.body.classList.toggle('mission-collapsed');$('#collapseMission').textContent=collapsed?'▶':'◀';$('#collapseMission').setAttribute('aria-expanded',String(!collapsed));$('#collapseMission').setAttribute('aria-label',collapsed?'展开流程':'收起流程')};
 document.querySelectorAll('.step').forEach(b=>{b.title=b.innerText.replace(/\s+/g,' ');b.setAttribute('aria-label',b.title)});
@@ -220,6 +217,5 @@ report();
 
 document.querySelector('#startReading').addEventListener('click',()=>{if(ct){guideStage='ready';focusGuideStep(reportUnlocked?(getDraft().submitted?4:2):segmented?2:1,true)}});
 
-document.querySelector('.launch-nav').insertAdjacentHTML('beforeend','<label class="skin-picker">🎨 <select id="launchSkin" aria-label="启动页皮肤"><option value="mint">薄荷实验室</option><option value="peach">奶油桃子</option><option value="night">星空探索</option></select></label>');$('#launchSkin').value=document.body.dataset.skin;$('#launchSkin').onchange=e=>setSkin(e.target.value);
 
 $('#report').onclick=()=>{if(busy||!ct){toast('请先等待CT影像加载完成');return}if(!requireLocalization())return;reportUnlocked=true;teachingBoard=false;report();$('#reportPanel').scrollIntoView({behavior:'smooth',block:'nearest'});$('#report').classList.add('done');document.dispatchEvent(new Event('report-opened'))};
