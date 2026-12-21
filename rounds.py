@@ -103,6 +103,22 @@ class Course:
             raise ApiError('该病例不支持此标注方式，请返回阅片练习重新选择', 403)
         return role
 
+    @staticmethod
+    def growth(results):
+        # Results keep first-completion order. Retries update that case in place.
+        cases = list(results.values())
+        skills = []
+        for i, label in enumerate(plan.LABELS):
+            def scores(group):
+                return [case['skills'][i] for case in group if case['skills'][i] is not None]
+            values = scores(cases)
+            recent, prior = scores(cases[-3:]), scores(cases[-6:-3])
+            skills.append(dict(label=label, count=len(values),
+                               score=round(mean(values), 1) if values else None,
+                               change=round(mean(recent)-mean(prior), 1)
+                               if len(recent)==len(prior)==3 else None))
+        return dict(count=len(cases), skills=skills)
+
     def describe(self, state):
         results = state['results']
         levels = [plan.progress([results[c] for c in group if c in results])
@@ -137,6 +153,7 @@ class Course:
                                  score=state['results'].get(cid,{}).get('score'))
                 cases.append(entry)
             training=self.describe(state)
+            training['growth']=self.growth(state['results'])
             training['admin']=user.get('role')=='admin'
             if state['active']:
                 training['activeLevel']=self.core[state['active']['id']][0]
@@ -239,4 +256,4 @@ class Course:
                 score = max(score, previous['score'])
             results[cid] = dict(score=score,skills=skills)
             after = self.describe(state)['levels'][lv-1]
-            return dict(level=lv,gain=round(after['total']-before['total'],2), **after)
+            return dict(level=lv,growth=self.growth(results),gain=round(after['total']-before['total'],2), **after)

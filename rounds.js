@@ -291,6 +291,7 @@ window.rounds = (() => {
    const result=await account.request('/api/rounds/finish',{caseId:meta.caseId,mode:window.practiceMode,
     submissionId:draft.localization.submissionId,answers:draft.answers,findings:draft.findings,diagnosis:draft.diagnosis});
    if(current!==meta||draft!==getDraft()||!account.active)return false;
+   if(result.growth)provider.training.growth=result.growth;
    draft.roundResult=result;
   }catch(err){toast(err.message);return false}
   finally{if(button)button.disabled=false}

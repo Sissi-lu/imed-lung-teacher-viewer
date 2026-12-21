@@ -26,7 +26,7 @@ body[data-skin=mint]{--bg:#142e35;--panel:#23464a;--line:#426168;--cyan:#9de8ca}
 .blackboard .practice-narrative{margin-top:20px;border-top:1px dashed #bed5b870;padding-top:4px}
 .feedback-list{padding-left:20px;margin:12px 0;color:#eef4d8;font-size:13px;line-height:1.9}.feedback-list li+li{margin-top:9px}.blackboard .field-feedback{margin:3px 0 0;border-left:3px solid #ffdf95;padding-left:9px}.practice-tools .practice-feedback{flex-basis:100%;padding:10px 14px;border:2px solid var(--edge,var(--line));border-radius:14px;background:var(--paper,var(--panel));color:var(--ink,#dbe6ce);font-size:13px}.practice-feedback .feedback-list{color:inherit;margin:5px 0;font-size:12px}.practice-feedback strong{font-size:13px}
 
-body:has(#reviewDeck) #companion, #reportPanel:has(#reviewDeck) #reset {display:none!important}
+body:has(.study-guide) #companion, #reportPanel:has(#reviewDeck) #reset {display:none!important}
 #reviewDeck .deck-nav button[disabled] {display:inline-block!important;opacity:.4}
 #reviewDeck button {border:1px solid #ffffff45;background:#ffffff14;color:#fff;border-radius:9px;padding:7px 10px;font:600 13px/1.35 sans-serif;cursor:pointer}
 #reviewDeck .deck-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:5px}
@@ -39,7 +39,7 @@ body:has(#reviewDeck) #companion, #reportPanel:has(#reviewDeck) #reset {display:
 .deck-slices {font-size:12px;color:#d0e7db}
 #reportPanel:has(#reviewDeck) .panel-heading>span {font-size:16px}
 #reportPanel:has(#reviewDeck) .report-footer {display:none}
-#reportPanel:has(#reviewDeck) #reportContent {min-height:0;padding:12px!important}
+
 .coach-entry {flex:none;padding:10px 14px;background:#eef8f1;color:#24554b}
 .coach-page button {border:0;border-radius:10px;cursor:pointer;font-size:14px;font-weight:650;padding:9px 12px;line-height:1.4;color:white;background:#196c5c}
 .coach-page button:hover,.coach-entry button:hover {background:#105347}
@@ -65,13 +65,13 @@ body:has(#reviewDeck) #companion, #reportPanel:has(#reviewDeck) #reset {display:
 .coach-log b {display:block;font-size:12px;margin-bottom:3px}
 .coach-log .from-user {background:#196c5c;color:white;margin-left:12%}
 .coach-log .from-coach {background:#e5f2eb;color:#20463e;margin-right:6%}
-@media(min-width:1051px){
- body .app main:has(#reviewDeck) {grid-template-columns:minmax(0,1fr) clamp(620px,55vw,920px)!important}
-}
-#reportPanel:has(#reviewDeck) {display:grid;grid-template-columns:minmax(0,1.48fr) minmax(242px,1fr);grid-template-rows:auto minmax(0,1fr);min-width:0}
-#reportPanel:has(#reviewDeck)>.panel-heading {grid-column:1/-1}
-#reportPanel:has(#reviewDeck)>.tabs,#reportPanel:has(#reviewDeck)>.report-footer {display:none!important}
-#reportPanel:has(#reviewDeck) #reportContent {grid-column:1;grid-row:2;min-width:0;padding:8px!important;scrollbar-gutter:auto}
+#reportPanel {display:grid;grid-template-columns:minmax(0,1.5fr) minmax(242px,1fr);grid-template-rows:auto auto minmax(0,1fr);min-width:0}
+#reportPanel>.panel-heading {grid-column:1/-1;grid-row:1}
+#reportPanel>.tabs {grid-column:1;grid-row:2;min-width:0}
+#reportPanel>.tabs button {min-width:0;white-space:normal;padding-inline:3px}
+#reportPanel>.tabs[hidden],#reportPanel>.report-footer[hidden],#reportPanel:has(#reviewDeck) .study-guide {display:none!important}
+#reportPanel #reportContent {grid-column:1;grid-row:3;min-height:0;min-width:0;scrollbar-gutter:stable}
+#reportPanel:has(#reviewDeck) #reportContent {padding:8px!important}
 #reportPanel:has(#reviewDeck) .blackboard {border-width:6px;border-radius:17px;padding:12px}
 #reportPanel:has(#reviewDeck) .board-title {display:inline;animation:none;font-size:16px}
 #reportPanel:has(#reviewDeck) .chalk-score {float:right;margin:0;font-size:23px}
@@ -87,7 +87,7 @@ body:has(#reviewDeck) #companion, #reportPanel:has(#reviewDeck) #reset {display:
 #reviewDeck .deck-nav button {padding:6px 8px}
 #reviewDeck .review-row {padding:6px 0}
 #reviewDeck .review-row p {font-size:14px;line-height:1.55}
-#reportPanel .coach-page {grid-column:2;grid-row:2;display:flex;min-width:0;min-height:0;flex-direction:column;background:#edf8f1;color:#193f37;border-left:1px solid #c4ddce;padding:12px;gap:10px}
+#reportPanel .coach-page {grid-column:2;grid-row:2/4;display:flex;min-width:0;min-height:0;flex-direction:column;background:#edf8f1;color:#193f37;border-left:1px solid #c4ddce;padding:12px;gap:10px}
 .coach-page [hidden] {display:none!important}
 .coach-page .coach-face {gap:8px;flex:none}
 .coach-page .coach-face svg {width:66px;height:72px}
@@ -108,8 +108,8 @@ body:has(#reviewDeck) #companion, #reportPanel:has(#reviewDeck) #reset {display:
 .coach-page .coach-entry small {font-size:11px}
 .coach-page .coach-log>div {margin-inline:0;font-size:14px}
 @media(max-width:660px){
- #reportPanel:has(#reviewDeck) {grid-template-columns:minmax(0,1fr);grid-template-rows:auto 560px auto;height:auto;max-height:none}
- #reportPanel .coach-page {grid-row:3;grid-column:1;max-height:620px;min-height:300px}
+ #reportPanel {grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 560px auto;height:auto;max-height:none}
+ #reportPanel .coach-page {grid-row:4;grid-column:1;max-height:620px;min-height:300px}
  #reviewDeck .deck-grid {grid-template-columns:repeat(6,minmax(0,1fr))}
 }
 
@@ -122,6 +122,24 @@ body:has(#reviewDeck) #companion, #reportPanel:has(#reviewDeck) #reset {display:
 .coach-page .chat-toggle {width:100%;padding:11px}
 .coach-page .coach-entry textarea {height:46px;resize:vertical}
 @media(min-width:1051px) and (max-width:1240px){
- body .app main:has(#reviewDeck) .viewer-head {flex-wrap:wrap;height:auto;gap:5px;padding:8px}
- body .app main:has(#reviewDeck) #ctStep {flex-wrap:wrap}
+ body .app main .viewer-head {flex-wrap:wrap;height:auto;gap:5px;padding:8px}
+ body .app main #ctStep {flex-wrap:wrap}
 }
+
+#reportPanel .coach-page {background:var(--wash,#eef8f1);color:var(--ink,#193f37);border-color:var(--edge,#c4ddce)}
+.coach-page .coach-face,.coach-page .coach-intro,.coach-page .study-count,.coach-page .coach-task :is(p,h3) {color:var(--ink,#20463e)}
+.coach-page .coach-entry {background:transparent}
+.coach-page .coach-entry small {color:var(--soft-ink,#43695d)}
+.coach-page .coach-switch {display:flex;flex:none;gap:3px;border-radius:11px;padding:3px;background:var(--paper,#fff)}
+.coach-page .coach-switch button {flex:1 0 auto;white-space:nowrap;padding:8px 2px;font-size:13px;background:transparent;color:var(--ink,#20463e)}
+.coach-page .coach-switch button[aria-pressed=true],.coach-page .start-focus,.coach-page .chat-toggle[aria-expanded=false] {background:var(--candy,#c4eeda);color:var(--ink,#20463e);border:1px solid var(--edge,#8fc1a9)}
+.coach-page .growth,.coach-page .case-overview,.coach-page .practice-narrative,.coach-page .coach-notes {font-size:14px;line-height:1.6;padding:12px;border-radius:14px;background:var(--paper,#fff);color:var(--ink,#20463e);border:1px solid var(--edge,#c4ddce)}
+.coach-page .growth p,.coach-page .case-overview p,.coach-page .study-count {font-size:14px;line-height:1.65;margin:8px 0}
+.coach-page .growth p b {display:block}
+.coach-page .case-overview button {font-size:13px;padding:5px 8px;margin:3px}
+.coach-page .practice-narrative {margin-top:10px}
+.coach-page .practice-narrative :is(strong,p,h3),.coach-page .coach-notes b {color:var(--ink,#20463e)}
+.coach-page .coach-notes div+div {border-color:var(--edge,#c4ddce)}
+#reportPanel .coach-page[hidden] {display:none!important}
+#reportPanel:has(#reviewDeck) .study-guide {display:none!important}
+@media(max-width:660px){#reportPanel.report-expanded{overflow:auto}}

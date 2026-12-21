@@ -91,6 +91,46 @@ window.practiceReview = (() => {
  return {render, generate};
 })();
 
+ const observationCues = {
+  count:'先浏览整组切片，留意相邻层上连续出现的同一个病灶。',
+  lobe:'先核对方向标记，再沿相邻层追踪肺裂。',segment:'先确认肺叶，再沿支气管分支回看相邻层。',
+  long:'回到最大截面，比较不同方向的跨度。',short:'先找到长径，再检查短径与长径是否垂直。',
+  height:'回看标注起层和末层，核对层间距与单位。',density:'对照相邻层，观察结节内部的血管轮廓。',
+  shape:'连续滚动几层，比较整体轮廓。',boundary:'沿结节边缘看一圈，找出它与周围肺组织的交界。',
+  lobulation:'沿外轮廓找弧形隆起和凹陷，再对照相邻层。',spiculation:'在相邻层追踪边缘的细线，注意与经过的血管区分。',
+  cavity:'先看病灶内部，再逐层追踪含气区域。',signs:'分别核对胸膜、血管和支气管，看看有无漏选或多选。',
+  enhance:'先确认有没有增强资料。',comparison:'先确认是否提供既往检查。',risk:'回到课程标准，核对本例已有的尺寸和密度信息。'
+ };
+
+// Before submission only show observation strategies, never the reference answers.
+window.mountStudyGuide = function() {
+ const guide=document.createElement('aside');
+ guide.className='coach-page study-guide';
+ guide.innerHTML=`<div class="coach-face">${$('#botButton').innerHTML}<div><b>小肺助手</b><div class="coach-intro"></div></div></div>
+  <div class="coach-scroll"><div class="coach-notes"><div><b>现在做什么</b><span></span></div>
+  <div><b>观察提示</b><span></span></div></div><p class="study-count"></p></div>`;
+ $('#reportPanel').append(guide);
+ let previous='';
+ return message=>{
+  if(teachingBoard || !guide.isConnected)return;
+  const writing=ct && reportUnlocked && localizationFinished();
+  const field=writing && teachingTab==='structured' ? teachingFields[teachingQuestion] : null;
+  const title=field?field.label:writing?(teachingTab==='findings'?'影像所见':'诊断意见'):ct?'阅片练习':'准备阅片';
+  const hint=exam.active()?'考试时请独立作答。':field?observationCues[field.id]:
+   writing?(teachingTab==='findings'?'按位置、大小、密度、形态的顺序核对。确认描述与测量单位一致。':'核对诊断意见和影像所见是否一致，提交前检查是否漏填。'):
+   ct?'可以拖动切片滑块或使用滚轮。先连续浏览，再停在目标附近逐层核对。':'选好病例后，影像会在左侧打开。完成阅片练习后再逐题填写报告。';
+  const progress=writing?'已填写 '+completedFields(getDraft(),referenceAnswers())+' / '+teachingFields.length+' 项':'';
+  const key=[title,message,hint,progress].join('|');
+  if(key===previous)return;
+  previous=key;
+  guide.querySelector('.coach-intro').textContent=title;
+  const parts=guide.querySelectorAll('.coach-notes span');
+  parts[0].textContent=field?field.title:message;
+  parts[1].textContent=hint;
+  guide.querySelector('.study-count').textContent=progress;
+ };
+};
+
 window.mountReviewDeck = function(draft) {
  const deck = $('#reviewDeck');
  const board = deck.closest('.blackboard');
@@ -124,11 +164,13 @@ window.mountReviewDeck = function(draft) {
  const coach = document.createElement('section');
  coach.className = 'coach-page';
  coach.innerHTML = `<div class="coach-face">${$('#botButton').innerHTML}<div><b>小肺老师</b><div class="coach-intro"></div></div></div>
+  <div class="coach-switch"><button>本题点评</button><button>本次总结</button><button>成长</button></div>
   <div class="coach-scroll">
    <div class="coach-notes" aria-live="polite"></div>
    <div class="coach-action"><button class="start-focus">再答一次</button><button class="coach-jump">回看切片</button></div>
    <div class="coach-task"></div>
-   <details class="coach-summary"><summary>本次训练 · 老师小结</summary><section class="practice-narrative" aria-live="polite"></section></details>
+   <section class="coach-summary" hidden><div class="case-overview"></div><section class="practice-narrative" aria-live="polite"></section></section>
+   <section class="growth" hidden></section>
    <div class="coach-log" aria-live="polite"></div>
   </div>
   <button class="chat-toggle" aria-expanded="false">和小肺聊聊 ↗</button>`;
@@ -174,16 +216,53 @@ window.mountReviewDeck = function(draft) {
  const start = coach.querySelector('.start-focus');
  const wrong = items.filter(i=>i.grade && !i.grade.correct);
  const intro = coach.querySelector('.coach-intro');
- const cues = {
-  count:'先浏览整组切片，留意相邻层上连续出现的同一个病灶。',
-  lobe:'先核对方向标记，再沿相邻层追踪肺裂。',segment:'先确认肺叶，再沿支气管分支回看相邻层。',
-  long:'回到最大截面，比较不同方向的跨度。',short:'先找到长径，再检查短径与长径是否垂直。',
-  height:'回看标注起层和末层，核对层间距与单位。',density:'对照相邻层，观察结节内部的血管轮廓。',
-  shape:'连续滚动几层，比较整体轮廓。',boundary:'沿结节边缘看一圈，找出它与周围肺组织的交界。',
-  lobulation:'沿外轮廓找弧形隆起和凹陷，再对照相邻层。',spiculation:'在相邻层追踪边缘的细线，注意与经过的血管区分。',
-  cavity:'先看病灶内部，再逐层追踪含气区域。',signs:'分别核对胸膜、血管和支气管，看看有无漏选或多选。',
-  enhance:'先确认有没有增强资料。',comparison:'先确认是否提供既往检查。',risk:'回到课程标准，核对本例已有的尺寸和密度信息。'
- };
+ const growth=coach.querySelector('.growth');
+ const switches=[...coach.querySelectorAll('.coach-switch button')];
+ const overview=coach.querySelector('.case-overview');
+ function line(parent,text,tag='p'){
+  const el=document.createElement(tag);
+  el.textContent=text;
+  parent.append(el);
+  return el;
+ }
+ const strengths=items.filter(i=>i.grade?.correct).map(i=>i.field.label);
+ line(overview,'本次训练 · '+draft.evaluation.score+' 分','b');
+ line(overview,strengths.length?'判断准确的项目包括'+strengths.slice(0,3).join('、')+'。':'本次没有完全匹配的可评分项。');
+ line(overview,wrong.length?'优先回看以下项目，点击可跳到原题。':'本次没有需要纠正的可评分项。');
+ for(const item of wrong){
+  const button=line(overview,item.field.label,'button');
+  button.onclick=()=>select(items.indexOf(item));
+ }
+ const data=window.account?.review?null:(window.resultProvider?.training?.growth || draft.roundResult?.growth);
+ if(!data?.count){
+  line(growth,window.account?.review?'回看他人记录时不显示个人成长。':'完成正式训练病例后，这里会显示五项能力的累计表现。示例和考试不计入。');
+ }else{
+  line(growth,'累计 '+data.count+' 个训练病例','b');
+  line(growth,'各病例每项取历史最佳分，再按有效病例求平均。');
+  const ranked=data.skills.filter(x=>x.score!=null).sort((a,b)=>a.score-b.score);
+  if(ranked.length && ranked[0].score<100){
+   const weakest=ranked[0];
+   const steps=['练习定位后，逐层核对肺叶与密度。','重测长径，再核对垂直短径和上下径。','先数病灶，再逐项核对轮廓和内部表现。','分开检查胸膜、血管和支气管，核对漏选项。','先确认增强和既往资料是否齐全，再复核分级。'];
+   line(growth,'建议优先练习「'+weakest.label+'」。'+steps[data.skills.indexOf(weakest)]);
+  }
+  for(const skill of data.skills){
+   const row=line(growth,skill.label+' · '+(skill.score==null?'暂无数据':skill.score+' 分（'+skill.count+' 例）'));
+   if(skill.change!=null) line(row,(skill.change>0?'+':'')+skill.change+' 分','b');
+  }
+  line(growth,data.count<6?'完成 6 个正式病例后，可比较两组表现。':'变化值按首次完成顺序比较最近 3 例与此前 3 例。缺少有效数据的项目不比较。','small');
+ }
+ function panel(n){
+  switches.forEach((b,i)=>b.setAttribute('aria-pressed',String(n===i)));
+  notes.hidden=task.hidden=coach.querySelector('.coach-action').hidden=n!==0;
+  summary.hidden=n!==1;
+  growth.hidden=n!==2;
+  intro.textContent=n===0?'第 '+(current+1)+' 题 · '+items[current].field.label:n===1?'本次病例':'跨病例成长';
+  chat.hidden=n!==0;
+  log.hidden=form.hidden=n!==0||chat.getAttribute('aria-expanded')!=='true';
+  scroll.scrollTop=0;
+ }
+ switches.forEach((b,i)=>b.onclick=()=>panel(i));
+ const cues=observationCues;
  let practicing=false;
  function comment(label,text) {
   const part=document.createElement('div');
@@ -340,7 +419,7 @@ window.mountReviewDeck = function(draft) {
   items[current].draft = input.value;
   current = i;
   practicing=false;
-  summary.open=false;
+  panel(0);
   scroll.scrollTop=0;
   const item = items[i];
   input.value = item.draft || '';

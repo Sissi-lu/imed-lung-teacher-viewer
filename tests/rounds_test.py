@@ -83,6 +83,17 @@ class RoundsTest(unittest.TestCase):
         with self.assertRaises(ApiError):
             self.course.validate_mode(user, exam.CASE_IDS[0], 'learning')
 
+    def test_growth(self):
+        cases = {str(i):dict(skills=[i*10, None, 90, 80, 60]) for i in range(6)}
+        self.assertIsNone(self.course.growth({})['skills'][0]['score'])
+        self.assertIsNone(self.course.growth(dict(list(cases.items())[:5]))['skills'][0]['change'])
+        summary = self.course.growth(cases)
+        self.assertEqual(summary['skills'][0]['change'], 30)
+        self.assertIsNone(summary['skills'][1]['score'])
+        self.assertEqual(summary['skills'][2]['change'], 0)
+        cases['0'] = dict(skills=[30, None, 90, 80, 60])
+        self.assertEqual(self.course.growth(cases)['skills'][0]['change'], 20)
+
     def finish(self, cid):
         mode = 'learning' if cid == plan.DEMO or cid in plan.PRACTICE[0] else 'application'
         sid='test'+cid

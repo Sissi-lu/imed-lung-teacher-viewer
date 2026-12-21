@@ -137,7 +137,7 @@ function evaluateDraft(d,ref=referenceAnswers()){
 }
 function doctorSays(text){return `<div class="doctor-chat"><div class="doctor-portrait">${doctorArt}<span>林医生</span></div><div class="doctor-speech"><small>影像课堂 · 一起观察吧</small><p>${escape(text)}</p></div></div>`}
 function teachingShell(){ $('.report-footer').hidden=true;$('.tabs').hidden=!reportUnlocked||teachingBoard;$('#reportPanel .panel-heading span').textContent=teachingBoard?'黑板复盘课堂':'医生问答课堂';$('#source').textContent='教学答题 · 参考答案在提交后开放';document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('selected',b.dataset.tab===teachingTab);b.setAttribute('aria-selected',String(b.dataset.tab===teachingTab))}) }
-report=function(){if(exam.submitted())return exam.showScore();if(ct&&!localizationFinished())reportUnlocked=false;teachingShell();if(!reportUnlocked||!ct){$('#reportContent').innerHTML='<div class="report-locked">'+doctorArt+'<h3>今天，你来当小医生！</h3><p>'+(exam.active()?'先在 CT 上标注病灶，再填写考试报告。':'先选择病例、完成阅片练习，再点击第02步<br>开启问答课堂。参考答案会在提交后开放。')+'</p></div>';return}if(teachingBoard){showReview();return}
+report=function(){if(exam.submitted())return exam.showScore();if(ct&&!localizationFinished())reportUnlocked=false;teachingShell();if(!reportUnlocked||!ct){$('#reportContent').innerHTML='<div class="report-locked">'+doctorArt+'<h3>今天，你来当小医生！</h3><p>'+(exam.active()?'先在 CT 上标注病灶，再填写考试报告。':'先选择病例，完成阅片练习后点击「填写报告」。参考答案会在提交后开放。')+'</p></div>';return}if(teachingBoard){showReview();return}
  const d=getDraft();const root=$('#reportContent');root.classList.add('teaching-content');
  if(teachingTab==='structured'){
   const f=teachingFields[teachingQuestion],value=d.answers[f.id];let input='';

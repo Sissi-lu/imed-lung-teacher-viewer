@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EI-放射科规培生教学游戏</title><link rel="stylesheet" href="style.css?v=progress3"><link rel="stylesheet" href="game.css?v=progress3"><link rel="stylesheet" href="teaching.css?v=progress3"><link rel="stylesheet" href="cartoon.css?v=progress3"><link rel="stylesheet" href="learning.css?v=progress3"><link rel="stylesheet" href="practice.css?v=progress3"><link rel="stylesheet" href="accounts.css?v=progress3"><link rel="stylesheet" href="demo-tour.css?v=progress3"><link rel="stylesheet" href="exam.css?v=progress3"><link rel="stylesheet" href="rounds.css?v=progress3"><style>
 body .app main .mission {display:none!important}
-body .app main {grid-template-columns:minmax(0,1fr) clamp(390px,39vw,550px)!important}
+body .app main {grid-template-columns:minmax(0,1fr) clamp(620px,51%,960px)!important}
 @media(max-width:1050px){body .app main {grid-template-columns:minmax(0,1fr)!important}}
 body .app>.intro,body .app>footer .demo-label,body .app>footer #analyze {display:none!important}
 body .app>footer {height:auto;min-height:36px;padding:6px 0}
@@ -26,6 +26,7 @@ body .app>main {margin-top:14px}
 <dialog id="importDialog"><div class="dialog-head"><div><span class="eyebrow">IMPORT SCAN</span><h2>导入 CT 影像</h2></div><button id="closeImport" class="quiet">✕</button></div><p>先体验示例病例的完整流程，或导入自己的 NIfTI 文件进行阅片。</p><button id="sample" class="sample-card"><span>◈</span><div><strong>载入示例病例</strong><small>253 层 CT · 1 个分割标签 · 完整病例报告</small></div><b>→</b></button><label class="file-drop">＋ 选择 .nii / .nii.gz 文件<input type="file" id="file" accept=".nii,.gz"></label><small class="hint">新导入影像支持本地阅片；当前版本尚未接入自动分割及报告模型。</small></dialog><div id="toast" role="status"></div><script src="accounts.js?v=progress3"></script><script src="exam.js?v=progress3"></script><script src="result-provider.js?v=progress3"></script><script src="app.js?v=progress3"></script><script src="game.js?v=progress3"></script><script src="cases.js?v=progress3"></script><script src="localization.js?v=progress3"></script><script src="data/teaching-grading-policy.js"></script><script src="practice-review.js?v=progress3"></script><script src="teaching.js?v=progress3"></script><script src="measurement.js?v=progress3"></script><script src="cartoon.js?v=progress3"></script><script src="learning-bank.js?v=progress3"></script><script src="learning.js?v=progress3"></script><script src="practice.js?v=progress3"></script><script src="image-info.js?v=progress3"></script><script src="account-workspace.js?v=progress3"></script><script src="demo-tour.js?v=progress3"></script><script src="chapters.js?v=progress3"></script><script src="rounds.js?v=progress3"></script><script>
 (() => {
  const heading = document.querySelector('#reportPanel .panel-heading');
+ const guide = window.mountStudyGuide();
  const next = document.createElement('button');
  next.id = 'advance';
  next.className = 'primary';
@@ -59,7 +60,7 @@ body .app>main {margin-top:14px}
      return ['analyze',exam.active()?'保存标注':'提交标注','检查标注范围。如有其他病灶，可点击「新增病灶」。'];
    }
    if (!reportUnlocked) return ['report','填写报告','阅片已完成。打开报告，结合影像逐题作答。'];
-   if (teachingBoard) return ['export','导出训练结果','点击题号查看答案和小肺点评，点击层号回看片子。有疑问时可直接问小肺。'];
+   if (teachingBoard) return ['export','导出训练结果','选题看点评，点击层号回看片子。小肺旁可查看本次总结和成长记录。'];
    if ($('#questionNext') && !$('#questionNext').disabled) return ['questionNext','下一题','第 '+(teachingQuestion+1)+' / '+teachingFields.length+' 题 · '+teachingFields[teachingQuestion].title];
    if ($('#confirmVqa')) return ['confirmVqa','生成影像所见','核对最后一题和已填答案，再生成影像所见。'];
    if ($('#goDiagnosis')) return ['goDiagnosis','填写诊断','核对影像所见，补充必要描述后填写诊断意见。'];
@@ -68,6 +69,7 @@ body .app>main {margin-top:14px}
  }
  function sync() {
    const [id,label,message] = action();
+   guide(message);
    if (hint.textContent!==message) hint.textContent=message;
    const target = document.getElementById(id);
    const title = !id || ['export','submitLesson','analyze'].includes(id) ? label : '下一步 · ' + label;
@@ -91,6 +93,8 @@ body .app>main {margin-top:14px}
      $('#reportPanel').scrollIntoView({block:'start',behavior:'smooth'});
    sync();
  };
+ $('#reportContent').addEventListener('input',()=>queueMicrotask(sync));
+ $('#reportContent').addEventListener('change',()=>queueMicrotask(sync));
  const observer = new MutationObserver(sync);
  for (const selector of ['#reportContent','#analyze','#status','.steps','#practiceStatus','#overlayStatus','#measureToggle','#viewport']) {
    observer.observe($(selector), {subtree:selector!=='#viewport',childList:true,attributes:true,attributeFilter:['disabled','class','aria-pressed']});
