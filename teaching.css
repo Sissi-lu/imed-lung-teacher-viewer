@@ -25,3 +25,103 @@ body[data-skin=mint]{--bg:#142e35;--panel:#23464a;--line:#426168;--cyan:#9de8ca}
 .review-learning-link:hover{background:#ccead8;transform:translateY(-1px)}
 .blackboard .practice-narrative{margin-top:20px;border-top:1px dashed #bed5b870;padding-top:4px}
 .feedback-list{padding-left:20px;margin:12px 0;color:#eef4d8;font-size:13px;line-height:1.9}.feedback-list li+li{margin-top:9px}.blackboard .field-feedback{margin:3px 0 0;border-left:3px solid #ffdf95;padding-left:9px}.practice-tools .practice-feedback{flex-basis:100%;padding:10px 14px;border:2px solid var(--edge,var(--line));border-radius:14px;background:var(--paper,var(--panel));color:var(--ink,#dbe6ce);font-size:13px}.practice-feedback .feedback-list{color:inherit;margin:5px 0;font-size:12px}.practice-feedback strong{font-size:13px}
+
+body:has(#reviewDeck) #companion, #reportPanel:has(#reviewDeck) #reset {display:none!important}
+#reviewDeck .deck-nav button[disabled] {display:inline-block!important;opacity:.4}
+#reviewDeck button {border:1px solid #ffffff45;background:#ffffff14;color:#fff;border-radius:9px;padding:7px 10px;font:600 13px/1.35 sans-serif;cursor:pointer}
+#reviewDeck .deck-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:5px}
+#reviewDeck .deck-grid button {padding:7px 2px;font-size:13px}
+#reviewDeck .match {color:#9af4cd}
+#reviewDeck .retry {color:#ffc1a1}
+#reviewDeck button[aria-pressed=true],#reviewDeck button:hover {background:#ffdc87;color:#253932}
+.deck-nav,.deck-slices {display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:14px 0}
+.deck-nav {justify-content:space-between}
+.deck-slices {font-size:12px;color:#d0e7db}
+#reportPanel:has(#reviewDeck) .panel-heading>span {font-size:16px}
+#reportPanel:has(#reviewDeck) .report-footer {display:none}
+#reportPanel:has(#reviewDeck) #reportContent {min-height:0;padding:12px!important}
+.coach-entry {flex:none;padding:10px 14px;background:#eef8f1;color:#24554b}
+.coach-page button {border:0;border-radius:10px;cursor:pointer;font-size:14px;font-weight:650;padding:9px 12px;line-height:1.4;color:white;background:#196c5c}
+.coach-page button:hover,.coach-entry button:hover {background:#105347}
+.coach-page .coach-face {display:flex;align-items:center;justify-content:flex-start;gap:12px;height:auto;min-height:0;background:none;border:none;padding:0;margin:0;line-height:1.55;color:#20463e;font-size:15px}
+.coach-face svg {width:58px;height:58px;flex:none}
+.coach-face b {font-size:17px}
+.coach-page .coach-action,.coach-task form {display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+.coach-page .coach-jump,.coach-task>button {background:#e0efe7;color:#205e50}
+.coach-page .coach-jump:hover,.coach-task>button:hover {background:#d0e8de}
+.coach-page .practice-narrative {margin:0;padding:10px 13px;border:none;border-radius:12px;background:#eaf4ed}
+.coach-page .practice-narrative :is(h3,strong,p,button),.coach-task :is(h3,p) {color:#20463e;margin:4px 0;line-height:1.65;font-size:15px}
+.coach-page .practice-narrative strong {color:#147360;margin-top:9px;font-size:14px}
+.coach-page h3 {font-weight:700}
+.coach-task label {display:inline-flex;align-items:center;gap:5px;font-size:14px;padding:8px;background:white;border:1px solid #c6ded0;border-radius:9px;cursor:pointer}
+.coach-task input {accent-color:#196c5c}
+.coach-task input[type=number] {width:90px;padding:6px;background:white;color:#20463e}
+.coach-task small {display:block;margin:6px 0}
+.coach-task>button {margin:4px}
+.coach-entry>div {display:flex;align-items:center;gap:8px}
+.coach-entry textarea {flex:1;min-width:0;resize:none;border:1px solid #b8d6c6;border-radius:11px;padding:10px;background:white;color:#16483e;font:14px/1.45 sans-serif}
+.coach-entry small {display:block;font:11px/1.45 sans-serif;color:#43695d;margin-top:6px}
+.coach-log>div {padding:12px 14px;margin-top:12px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:14px;font-size:15px}
+.coach-log b {display:block;font-size:12px;margin-bottom:3px}
+.coach-log .from-user {background:#196c5c;color:white;margin-left:12%}
+.coach-log .from-coach {background:#e5f2eb;color:#20463e;margin-right:6%}
+@media(min-width:1051px){
+ body .app main:has(#reviewDeck) {grid-template-columns:minmax(0,1fr) clamp(620px,55vw,920px)!important}
+}
+#reportPanel:has(#reviewDeck) {display:grid;grid-template-columns:minmax(0,1.48fr) minmax(242px,1fr);grid-template-rows:auto minmax(0,1fr);min-width:0}
+#reportPanel:has(#reviewDeck)>.panel-heading {grid-column:1/-1}
+#reportPanel:has(#reviewDeck)>.tabs,#reportPanel:has(#reviewDeck)>.report-footer {display:none!important}
+#reportPanel:has(#reviewDeck) #reportContent {grid-column:1;grid-row:2;min-width:0;padding:8px!important;scrollbar-gutter:auto}
+#reportPanel:has(#reviewDeck) .blackboard {border-width:6px;border-radius:17px;padding:12px}
+#reportPanel:has(#reviewDeck) .board-title {display:inline;animation:none;font-size:16px}
+#reportPanel:has(#reviewDeck) .chalk-score {float:right;margin:0;font-size:23px}
+#reportPanel:has(#reviewDeck) .chalk-score small {font-size:12px}
+#reportPanel:has(#reviewDeck) .blackboard>p {clear:both;font-size:12px;margin:7px 0;line-height:1.55}
+#reportPanel:has(#reviewDeck) .board-stats {padding:7px 0;line-height:1.7}
+#reportPanel:has(#reviewDeck) .review-evidence {margin-top:6px;border:0}
+#reviewDeck .deck-grid {grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+#reviewDeck .deck-grid button {font-size:12px;letter-spacing:-.4px;padding:6px 0}
+#reviewDeck .deck-nav {margin:9px 0;font-size:13px}
+#reviewDeck h2 {font-size:16px;margin:10px 0}
+#reviewDeck .deck-slices {margin:6px 0}
+#reviewDeck .deck-nav button {padding:6px 8px}
+#reviewDeck .review-row {padding:6px 0}
+#reviewDeck .review-row p {font-size:14px;line-height:1.55}
+#reportPanel .coach-page {grid-column:2;grid-row:2;display:flex;min-width:0;min-height:0;flex-direction:column;background:#edf8f1;color:#193f37;border-left:1px solid #c4ddce;padding:12px;gap:10px}
+.coach-page [hidden] {display:none!important}
+.coach-page .coach-face {gap:8px;flex:none}
+.coach-page .coach-face svg {width:66px;height:72px}
+.coach-intro {font-size:13px;color:#376b5d}
+.coach-scroll {overflow:auto;min-height:0;flex:1;scrollbar-width:thin;overscroll-behavior:contain}
+.coach-notes {background:#fff;border:1px solid #d2e7d9;border-radius:4px 16px 16px;padding:12px;color:#24493f;line-height:1.65;font-size:14px;overflow-wrap:anywhere}
+.coach-notes b {display:block;color:#12634d;margin-bottom:3px}
+.coach-notes div+div {margin-top:11px;border-top:1px dashed #cfe2d8;padding-top:9px}
+.coach-page .coach-action {gap:5px;margin:10px 0}
+.coach-page .coach-action button {flex:1;white-space:nowrap;font-size:13px;padding:8px 4px}
+.coach-summary summary {cursor:pointer;font-size:14px;font-weight:bold;padding:9px 2px;color:#236555}
+.coach-page .chat-toggle {flex:none}
+.coach-page .chat-toggle[aria-expanded=true] {color:#245c50;background:#d8eee1;padding:4px}
+.coach-page .coach-entry {flex:none;padding:0}
+.coach-page .coach-entry>div {gap:4px}
+.coach-page .coach-entry button {padding:10px 7px}
+.coach-page .coach-entry textarea {padding:10px 6px}
+.coach-page .coach-entry small {font-size:11px}
+.coach-page .coach-log>div {margin-inline:0;font-size:14px}
+@media(max-width:660px){
+ #reportPanel:has(#reviewDeck) {grid-template-columns:minmax(0,1fr);grid-template-rows:auto 560px auto;height:auto;max-height:none}
+ #reportPanel .coach-page {grid-row:3;grid-column:1;max-height:620px;min-height:300px}
+ #reviewDeck .deck-grid {grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+
+#reportPanel:has(#reviewDeck) .board-stats {display:flex;gap:3px 10px;flex-wrap:wrap}
+#reportPanel:has(#reviewDeck) .board-stats span {white-space:nowrap}
+#reviewDeck .deck-card .review-row p {margin:4px 0;font-size:14px;line-height:1.45}
+#reviewDeck .deck-card .review-row h3 {margin:2px 0 6px}
+#reviewDeck .deck-card .review-row {padding:6px 0}
+#reviewDeck .deck-card .review-row b {color:#ffdf95}
+.coach-page .chat-toggle {width:100%;padding:11px}
+.coach-page .coach-entry textarea {height:46px;resize:vertical}
+@media(min-width:1051px) and (max-width:1240px){
+ body .app main:has(#reviewDeck) .viewer-head {flex-wrap:wrap;height:auto;gap:5px;padding:8px}
+ body .app main:has(#reviewDeck) #ctStep {flex-wrap:wrap}
+}

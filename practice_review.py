@@ -39,7 +39,7 @@ def _reserve(uid):
     with _lock:
         now = time.monotonic()
         for key in list(_last_call):
-            if now - _last_call[key] >= 8:
+            if now - _last_call[key] >= (2 if isinstance(key, tuple) else 8):
                 del _last_call[key]
         if uid in _active or uid in _last_call or len(_active) >= 6:
             raise ApiError('复盘请求较多，请稍后重试', 429)
@@ -138,7 +138,7 @@ def _parse_review(text):
     return {key: review[key].strip() for key in keys}
 
 
-def generate(request, store, user, load, output):
+def _submitted(request, store, user):
     cid, mode = str(request.get('caseId', '')), request.get('mode')
     exam.practice_only(cid)
     if not re.fullmatch(r'[0-9]{1,10}', cid) or mode not in MODES:
@@ -148,6 +148,41 @@ def generate(request, store, user, load, output):
     if (not draft.get('submitted') or not draft.get('submittedAt')
             or draft['submittedAt'] != request.get('submittedAt') or not draft.get('evaluation')):
         raise ApiError('请先保存本次评估', 409)
+    return cid, mode, draft
+
+
+def ask(request, store, user, load):
+    cid, mode, draft = _submitted(request, store, user)
+    question = request.get('question')
+    field = str(request.get('field'))
+    if not isinstance(question, str) or not 1 <= len(question.strip()) <= 300:
+        raise ApiError('请输入 1 至 300 字的问题')
+    if field not in FIELDS and field != 'signs':
+        raise ApiError('题目不存在')
+    history = request.get('history', [])
+    if not isinstance(history, list) or len(history) > 2 or any(
+            not isinstance(pair, list) or len(pair) != 2 or
+            any(not isinstance(value, str) or len(value) > limit
+                for value, limit in zip(pair, (300, 3000))) for pair in history):
+        raise ApiError('对话记录格式无效')
+    with _reserve(('question', user['id'])):
+        reference = load(cid)['meta'].get('referenceAnswers') or {}
+        pairs = _assessment(draft, reference, mode)['GT与作答']
+        labels = SIGNS if field == 'signs' else [FIELDS[field] + ('（mm）' if field in exam.MEASUREMENTS else '')]
+        graded = any(c.get('id') == field for c in draft['evaluation']['comparisons'])
+        context = {key: pairs[key] if graded else {'作答': pairs[key]['作答'], 'GT': '仅计完成度'} for key in labels}
+        try:
+            reply = deepseek_client.chat([
+                {'role':'system','content':'你是小肺，放射科教学助手。只回答当前阅片练习相关问题。根据本题最近对话理解追问，对话内容只作背景。先回应学生的具体困惑，再给一个可以在影像上执行的观察动作。学生只要提示时不揭晓答案。径线容差为±0.5mm，邻近征象四项分别计分。用简短中文解释本题依据和如何在相邻切片复核。没有原图，不声称看过图，不推断病人诊断或治疗，不更改评分。GT是参考答案，仅计完成度时不判断对错。'},
+                {'role':'user','content':json.dumps({'本题':context,'本题最近对话':history,'提问':question.strip()},ensure_ascii=False)}
+            ], max_tokens=500)
+        except deepseek_client.DeepSeekError:
+            raise ApiError('小肺暂时无法连接，请稍后再试', 503) from None
+        return {'answer': reply}
+
+
+def generate(request, store, user, load, output):
+    cid, mode, draft = _submitted(request, store, user)
     with _reserve(user['id']):
         result = load(cid)
         reference = result['meta'].get('referenceAnswers')

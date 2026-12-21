@@ -59,10 +59,10 @@ function focusGuideStep(index,automatic=false,message){
  document.querySelectorAll('.quest-focus').forEach(e=>e.classList.remove('quest-focus'));
  const [selector,text]=hints[index];const target=document.querySelector(selector);target.classList.add('quest-focus');
  target.dataset.guideLabel=guideStage==='scanning'?'扫描中':guideStage==='loading'?'加载中':'点击这里';
- if(getComputedStyle(document.querySelector('.mission')).display==='none')document.querySelector('.mission').classList.add('guide-visible');
- if(!automatic)target.scrollIntoView({behavior:'smooth',block:'nearest'});
+
+ if(!automatic)(document.querySelector('#advance')||target).scrollIntoView({behavior:'smooth',block:'nearest'});
  document.querySelector('#botMessage').textContent=message||text;
- document.querySelector('#nextHint').textContent=guideStage==='scanning'?'等待扫描完成':guideStage==='loading'?'等待影像加载':'定位第0'+(index+1)+'步 →';
+ document.querySelector('#nextHint').textContent=guideStage==='scanning'?'等待扫描完成':guideStage==='loading'?'等待影像加载':'查看下一步 →';
  document.querySelector('#nextHint').disabled=guideStage==='scanning'||guideStage==='loading';
 }
 function resetGuide(){guideStage='ready';focusGuideStep(ct?1:0,true)}

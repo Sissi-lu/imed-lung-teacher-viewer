@@ -1,15 +1,15 @@
 (() => {
  const steps = [
   ['browse', ['.slice-control','#viewport'], '浏览 CT 切片', '拖动切片滑块，或把鼠标放在影像上滚动。结合相邻切片观察目标病灶。'],
-  ['practice', ['.viewer','#analyze'], '完成阅片练习', {
+  ['practice', ['.viewer','#ctStep'], '完成阅片练习', {
    learning: '找到病灶后，在对应切片上点击病灶位置。需要帮助时，可以使用阅片区的提示。',
    application: '浏览到目标切片，点击「选择此帧」和「新增病灶」，沿边缘点出轮廓，再提交标注。',
    innovation: '浏览到目标切片，选择该帧，在病灶内外分别标记前景点和背景点，再提交分割。'
   }],
-  ['report', ['#report','#reportPanel'], '打开病例报告', '点击「报告填写」，打开右侧的医生问答课堂。'],
+  ['report', ['#advance','#reportPanel'], '打开病例报告', '点击「下一步 · 填写报告」，打开右侧的医生问答课堂。'],
   ['answer', ['.viewer','#reportPanel'], '完成一道报告题', '一边查看中间的 CT，一边在右侧「结构化报告」中作答。填写任意一道题后即可继续。'],
-  ['review', ['#evaluate','#reportPanel'], '查看评估与复盘', '先完成影像所见和诊断意见，再提交报告。复盘会显示得分、参考答案和需要复核的项目。'],
-  ['export', ['#export'], '导出训练结果', '完成复盘后，可以导出本次作答。也可以回到「阅片练习」选择下一个病例。']
+  ['review', ['#advance','#reportPanel'], '查看评估与复盘', '先完成影像所见和诊断意见，再提交报告。复盘会显示得分、参考答案和需要复核的项目。'],
+  ['export', ['#advance'], '导出训练结果', '完成复盘后，可以导出本次作答。也可以回到训练首页选择下一个病例。']
  ];
 
  document.querySelector('.viewer-head').insertAdjacentHTML('beforeend',

@@ -1,5 +1,21 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EI-放射科规培生教学游戏</title><link rel="stylesheet" href="style.css?v=merged-teaching1"><link rel="stylesheet" href="game.css?v=merged-teaching1"><link rel="stylesheet" href="teaching.css?v=review-learning1"><link rel="stylesheet" href="cartoon.css?v=merged-teaching1"><link rel="stylesheet" href="learning.css?v=merged-teaching1"><link rel="stylesheet" href="practice.css?v=20261118-corners1"><link rel="stylesheet" href="accounts.css?v=merged-teaching1"><link rel="stylesheet" href="demo-tour.css?v=report-answer"><link rel="stylesheet" href="exam.css?v=case-number1"><link rel="stylesheet" href="rounds.css?v=2"></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EI-放射科规培生教学游戏</title><link rel="stylesheet" href="style.css?v=merged-teaching1"><link rel="stylesheet" href="game.css?v=merged-teaching1"><link rel="stylesheet" href="teaching.css?v=sidecoach1"><link rel="stylesheet" href="cartoon.css?v=merged-teaching1"><link rel="stylesheet" href="learning.css?v=merged-teaching1"><link rel="stylesheet" href="practice.css?v=20261118-corners1"><link rel="stylesheet" href="accounts.css?v=merged-teaching1"><link rel="stylesheet" href="demo-tour.css?v=report-answer"><link rel="stylesheet" href="exam.css?v=case-number1"><link rel="stylesheet" href="rounds.css?v=2"><style>
+body .app main .mission {display:none!important}
+body .app main {grid-template-columns:minmax(0,1fr) clamp(390px,39vw,550px)!important}
+@media(max-width:1050px){body .app main {grid-template-columns:minmax(0,1fr)!important}}
+body .app>.intro,body .app>footer .demo-label,body .app>footer #analyze {display:none!important}
+body .app>footer {height:auto;min-height:36px;padding:6px 0}
+body .app>main {margin-top:14px}
+@media(min-width:1051px){body .app>main {height:calc(100dvh - 145px);max-height:none;min-height:560px}}
+#ctStep {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 15px;background:var(--candy,#20384a);color:var(--ink,#f3fbff);border-bottom:1px solid var(--edge,#ffffff20);flex:none}
+#ctStep p {margin:0;font-size:14px;line-height:1.5;font-weight:600}
+#ctStep #advance {flex:none;min-height:38px;height:auto;margin:0}
+@media(max-width:600px){#ctStep {flex-wrap:wrap;gap:6px}#ctStep #advance{width:100%}}
+#advance {padding:9px 15px;white-space:nowrap;font-size:14px;min-width:0}
+#reportPanel .panel-heading {height:auto;gap:8px;flex-wrap:wrap}
+#reportPanel .panel-heading small {display:none}
+#reportPanel #reset {margin:0;width:auto;font-size:12px}
+</style></head>
 <body><div class="ambient"></div><div class="app">
 <header><a class="brand" href="#"><span class="brand-icon">◈</span><span>LUNG<span class="cyan">LAB</span><small>肺部影像实验室 / IMAGING WORKSTATION</small></span></a><div class="top-status"><i></i> LOCAL WORKSPACE <span class="divider">/</span> 演示模式</div><button id="fullscreen" class="quiet">⛶ <span>全屏工作台</span></button></header>
 <div class="intro"><div><div class="eyebrow">PULMONARY ANALYSIS SYSTEM <span>V.01</span></div><h1>肺部 CT 阅片训练</h1><p>完成病例阅片、结节定位与报告填写，提交后查看评估与复盘。</p></div></div>
@@ -7,4 +23,78 @@
 <section class="viewer panel"><div class="viewer-head"><div><span class="live-dot"></span><strong>CT 影像视窗</strong><span class="view-label">AXIAL / 轴位</span></div><button id="locate" class="quiet">⌖ 定位目标</button></div><div class="viewport" id="viewport"><canvas id="ct" width="512" height="512"></canvas><div id="imageInfo" class="image-info" hidden><div class="corner tl"><span id="patientLabel"></span><small>病例 ID：<b id="caseNo">—</b></small><small id="patientDemographics"></small><small id="exam">教学示例 · 姓名及ID为虚构</small></div><div class="corner tr"><span id="scanInfo"></span><small id="sliceLabel"></small><small id="windowLabel"></small><small id="spacing"></small></div></div><span class="orientation top">A</span><span class="orientation left">R</span><span class="orientation right">L</span><span class="orientation bottom">P</span><div class="corner bl"><span class="annotation"><i></i> <span id="overlayStatus">分割待加载</span></span></div><div class="corner br"><small>滚轮切片 · 拖动平移<br>缩放按钮调整视图</small></div><div class="crosshair"></div><div id="loading" class="loading"><div class="spinner"></div><strong>正在建立影像工作空间</strong><span>加载本地 CT 数据</span></div></div><div class="slice-control"><span id="sliceStart">001</span><input id="slice" type="range" min="0" max="252" value="157" aria-label="CT切片"><span id="sliceEnd">253</span><output id="sliceValue">158</output></div><div class="tools"><select id="window" aria-label="窗宽窗位"><option value="lung">肺窗</option><option value="mediastinal">纵隔窗</option><option value="bone">骨窗</option></select><button id="zoomOut" title="缩小">−</button><button id="zoomIn" title="放大">＋</button><span class="tool-divider"></span><label class="switch-label"><input id="overlay" type="checkbox">分割叠加</label><label class="opacity">透明度<input id="opacity" type="range" min="10" max="90" value="45"></label><button id="homeView" class="quiet" title="复位视图">⟲</button></div></section>
 <aside class="report panel" id="reportPanel"><div class="panel-heading"><span>病例档案</span><small>CASE DOSSIER</small></div><div class="tabs" hidden role="tablist"><button class="selected" data-tab="structured" role="tab">结构化报告</button><button data-tab="findings" role="tab">影像所见</button><button data-tab="diagnosis" role="tab">诊断意见</button></div><div id="reportContent" class="report-content"><div class="report-locked"><span aria-hidden="true">▤</span><h3>病例档案尚未打开</h3><p>点击左侧第03步「查看报告」后展示报告内容。</p></div></div><div class="report-footer" hidden><i></i><span id="source"></span></div></aside></main>
 <footer><div><i class="live-dot"></i><span id="status" role="status">正在加载示例病例…</span></div><span class="demo-label">示例结果加载 · 非模型推理</span><button id="analyze" class="primary">开始定位 <span>→</span></button></footer></div>
-<dialog id="importDialog"><div class="dialog-head"><div><span class="eyebrow">IMPORT SCAN</span><h2>导入 CT 影像</h2></div><button id="closeImport" class="quiet">✕</button></div><p>先体验示例病例的完整流程，或导入自己的 NIfTI 文件进行阅片。</p><button id="sample" class="sample-card"><span>◈</span><div><strong>载入示例病例</strong><small>253 层 CT · 1 个分割标签 · 完整病例报告</small></div><b>→</b></button><label class="file-drop">＋ 选择 .nii / .nii.gz 文件<input type="file" id="file" accept=".nii,.gz"></label><small class="hint">新导入影像支持本地阅片；当前版本尚未接入自动分割及报告模型。</small></dialog><div id="toast" role="status"></div><script src="accounts.js?v=20261124-login2"></script><script src="exam.js?v=retry-ai1"></script><script src="result-provider.js?v=case-number1"></script><script src="app.js?v=case-number1"></script><script src="game.js?v=merged-teaching1"></script><script src="cases.js?v=practice-groups1"></script><script src="localization.js?v=20261110-ei2"></script><script src="data/teaching-grading-policy.js"></script><script src="practice-review.js?v=4"></script><script src="teaching.js?v=review-learning1"></script><script src="measurement.js?v=20261110-ei2"></script><script src="cartoon.js?v=20261110-ei2"></script><script src="learning-bank.js?v=tutorial-entry12"></script><script src="learning.js?v=review-learning1"></script><script src="practice.js?v=exam1"></script><script src="image-info.js?v=case-number1"></script><script src="account-workspace.js?v=retry-ai1"></script><script src="demo-tour.js?v=case-number1"></script><script src="chapters.js?v=2"></script><script src="rounds.js?v=2"></script></body></html>
+<dialog id="importDialog"><div class="dialog-head"><div><span class="eyebrow">IMPORT SCAN</span><h2>导入 CT 影像</h2></div><button id="closeImport" class="quiet">✕</button></div><p>先体验示例病例的完整流程，或导入自己的 NIfTI 文件进行阅片。</p><button id="sample" class="sample-card"><span>◈</span><div><strong>载入示例病例</strong><small>253 层 CT · 1 个分割标签 · 完整病例报告</small></div><b>→</b></button><label class="file-drop">＋ 选择 .nii / .nii.gz 文件<input type="file" id="file" accept=".nii,.gz"></label><small class="hint">新导入影像支持本地阅片；当前版本尚未接入自动分割及报告模型。</small></dialog><div id="toast" role="status"></div><script src="accounts.js?v=20261124-login2"></script><script src="exam.js?v=retry-ai1"></script><script src="result-provider.js?v=case-number1"></script><script src="app.js?v=case-number1"></script><script src="game.js?v=advance1"></script><script src="cases.js?v=practice-groups1"></script><script src="localization.js?v=20261110-ei2"></script><script src="data/teaching-grading-policy.js"></script><script src="practice-review.js?v=sidecoach1"></script><script src="teaching.js?v=sidecoach1"></script><script src="measurement.js?v=20261110-ei2"></script><script src="cartoon.js?v=20261110-ei2"></script><script src="learning-bank.js?v=tutorial-entry12"></script><script src="learning.js?v=review-learning1"></script><script src="practice.js?v=exam1"></script><script src="image-info.js?v=case-number1"></script><script src="account-workspace.js?v=retry-ai1"></script><script src="demo-tour.js?v=ctstep2"></script><script src="chapters.js?v=2"></script><script src="rounds.js?v=2"></script><script>
+(() => {
+ const heading = document.querySelector('#reportPanel .panel-heading');
+ const next = document.createElement('button');
+ next.id = 'advance';
+ next.className = 'primary';
+ heading.append($('#reset'));
+ const bar = document.createElement('div');
+ bar.id = 'ctStep';
+ const hint = document.createElement('p');
+ hint.setAttribute('role','status');
+ bar.append(hint,next);
+ $('.viewer-head').after(bar);
+ function action() {
+   if (busy) return [null,'加载中…','正在载入影像，请稍候。'];
+   if (!ct) return ['import','选择病例','选择一个病例和练习难度，开始阅片。'];
+   if (exam.active() && exam.submitted()) return ['evaluate','查看成绩','考试已提交，可以查看本次成绩。'];
+   if (!localizationFinished()) {
+     if (measureMode) return ['measureToggle','退出测量','先结束测量，再继续定位或标注结节。'];
+     if (window.practiceMode==='learning') {
+       if (!localizationActive) return ['analyze','开始定位','滚动鼠标浏览切片，寻找目标结节。'];
+       return ['viewport','定位提示','滚动浏览相邻切片，找到结节后，直接点击影像中的结节。'];
+     }
+     const p = practiceData();
+     if (practicePending) return [null,'处理中…','正在处理标注，请稍候。'];
+     if (p.sliceIndex===null) return ['practiceFrame','选择此帧','滚动切片，找到病灶轮廓清晰的一帧。'];
+     if (p.sliceIndex!==nativeZ()) return ['practiceReturn','返回标注帧','回到已选切片，继续标注病灶。'];
+     if (window.practiceMode==='application') {
+       if (practiceDrawing.length>=3) return ['closePolygon','闭合轮廓','检查轮廓，点击起点或使用右侧按钮闭合。'];
+       if (practiceDrawing.length || !p.polygons.length) return ['viewport','勾画提示','沿病灶边缘依次点击至少三个点，再点击起点闭合。'];
+     } else if (!p.groups.length || p.groups.some(g=>!g.maskPng)) {
+       return ['viewport','标注提示','在病灶内点前景点，切换到背景点后点击病灶外，检查分割结果。'];
+     }
+     return ['analyze',exam.active()?'保存标注':'提交标注','检查标注范围。如有其他病灶，可点击「新增病灶」。'];
+   }
+   if (!reportUnlocked) return ['report','填写报告','阅片已完成。打开报告，结合影像逐题作答。'];
+   if (teachingBoard) return ['export','导出训练结果','点击题号查看答案和小肺点评，点击层号回看片子。有疑问时可直接问小肺。'];
+   if ($('#questionNext') && !$('#questionNext').disabled) return ['questionNext','下一题','第 '+(teachingQuestion+1)+' / '+teachingFields.length+' 题 · '+teachingFields[teachingQuestion].title];
+   if ($('#confirmVqa')) return ['confirmVqa','生成影像所见','核对最后一题和已填答案，再生成影像所见。'];
+   if ($('#goDiagnosis')) return ['goDiagnosis','填写诊断','核对影像所见，补充必要描述后填写诊断意见。'];
+   if ($('#submitLesson')) return ['submitLesson','提交报告','检查影像所见和诊断意见，确认后提交。'];
+   return ['evaluate','评估与复盘','完成报告后查看本次评估。'];
+ }
+ function sync() {
+   const [id,label,message] = action();
+   if (hint.textContent!==message) hint.textContent=message;
+   const target = document.getElementById(id);
+   const title = !id || ['export','submitLesson','analyze'].includes(id) ? label : '下一步 · ' + label;
+   if (next.textContent !== title) next.textContent = title;
+   const disabled = !!(!id || (id!=='closePolygon' && (!target || target.disabled)));
+   if (next.disabled !== disabled) next.disabled = disabled;
+ }
+ next.onclick = () => {
+   const [id] = action();
+   if (id==='viewport') {
+     $('#viewport').scrollIntoView({block:'nearest'});
+     const help = {
+       learning:'把鼠标放在影像上滚动，或拖动下方切片滑块。单击结节中心，命中后即可填写报告。',
+       application:'单击添加轮廓点，至少标出三个点后点击起点。画错时可撤销上一个点。',
+       innovation:'先标记病灶内部，再切换到「背景点」标记病灶外部，等待分割结果。'
+     };
+     toast(help[window.practiceMode] || hint.textContent);
+   } else if (id==='closePolygon') closePolygon();
+   else document.getElementById(id)?.click();
+   if (['report','questionNext','confirmVqa','goDiagnosis'].includes(id) && matchMedia('(max-width:1050px)').matches)
+     $('#reportPanel').scrollIntoView({block:'start',behavior:'smooth'});
+   sync();
+ };
+ const observer = new MutationObserver(sync);
+ for (const selector of ['#reportContent','#analyze','#status','.steps','#practiceStatus','#overlayStatus','#measureToggle','#viewport']) {
+   observer.observe($(selector), {subtree:selector!=='#viewport',childList:true,attributes:true,attributeFilter:['disabled','class','aria-pressed']});
+ }
+ sync();
+})();
+</script></body></html>
