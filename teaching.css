@@ -123,7 +123,7 @@ body:has(.study-guide) #companion, #reportPanel:has(#reviewDeck) #reset {display
 .coach-page .coach-entry textarea {height:46px;resize:vertical}
 @media(min-width:1051px) and (max-width:1240px){
  body .app main .viewer-head {flex-wrap:wrap;height:auto;gap:5px;padding:8px}
- body .app main #ctStep {flex-wrap:wrap}
+ body .app main #ctStep {flex-wrap:nowrap}
 }
 
 #reportPanel .coach-page {background:var(--wash,#eef8f1);color:var(--ink,#193f37);border-color:var(--edge,#c4ddce)}
@@ -143,3 +143,19 @@ body:has(.study-guide) #companion, #reportPanel:has(#reviewDeck) #reset {display
 #reportPanel .coach-page[hidden] {display:none!important}
 #reportPanel:has(#reviewDeck) .study-guide {display:none!important}
 @media(max-width:660px){#reportPanel.report-expanded{overflow:auto}}
+/* Reserve the same image area when the next-action label changes. */
+@media(min-width:1051px){
+ body .app main #ctStep {min-height:66px}
+ body .app main #ctStep #advance {min-width:156px}
+}
+@media(max-width:1050px){
+ body .app main .viewer {height:auto;min-height:0}
+ body .app main #viewport {flex:0 0 min(86vw,54dvh);min-height:280px}
+ body .app main #ctStep {min-height:68px}
+}
+@media(max-width:660px){
+ body .app main #ctStep {min-height:128px;align-content:center;flex-wrap:wrap}
+ body .app main #ctStep #advance {width:100%}
+ #reportPanel .coach-page {height:480px}
+ #reportPanel:not(.report-expanded) {height:1186px;grid-template-rows:auto auto minmax(0,1fr) 480px}
+}
