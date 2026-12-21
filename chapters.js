@@ -1,0 +1,78 @@
+/* Original chapter artwork. Keep narrative and art separate from the access rules. */
+window.chapters = (() => {
+ const stories=[
+  ['示例引导','初到影像站','林医生在等你。跟随引导，完成第一份阅片报告。'],
+  ['初级','林间初诊','山脚诊室开诊了。找到病灶，量准三径，写下所见。'],
+  ['中级','云雾哨站','山腰送来会诊片。分辨密度，留意含气腔。'],
+  ['高级','峰顶会诊','最后一班会诊。勾出模糊的轮廓，核对邻近征象。']
+ ];
+ const palettes=[
+  ['#cfeffd','#88d6ec','#68b4cb','#498ba8','#194e67','#ff8360'],
+  ['#d9f3e6','#99ded1','#76bfb6','#438f86','#174e50','#fb985b'],
+  ['#fff0cc','#ffd59f','#d28f6e','#986777','#524060','#e46158'],
+  ['#e6e7ff','#a6adee','#757ac6','#56549e','#343565','#f68070']
+ ];
+ const paths={
+  demo:'<circle cx="12" cy="12" r="9"/><path d="m16 8-2.6 5.4L8 16l2.6-5.4Z"/>',
+  pine:'<path d="m12 2 6 8h-3l5 7H4l5-7H6Z M12 17v5"/>',
+  peak:'<path d="m2 19 8-15 5 9 3-5 5 11ZM7 10l3 2 2-3"/>',
+  trophy:'<path d="M7 4h10v6a5 5 0 1 1-10 0ZM7 6H3q0 6 5 6m9-6h4q0 6-5 6M12 15v5m-4 0h8"/>',
+  lock:'<rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
+  check:'<path d="m5 12 5 5L20 7"/>',
+  rail:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 4v16"/>',
+  chart:'<path d="M4 19V9m8 10V4m8 15v-7"/>',
+  book:'<path d="M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1ZM12 6v14"/>',
+  target:'<circle cx="11" cy="13" r="9"/><circle cx="11" cy="13" r="5"/><path d="m11 13 9-9m-3-2v5h5"/>',
+  exam:'<rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="2" width="6" height="5" rx="1" fill="white"/><path d="m9 14 2 2 4-4"/>',
+  cases:'<path d="M2 7h20v13H2zM8 7V4h8v3m-4 4v5m-2.5-2.5h5"/>',
+  arrow:'<path d="M4 12h16m-6-6 6 6-6 6"/>'
+ };
+ const icon=name=>`<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">${paths[name]}</svg>`;
+ function scene(level){
+  const [sky,lit,far,mid,near,flag]=palettes[level];
+  const trees=(x,y,n,size,color)=>Array.from({length:n},(_,i)=>{
+   const h=size*(.45+.55*(1+Math.cos(i*4.75))/2);
+   return `<path transform="translate(${x+i*size*.26} ${y+Math.sin(i)*6}) scale(${h/100})" fill="${color}" d="M0-100 -16-60h7l-16 32h9L-32 0H32L16-28h9L9-60h7Z"/>`;
+  }).join('');
+  const peaks=[620,553,607,346];
+  return `<svg class="rd-land" aria-hidden="true" viewBox="0 0 740 238" preserveAspectRatio="xMaxYMid slice">
+   <defs><linearGradient id="rdSky" x2="0" y2="1"><stop stop-color="${lit}"/><stop offset=".68" stop-color="${sky}"/></linearGradient>
+    <linearGradient id="rdMist"><stop stop-color="${sky}"/><stop offset="1" stop-color="${sky}" stop-opacity="0"/></linearGradient></defs>
+   <path fill="url(#rdSky)" d="M0 0H740V238H0Z"/>
+   <g fill="#fff6d2"><circle opacity=".3" cx="601" cy="64" r="64"/><circle cx="601" cy="64" r="44"/></g>
+   <g fill="#fff" opacity=".68"><path d="M269 54q5-13 22-12 17-33 48-8 20-2 22 12 33-3 42 8Z"/><path d="M530 84q6-11 22-10 23-25 45-2 23-4 29 12Z"/><path d="M651 40q12-9 22-7 17-21 36-6 23 0 30 13Z"/></g>
+   <path fill="${far}" d="M0 180 276 91l45 24 62-35 48 27 88-62 54 58 39-13 56-33 72 33v148H0Z"/>
+   <path fill="#fff" opacity=".84" d="m469 80 50-35 34 37-27-14-6 9-10-10-19 16 3-9Z"/>
+   <path fill="${mid}" d="M0 140Q155 81 327 140L448 102 576 151 740 82V238H0Z"/>
+   ${trees(555,157,16,53,mid)}
+   <path fill="${far}" d="M0 131Q220 100 361 148T740 131V238H0Z"/>
+   <path fill="${near}" opacity=".87" d="M0 164Q311 247 520 173T740 147V238H0Z"/>
+   <path d="M218 225Q310 133 392 165T533 153Q546 116 615 121" stroke="#fff5bb" stroke-width="4" fill="none" stroke-dasharray="3 10" stroke-linecap="round"/>
+   <g transform="translate(${peaks[level]} ${[132,137,119,160][level]})"><ellipse rx="14" ry="5" fill="${near}"/><path d="M0 0v-59" stroke="#254361" stroke-width="4"/><path fill="${flag}" stroke="white" stroke-width="2" d="M0-58q13-6 39 4l-9 9 8 9Q8-45 0-37Z"/></g>
+   <path fill="${near}" d="M0 211Q229 162 378 212T740 174V238H0Z"/>
+   ${trees(613,219,8,84,near)}${trees(693,234,3,134,near)}
+   <g transform="translate(473 201) rotate(-7)" stroke="#183c51" stroke-width="3.5" stroke-linejoin="round">
+    <ellipse cy="18" rx="69" ry="10" fill="#153854" opacity=".2" stroke="none"/>
+    <rect x="-46" y="-61" width="91" height="55" rx="15" fill="${flag}"/>
+    <rect x="-25" y="-12" width="21" height="26" rx="9" fill="#e6f3f1"/><rect x="9" y="-12" width="21" height="26" rx="9" fill="#e6f3f1"/>
+    <rect x="-36" y="-69" width="72" height="66" rx="25" fill="white"/>
+    <path d="M-21-29q19 14 45 0v18Q2 5-21-11Z" fill="#adddd5" stroke="none"/>
+    <path d="M-10-38h20M0-48v20" stroke="${flag}" stroke-width="7"/>
+    <rect x="-51" y="-126" width="103" height="81" rx="34" fill="#f8fffc"/>
+    <path fill="#c2e7e5" stroke="none" d="M-47-73Q5-44 48-80 49-49 8-48H-12Q-38-49-47-73"/>
+    <rect x="-43" y="-108" width="85" height="50" rx="23" fill="#214b60"/>
+    <path d="M-34-87q2-13 15-14" fill="none" stroke="#508095" stroke-linecap="round"/>
+    <path d="M-20-85v8M16-85v8" stroke="#83f3de" stroke-width="7" stroke-linecap="round"/>
+    <path d="M-7-77q5 7 11 0" stroke="#83f3de" fill="none" stroke-linecap="round"/>
+    <path d="M0-126v-13"/><circle cy="-143" r="7" fill="#ffc966"/>
+    <rect x="-56" y="-92" width="12" height="24" rx="6" fill="${flag}"/>
+    <rect x="43" y="-92" width="12" height="24" rx="6" fill="${flag}"/>
+    <g transform="translate(-38 -37) rotate(-37)"><rect x="-18" y="-21" width="23" height="39" rx="11" fill="#fff"/><path d="M-6-6v-41" stroke-width="8"/><circle cx="-6" cy="-52" r="23" fill="#91d9e8" stroke-width="6"/><path d="M-19-55q0-10 12-10" fill="none" stroke="white" stroke-linecap="round"/></g>
+    <rect x="27" y="-49" width="22" height="35" rx="11" transform="rotate(-28 38 -32)" fill="#fff"/>
+   </g>
+   <g fill="white"><path d="M376 75l3 9 9 3-9 3-3 9-3-9-9-3 9-3Z"/><path d="M562 28l2 7 7 2-7 2-2 7-2-7-7-2 7-2Z"/></g>
+   <path fill="url(#rdMist)" d="M0 0H344V238H0Z"/>
+  </svg>`;
+ }
+ return {stories,icon,scene,palettes};
+})();

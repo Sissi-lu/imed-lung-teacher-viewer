@@ -1,4 +1,4 @@
-"""Per-account training, protected assessment attempts and longitudinal scores."""
+"""Per-account training, protected assessment attempts and repeatable exams."""
 import gzip
 import json
 import secrets
@@ -13,7 +13,7 @@ from account_store import ApiError
 from case_reports import FIELDS
 
 KEY = 'rounds:v1'
-STAGES = ('pre','post','free')
+
 
 
 class Course:
@@ -41,22 +41,35 @@ class Course:
                              (user['id'],KEY)).fetchone()
             state = json.loads(row['value']) if row else dict(
                 passed=0, results={}, active=None, last=None, history=[],
-                exams={phase:{} for phase in STAGES})
+                demoDone=False, examScores={})
+            # Existing exam records remain intact. Prefer the latest free attempt.
+            if 'examScores' not in state:
+                previous = state.get('exams', {})
+                state['examScores'] = {cid:score for phase in ('pre','post','free')
+                                       for cid,score in previous.get(phase,{}).items()}
+            state.setdefault('demoDone',False)
             yield state
             if write:
                 self.store.put_progress(db,user,KEY,state,row['revision'] if row else 0)
 
-    def role(self, state, cid):
+    def role(self, state, cid, user):
         if cid not in self.reports:
             return None
         if cid == plan.DEMO:
             return 'demo'
         if cid in exam.CASE_IDS:
             return 'exam'
-        if cid in self.extension and state['passed']==3:
+        admin = user.get('role') == 'admin'
+        if not admin and not state['demoDone']:
+            return None
+        if cid in self.extension and (admin or state['passed']==3):
             return 'extension'
         if cid in self.available:
             lv, _, reserved = self.core[cid]
+            if admin:
+                if (state['active'] or {}).get('id') == cid:
+                    return 'check'
+                return 'review' if reserved else 'practice'
             if lv <= state['passed']:
                 return 'review' if reserved else 'practice'
             if lv == state['passed']+1:
@@ -70,7 +83,7 @@ class Course:
         if cid.startswith('upload_'):
             return 'upload'
         with self.state(user) as state:
-            role = self.role(state,cid)
+            role = self.role(state,cid,user)
         if not role or (practice and role in ('exam','check')):
             raise ApiError('此病例尚未开放',403)
         return role
@@ -82,9 +95,10 @@ class Course:
         skills = []
         for i, label in enumerate(plan.LABELS):
             values = [r['skills'][i] for r in results.values() if r['skills'][i] is not None]
-            skills.append(dict(label=label,score=round(mean(values),1) if values else None,n=len(values)))
+            skills.append(dict(label=label,score=round(mean(values),1) if values else None))
         return dict(passed=state['passed'], levels=levels, skills=skills, active=state['active'],
-                    exams=state['exams'], latest=state['history'][-1] if state['history'] else None,
+                    demoDone=state['demoDone'], completed=len(results), examScores=state['examScores'],
+                    lastChecks={item['level']:item['score'] for item in state['history']},
                     minimum=plan.MIN_PRACTICE, maximum=plan.MAX_PRACTICE,
                     required=plan.REQUIRED, passScore=plan.PASS)
 
@@ -92,7 +106,7 @@ class Course:
         with self.state(user) as state:
             cases = []
             for cid in (plan.DEMO,*self.core,*exam.CASE_IDS,*self.extension):
-                role = self.role(state,cid)
+                role = self.role(state,cid,user)
                 if not role:
                     continue
                 entry = dict(id=cid, role=role)
@@ -107,14 +121,24 @@ class Course:
                                  label=('EX %03d' if role=='extension' else 'CASE %03d') % slot,
                                  score=state['results'].get(cid,{}).get('score'))
                 cases.append(entry)
-            return dict(cases=cases,training=self.describe(state))
+            training=self.describe(state)
+            training['admin']=user.get('role')=='admin'
+            if state['active']:
+                training['activeLevel']=self.core[state['active']['id']][0]
+            return dict(cases=cases,training=training)
 
-    def draw(self, user):
+    def draw(self, user, level=None):
         with self.state(user,True) as state:
-            i = state['passed']
-            if i==3 or not self.describe(state)['levels'][i]['ready']:
+            admin = user.get('role') == 'admin'
+            if level is None:
+                level = 1 if admin else state['passed']+1
+            if type(level) is not int or level not in (1,2,3):
+                raise ApiError('无效考核等级',403)
+            i = level-1
+            if not admin and (not state['demoDone'] or i!=state['passed']
+                              or not self.describe(state)['levels'][i]['ready']):
                 raise ApiError('尚未达到考核条件',403)
-            if not state['active']:
+            if not state['active'] or state['active']['id'] not in plan.CHECKS[i]:
                 choices = [c for c in plan.CHECKS[i] if c in self.available and c!=state['last']]
                 if not choices:
                     raise ApiError('考核题暂不可用',503)
@@ -124,8 +148,7 @@ class Course:
     def assess(self, user, data, load):
         cid = str(data.get('caseId',''))
         role = self.authorize(user,cid)
-        phase = data.get('phase')
-        if role not in ('check','exam') or (role=='exam' and phase not in STAGES):
+        if role not in ('check','exam'):
             raise ApiError('无效考试',403)
         if role=='check':
             with self.state(user) as state:
@@ -138,26 +161,28 @@ class Course:
                         or state['active']['token']!=data.get('token')):
                     raise ApiError('考核已结束，请返回训练页',409)
                 passed = score>=plan.PASS
-                state['history'].append(dict(level=state['passed']+1,score=score,passed=passed))
-                state.update(active=None,last=cid,passed=state['passed']+int(passed))
+                level=self.core[cid][0]
+                state['history'].append(dict(level=level,score=score,passed=passed))
+                state.update(active=None,last=cid)
+                if passed and level==state['passed']+1:
+                    state['passed']=level
                 return dict(score=score,passed=passed)
-            # First scores are immutable. Free attempts only update the last score.
-            scores = state['exams'][phase]
-            if phase=='free':
-                scores[cid]=score
-            else:
-                scores.setdefault(cid,score)
+            state['examScores'][cid]=score
             return dict(score=score)
 
     def finish(self, user, data, load):
         cid = str(data.get('caseId',''))
-        if self.authorize(user,cid,practice=True)!='practice':
+        role = self.authorize(user,cid,practice=True)
+        if role not in ('practice','demo'):
             raise ApiError('该病例不计经验')
         answers = data.get('answers')
         if (not isinstance(answers,dict) or not isinstance(answers.get('signs',[]),list)
-                or any(not exam._text(answers.get(k)) for k in FIELDS)
+                or (role=='practice' and any(not exam._text(answers.get(k)) for k in FIELDS))
                 or not all(exam._text(data.get(k)) for k in ('findings','diagnosis'))):
             raise ApiError('请完成结构化问答及报告')
+        if role=='demo' and not (any(exam._text(answers.get(k)) for k in FIELDS)
+                                 or any(exam._text(v) for v in answers.get('signs',[]))):
+            raise ApiError('请至少完成一道示例题')
         sid = data.get('submissionId')
         if not isinstance(sid,str) or Path(sid).name!=sid:
             raise ApiError('请先提交标注')
@@ -180,6 +205,10 @@ class Course:
                 annotation = max(0,25-2.5*(len(clicks)-1))
             else:
                 annotation = 0
+        if role=='demo':
+            with self.state(user,True) as state:
+                state['demoDone']=True
+            return {'demoDone':True}
         ref = self.reports[cid]['referenceAnswers']
         skills = plan.competencies(answers,ref,annotation)
         score = math.floor((exam.report_score(answers,ref)+annotation)*10+.5)/10

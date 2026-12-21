@@ -153,7 +153,7 @@ class BaseHandler(SimpleHTTPRequestHandler):
    if path.startswith('/api/'):return self.send_error(404)
    # Serve only UI resources. No arbitrary directory listings or dataset paths.
    allowed={'/accounts.js','/accounts.css','/account-workspace.js','/','/index.html','/style.css','/game.css','/app.js','/game.js','/result-provider.js','/cases.js','/demo-tour.js','/demo-tour.css','/exam.js','/exam.css','/localization.js','/teaching.js','/teaching.css','/measurement.js','/cartoon.js','/cartoon.css','/assets/lab-emblem.png','/assets/ei-logo.png','/practice.js','/practice.css','/image-info.js','/learning.js','/learning-bank.js','/learning.css'}
-   allowed.update({'/practice-review.js','/rounds.js','/rounds.css'})
+   allowed.update({'/practice-review.js','/rounds.js','/chapters.js','/rounds.css'})
    allowed.update(f'/assets/segment-atlas/{n:02}.jpg' for n in range(1,29))
    allowed.update({'/assets/segment-case.gif','/assets/report-ct-1.gif', '/assets/report-ct-2.gif', '/assets/report-ct-3.gif', '/assets/report-ct-4.gif', '/assets/report-ct-5.gif', '/assets/report-ct-6.jpg', '/assets/report-ct-7.jpg', '/assets/report-ct-8.gif', '/assets/report-ct-9.jpg', '/assets/report-ct-10.jpg', '/assets/report-ct-11.jpg', '/assets/report-ct-12.gif', '/assets/report-ct-13.gif', '/assets/report-ct-14.jpg', '/assets/report-ct-15.gif', '/assets/report-ct-16.gif', '/assets/report-ct-17.gif', '/assets/report-ct-18.jpg', '/assets/report-ct-19.jpg', '/assets/report-ct-20.jpg', '/assets/report-ct-21.jpg', '/assets/report-ct-22.gif', '/assets/report-ct-23.gif', '/assets/report-ct-24.jpg', '/assets/report-ct-25.jpg', '/assets/report-ct-26.gif', '/assets/report-ct-27.gif', '/assets/report-ct-28.gif'})
    if path not in allowed:return self.send_error(404)
@@ -179,7 +179,7 @@ class BaseHandler(SimpleHTTPRequestHandler):
    path=self.path.split('?',1)[0]
    course=getattr(self,'course',None)
    if course:
-    if path=='/api/rounds/draw':return self.send_json(course.draw(self.user))
+    if path=='/api/rounds/draw':return self.send_json(course.draw(self.user,data.get('level')))
     if path=='/api/rounds/finish':return self.send_json(course.finish(self.user,data,self.load_case))
     if path=='/api/exams/submissions':return self.send_json(course.assess(self.user,data,self.load_case))
     if path in ('/api/practice/submissions','/api/practice/review'):

@@ -80,6 +80,7 @@ class RoundsTest(unittest.TestCase):
     @patch('exam.grade',return_value=80)
     def test_three_levels(self, grade):
         c,u=self.course,self.user
+        self.finish(plan.DEMO)
         self.assertEqual(len(c.catalog(u)['cases']),14)
         with self.assertRaises(ApiError):
             c.draw(u)
@@ -119,13 +120,51 @@ class RoundsTest(unittest.TestCase):
         with self.assertRaises(ApiError):
             c.authorize(u,'901')
 
-    @patch('exam.grade',side_effect=[61,83,90,55,65])
-    def test_exams(self, grade):
-        for phase in ('pre','pre','post','free','free'):
-            data=dict(caseId='483',phase=phase)
-            self.assertEqual(set(self.course.assess(self.user,data,None)),{'score'})
+    @patch('exam.grade',side_effect=[61,83])
+    def test_repeat_exam(self, grade):
+        for score in (61,83):
+            self.assertEqual(self.course.assess(self.user,{'caseId':'483'},None),{'score':score})
         status=self.course.catalog(self.user)['training']
-        self.assertEqual([status['exams'][s]['483'] for s in ('pre','post','free')],[61,90,65])
+        self.assertEqual(status['examScores'],{'483':83})
         self.assertEqual(status['levels'][0]['count'],0)
         with self.assertRaises(ApiError):
             self.course.authorize(self.user,'483',practice=True)
+
+    def test_demo_unlock_and_account_isolation(self):
+        c,u=self.course,self.user
+        self.assertEqual(len(c.catalog(u)['cases']),7)
+        with self.assertRaises(ApiError):
+            c.authorize(u,'521')
+        with self.assertRaises(ApiError):
+            c.finish(u,{'caseId':plan.DEMO,'answers':{},'findings':'观察','diagnosis':'诊断'},None)
+        self.assertEqual(self.finish(plan.DEMO),{'demoDone':True})
+        self.assertEqual(c.authorize(u,'521'),'practice')
+        self.assertEqual(c.catalog(u)['training']['completed'],0)
+        self.assertFalse(c.catalog(self.other)['training']['demoDone'])
+        with self.assertRaises(ApiError):
+            c.draw(u,3)
+
+    @patch('exam.grade',return_value=88)
+    def test_admin_access_all_levels(self, grade):
+        c,u=self.course,dict(id='teacher',role='admin')
+        self.assertEqual(c.authorize(u,'900'),'extension')
+        for group in plan.PRACTICE+plan.CHECKS:
+            c.authorize(u,group[0],practice=True)
+        q=c.draw(u,3)
+        self.assertIn(q['id'],plan.CHECKS[2])
+        with self.assertRaises(ApiError):
+            c.authorize(u,q['id'],practice=True)
+        c.assess(u,dict(caseId=q['id'],token=q['token']),None)
+        self.assertEqual(c.authorize(u,q['id']),'review')
+        self.assertEqual(c.catalog(u)['training']['lastChecks'],{3:88})
+        self.assertEqual(c.catalog(u)['training']['passed'],0)
+
+    def test_legacy_state(self):
+        with self.course.state(self.user,True) as state:
+            del state['examScores'], state['demoDone']
+            state.update(exams=dict(pre={'483':60},post={'483':70},free={'81':90}),passed=1)
+        t=self.course.catalog(self.user)['training']
+        self.assertEqual(t['examScores'],{'483':70,'81':90})
+        self.assertFalse(t['demoDone'])
+        self.finish(plan.DEMO)
+        self.assertEqual(self.course.authorize(self.user,'80'),'practice')

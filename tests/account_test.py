@@ -64,13 +64,13 @@ class AccountTest(unittest.TestCase):
         self.server.RequestHandlerClass.course=course
         student=self.user('student')
         with course.state(student[1],True) as state:
-            state['passed']=1
+            state.update(passed=1,demoDone=True)
         self.store.create_user('teacher','password123','admin')
         _,user,cookie=self.request('/api/auth/login',dict(username='teacher',password='password123'))
         teacher=(cookie.split(';')[0],user)
         rid=self.request('/api/play-records',dict(caseId='80',mode='application'),student)[1]['id']
         headers={'X-Review-Record':rid}
-        self.assertEqual(self.request('/api/cases/80/meta',session=teacher)[0],403)
+        self.assertEqual(self.request('/api/cases/80/meta',session=teacher)[0],200)
         self.assertEqual(self.request('/api/cases/80/meta',session=teacher,headers=headers)[0],200)
         self.assertEqual(self.request('/api/cases/23/meta',session=teacher,headers=headers)[0],403)
         self.assertEqual(self.request('/api/cases/80/meta',session=student,headers=headers)[0],403)

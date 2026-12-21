@@ -1,37 +1,101 @@
 /* Course navigation is enabled only when the authenticated catalog includes a curriculum. */
 window.rounds = (() => {
  const provider = window.resultProvider;
- const names = ['初级','中级','高级'];
  const modes = {learning:'点击定位',application:'多边形',innovation:'AI 分割'};
- const phases = {pre:'前测',post:'后测',free:'自由考试'};
  const root = document.createElement('section');
  root.id = 'rounds';
  const drill = document.createElement('dialog');
  drill.id = 'rdDrill';
  const mark = (v, max=100) => `<span class="rd-meter"><i style="width:${Math.min(100,100*v/max)}%"></i></span>`;
  const pressed = value => `aria-pressed="${value}"`;
- const activeLevel = () => Math.min(3,provider.training.passed+1);
- let tab='train', level=1, phase='pre', mode='learning', testMode='application';
- let fromHome=false, loading=false, pending=null, drillVersion=0;
-
+ const {stories,icon,scene,palettes}=window.chapters;
+ function activeLevel(){
+  const t=provider.training;
+  return t.admin?(t.activeLevel||1):!t.demoDone?0:Math.min(3,t.passed+1);
+ }
+ const mobile=matchMedia('(max-width:820px)');
+ let tab='train',level=0,mode='learning',testMode='application';
+ let fromHome=false,loading=false,pending=null,drillVersion=0;
+ let folded=mobile.matches, width=294, sidebarActions=[];
+ const pref=()=>account.cacheKey('rounds:sidebar');
+ const fitWidth=n=>Math.max(260, Math.min(390,Number(n)||294));
+ function remember(){
+  try{localStorage.setItem(pref(),JSON.stringify({width,folded:!mobile.matches&&folded}))}catch{}
+ }
+ function layout(){
+  root.classList.toggle('folded',folded);
+  root.style.setProperty('--sidebar',width+'px');
+  const toggle=root.querySelector('[data-action="toggle"]');
+  toggle.setAttribute('aria-expanded',String(!folded));
+  toggle.setAttribute('aria-label',folded?'展开能力卡':'收起能力卡');
+  root.querySelector('#rdProfile').hidden=folded;
+  root.querySelector('.rd-resize').setAttribute('aria-valuenow',width);
+  hideTip();
+ }
+ mobile.addEventListener('change',()=>{if(provider.training){folded=mobile.matches;layout()}});
+ root.addEventListener('pointerdown',e=>{
+  const bar=e.target.closest('.rd-resize');
+  if(!bar)return;
+  const x=e.clientX, initial=width;
+  bar.setPointerCapture(e.pointerId);
+  bar.onpointermove=event=>{width=fitWidth(initial+event.clientX-x);layout()};
+  bar.onlostpointercapture=()=>{bar.onpointermove=null;remember()};
+ });
+ root.addEventListener('keydown',e=>{
+  if(e.target.matches('.rd-resize')&&['ArrowLeft','ArrowRight'].includes(e.key)){
+   e.preventDefault();
+   width=fitWidth(width+(e.key==='ArrowLeft'?-12:12));layout();remember();
+  }
+ });
  async function refresh(){
   const data=await account.request('/api/cases');
   provider.catalog=data.cases;
   provider.training=data.training;
   provider.caseIds=buildCaseIdMap(data.cases);
  }
- function skills(){
-  const t=provider.training, p=t.levels[level-1];
-  return `<aside class="rd-skills">
-   <div class="rd-row"><h3>能力卡</h3><small>主线练习</small></div>
-   <div class="rd-row rd-muted"><small>各项平均分</small><small>有效病例</small></div>
-   ${t.skills.map(s=>`<div class="rd-skill"><div class="rd-row"><span>${s.label}</span><b>${s.score??'—'} <small> / ${s.n} 例</small></b></div>${mark(s.score||0)}</div>`).join('')}
-   <details><summary>Lv.${level} 单项经验</summary>
-    ${t.skills.map((s,i)=>`<div class="rd-row"><span>${s.label}</span><b>${p.xp[i]}%</b></div>`).join('')}
-    <p>每例按单项正确率的平方 × 25% 累积，各项上限 100%。综合经验取五项平均。重做只计各项最佳表现。</p>
-   </details>
-   <div class="rd-tools"><button data-action="learn">基础知识 ↗</button><button data-action="drill">专项练习 ↗</button></div>
-  </aside>`;
+ const help={
+  cases:'长径 L（mm）的尺寸分为 1.6 × (30 − L)，限制在 0–40 分。边界模糊 +20，不规则形或楔形 +10，含气腔 +10。实性、软组织、纯磨玻璃、部分实性依次加 0、5、15、20 分。总分低于 25 为初级，25 至不足 50 为中级，50 及以上为高级。',
+  total:'本级五项经验的平均值。至少练完 4 例且达到 90%，或练完 7 例，即可参加进阶考核。示例、考试和专项练习不计经验。',
+  skill:'每例每项增加 25% × 正确率²，上限 100%。正确率 80% 时增加 16%。无有效参考的项目不计，重复作答只取每项最好成绩。定位与密度由标注和问答各占一半。'
+ };
+ const tip=document.createElement('div');
+ tip.id='rdTip';tip.hidden=true;tip.setAttribute('role','tooltip');
+ const info=(key,name)=>`<button class="rd-info" data-tip="${key}" aria-label="${name}说明" aria-describedby="rdTip">?</button>`;
+ function hideTip(){tip.hidden=true}
+ function showTip(b){
+  tip.textContent=help[b.dataset.tip];tip.hidden=false;
+  const rect=b.getBoundingClientRect();
+  tip.style.left=Math.max(10,Math.min(rect.left-15,innerWidth-tip.offsetWidth-12))+'px';
+  tip.style.top=(innerHeight-rect.bottom>tip.offsetHeight+16?rect.bottom+9:Math.max(8,rect.top-tip.offsetHeight-9))+'px';
+ }
+ for(const ev of ['pointerover','focusin'])root.addEventListener(ev,e=>{if(e.target.matches('.rd-info'))showTip(e.target)});
+ for(const ev of ['pointerout','focusout'])root.addEventListener(ev,e=>{if(e.target.matches('.rd-info'))hideTip()});
+ launch.addEventListener('scroll',hideTip,true);
+ window.addEventListener('resize',hideTip);
+ document.addEventListener('pointerdown',e=>{if(!e.target.closest('.rd-info'))hideTip()});
+ document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||launch.hidden||!provider.training)return;
+  if(!tip.hidden)hideTip();
+  else if(mobile.matches&&!folded&&!document.querySelector('dialog[open]')){folded=true;layout()}
+ });
+ function profile(){
+  const t=provider.training, n=level||1, p=t.levels[n-1];
+  const rank=t.admin?'全等级':!t.demoDone?'见习':t.passed===3?'已通关':'Lv.'+(t.passed+1)+' '+stories[t.passed+1][0];
+  return `<aside class="rd-side">
+   <div class="rd-brand"><button data-action="toggle" aria-controls="rdProfile">${icon('rail')}</button><strong>能力卡</strong></div>
+   <div id="rdProfile">
+    <div class="rd-id"><div class="rd-face">${doctorArt}</div>
+     <div><h3>${escape(account.user.username)}</h3><span>${t.admin?'管理员':'学员'}</span><b>${rank}</b></div>
+    </div>
+    <div class="rd-count"><span>已完成病例数</span><strong>${t.completed} <small>/ 21</small></strong></div>
+    <div class="rd-abilities"><h4>${icon('chart')} 能力评分</h4>
+    ${t.skills.map(s=>`<div class="rd-skill"><div class="rd-row"><span>${s.label}</span><b>${s.score??'—'}</b></div>${mark(s.score||0)}</div>`).join('')}</div>
+    <div class="rd-abilities rd-xp"><h4>单项经验 ${info('skill','单项经验')}<small>Lv.${n}</small></h4>
+    ${t.skills.map((s,i)=>`<div class="rd-row"><span>${s.label}</span><b>${p.xp[i]}%</b></div>`).join('')}</div>
+    <div class="rd-actions"></div>
+   </div>
+   <div class="rd-resize" role="separator" tabindex="0" aria-label="调整侧栏宽度" aria-orientation="vertical" aria-valuemin="260" aria-valuemax="390"></div>
+  </aside><button class="rd-shade" aria-label="收起侧栏" data-action="toggle"></button>`;
  }
  function tools(isTest){
   return `<div class="rd-modes" role="group" aria-label="标注方式">${Object.entries(modes)
@@ -41,68 +105,80 @@ window.rounds = (() => {
  function cards(items, results=null){
   return `<div class="rd-cases">${items.map(c=>{
    const score=results?results[c.id]:c.score;
-   return `<button class="rd-case ${c.difficulty}" data-case="${c.id}"><strong>${escape(c.label)}</strong><span>${score!=null?'✓ '+score+' 分':c.role==='review'?'考后复习':c.role==='extension'?'Lv.'+c.level:'开始 →'}</span></button>`;
+   return `<button class="rd-case ${c.difficulty}" data-case="${c.id}"><strong>${escape(c.label)}</strong><span>${score!=null?'✓ '+score+' 分':c.role==='review'?'考后复习':c.role==='extension'?'Lv.'+c.level:'开始'}${icon('arrow')}</span></button>`;
   }).join('')}</div>`;
  }
+ function roadmap(){
+  const t=provider.training;
+  return `<nav class="rd-road" aria-label="章节">${stories.map(([name],i)=>{
+   const done=i===0?t.demoDone:i<=t.passed;
+   const locked=!t.admin&&i>0&&(!t.demoDone||i>t.passed+1);
+   const badge=locked?'lock':done?'check':['demo','pine','peak','trophy'][i];
+   return `<button data-stage="${i}" ${pressed(level===i)} ${locked?'disabled':''}>
+    <span class="rd-medal">${icon(badge)}</span><span><strong>${i?'Lv.'+i+' '+name:name}</strong>
+    <small>${locked?'未解锁':done?'已完成':i?t.levels[i-1].count+' / 7 例':'1 例'}</small></span></button>`;
+  }).join('')}</nav>`;
+ }
  function training(){
-  const t=provider.training, p=t.levels[level-1];
-  const completed=level<=t.passed;
+  const t=provider.training,p=t.levels[level-1],completed=level>0&&level<=t.passed;
+  const ready=t.admin||p?.ready;
   const items=provider.catalog.filter(c=>c.level===level&&c.role!=='extension');
-  const latest=t.latest?.level===level?t.latest:null;
-  const next=p.ready?'可考核':p.count<t.minimum?'至少再练 '+(t.minimum-p.count)+' 例':'再练 '+(t.maximum-p.count)+' 例或积满 '+t.required+'%';
-  return `<div class="rd-road">${names.map((name,i)=>{
-   const passed=i<t.passed,locked=i>t.passed;
-   return `<button data-stage="${i+1}" ${pressed(i+1===level)} ${locked?'disabled':''}><b>Lv.${i+1}　${name}</b><small>${passed?'✓ 已通过':locked?'未解锁':t.levels[i].count+' / 7 例'}</small></button>`;
-  }).join('')}</div>
-  <div class="rd-panel">
-   <div class="rd-row"><h3>综合经验 <em>${p.total}%</em></h3><span>${completed?'已通过':next}</span></div>
+  const last=t.lastChecks[level], demo=provider.catalog.find(c=>c.role==='demo');
+  const [name,title,text]=stories[level];
+  const intro=`<div class="rd-story" style="--sky:${palettes[level][0]}">
+   ${scene(level)}<div class="rd-copy"><b>${level?'第'+['','一','二','三'][level]+'章 · '+name:'序章 · 示例引导'}</b>
+    <h2>${title}</h2><p>${text}</p>
+    ${level?'':`<button class="rd-main" data-action="demo" ${demo?'':'disabled'}>${!demo?'示例暂不可用':t.demoDone?'重温示例':'开始示例'} ${icon('arrow')}</button>`}
+   </div></div>`;
+  if(!level)return roadmap()+intro+`<div class="rd-panel rd-demo">
+    <div class="rd-row"><h3>示例任务</h3>${tools(false)}</div>
+    <ol>${['浏览 CT','标注病灶','回答一题','提交报告'].map((v,i)=>`<li><b>${t.demoDone?'✓':i+1}</b>${v}</li>`).join('')}</ol>
+    <div class="rd-row">${t.demoDone?'<button class="rd-main" data-stage="1">进入 Lv.1 →</button>':'<small>提交示例报告后解锁 Lv.1</small>'}</div></div>`;
+  const checks=items.filter(c=>c.role==='review');
+  return roadmap()+intro+`<div class="rd-panel">
+   <div class="rd-row"><h3>综合经验 ${info('total','综合经验')}<em>${p.total}%</em></h3>
+   <small>${t.admin?'管理员已解锁':completed?'已通过':ready?'可考核':'练满 '+t.minimum+' 例且经验 ≥ '+t.required+'%，或练满 '+t.maximum+' 例'}</small></div>
    ${mark(p.total)}
-   <div class="rd-row rd-sub"><span>普通练习</span>${tools(false)}</div>
+   <div class="rd-row rd-sub"><h3>普通练习 ${info('cases','病例难度')}</h3>${tools(false)}</div>
    ${cards(items.filter(c=>c.role==='practice'))}
-   ${completed?`<h4>考后复习</h4>${cards(items.filter(c=>c.role==='review'))}`:
-   `<div class="rd-check"><div><h3>进阶考核</h3><small>随机 1 例 · ${t.passScore} 分通过${latest?' · 上次 '+latest.score+' 分':''}</small></div>
-     ${p.ready?`<select id="rdExamTool" aria-label="考核标注方式"><option value="application">多边形</option><option value="innovation" ${testMode==='innovation'?'selected':''}>AI 分割</option></select>`:''}
-     <button class="rd-main" data-action="draw" ${p.ready?'':'disabled'}>${t.active?'继续考核':p.ready?'开始考核':'未解锁'}</button></div>
-    <small class="rd-rule">练满 ${t.minimum} 例且经验 ≥ ${t.required}%，或练满 ${t.maximum} 例</small>`}
+   ${!completed||t.admin?`<div class="rd-check"><div><h3>${icon('trophy')}进阶考核</h3><small>随机 1 例 · ${t.passScore} 分通过${last==null?'':' · 上次 '+last+' 分'}</small></div>
+     ${ready?`<select id="rdExamTool" aria-label="考核标注方式"><option value="application">多边形</option><option value="innovation" ${testMode==='innovation'?'selected':''}>AI 分割</option></select>`:''}
+     <button class="rd-main" data-action="draw" ${ready?'':'disabled'}>${t.activeLevel===level?'继续考核':ready?'开始考核':'未解锁'}</button></div>`:''}
+   ${checks.length?`<h4 class="rd-sub">${t.admin?'考核题库':'考后复习'}</h4>${cards(checks)}`:''}
   </div>`;
  }
  function examView(){
-  const scores=provider.training.exams;
-  const average=stage=>{
-   const a=Object.values(scores[stage]);
-   return a.length===6?a.reduce((s,v)=>s+v,0)/6:null;
-  };
-  const pre=average('pre'),post=average('post'),diff=pre===null||post===null?null:post-pre;
-  return `<div class="rd-panel">
-    <div class="rd-road rd-stats">${['pre','post'].map(k=>`<div>${phases[k]} <strong>${average(k)?.toFixed(1)??Object.keys(scores[k]).length+' / 6 例'}</strong></div>`).join('')}
-    <div>变化 <strong>${diff===null?'—':(diff>0?'+':'')+diff.toFixed(1)+' 分'}</strong></div></div>
-    <div class="rd-row rd-sub"><div class="rd-modes">${Object.keys(phases).map(k=>`<button data-phase="${k}" ${pressed(phase===k)}>${phases[k]}</button>`).join('')}</div>${tools(true)}</div>
-    ${cards(provider.catalog.filter(c=>c.role==='exam'),scores[phase])}
-    <p>前后测各取每例首次得分。自由考试可重复作答。</p></div>`;
+  const t=provider.training;
+  return `<div class="rd-panel"><div class="rd-row"><h3>正式考试</h3>${tools(true)}</div>
+   <p>可重复作答，显示最近一次得分。</p>${cards(provider.catalog.filter(c=>c.role==='exam'),t.examScores)}</div>`;
  }
  function render(){
   const t=provider.training;
-  root.innerHTML=`<div class="rd-heading"><h1>阅片训练</h1>
-    <button data-action="demo">示例引导 ↗</button></div>
-   <div class="rd-grid"><div>
-    <div class="rd-tabs"><button data-tab="train" ${pressed(tab==='train')}>分级训练</button>
-    <button data-tab="test" ${pressed(tab==='test')}>正式考试</button>
-    <button data-tab="more" ${pressed(tab==='more')} ${t.passed<3?'disabled title="完成高级考核后开放"':''}>扩展练习${t.passed<3?' · 未解锁':''}</button></div>
+  root.innerHTML=profile()+`<div class="rd-content">
+    <div class="rd-heading"><h1>阅片训练</h1><div class="rd-logos"><img src="assets/lab-emblem.png" alt="cn Med"><img src="assets/ei-logo.png" alt="EI"></div></div>
+    <nav class="rd-tabs" aria-label="训练模式">
+     <button data-tab="train" ${pressed(tab==='train')}>${icon('demo')}分级训练</button>
+     <button data-tab="test" ${pressed(tab==='test')}>${icon('exam')}正式考试</button>
+     <button data-tab="more" ${pressed(tab==='more')} ${!t.admin&&t.passed<3?'disabled title="通过 Lv.3 后开放"':''}>${icon(!t.admin&&t.passed<3?'lock':'cases')}扩展练习</button>
+    </nav>
     ${tab==='train'?training():tab==='test'?examView():
       `<div class="rd-panel"><div class="rd-row rd-sub"><h3>扩展练习</h3>${tools(false)}</div>${cards(provider.catalog.filter(c=>c.role==='extension'))}</div>`}
-    <div class="rd-foot"><button data-action="upload">导入 CT</button>
-     ${tab==='train'&&t.passed===3?'<button data-tab="test" data-phase="post">完成后测 →</button>':
-       tab==='train'&&Object.keys(t.exams.pre).length<6?'<button data-tab="test" data-phase="pre">培训前测 →</button>':''}</div>
-   </div>${skills()}</div><output role="status"></output>`;
+    <div class="rd-foot"><button data-action="learn">${icon('book')}基础知识</button>
+     <button data-action="drill">${icon('target')}专项提升 ${icon('arrow')}</button></div>
+    <output role="status"></output>
+   </div>`;
+  root.querySelector('.rd-actions').append(...sidebarActions);
+  layout();
  }
+
  async function home(){
   if(busy||account.review||loading)return;
   loading=true;
   try{
    await accountSave(true);
    await refresh();
-   level=activeLevel();
-   if(meta?.check){tab='train';if(provider.training.passed===3)phase='post'}
+   if(!provider.training.admin)level=activeLevel();
+   if(meta?.check)tab='train';
    launch.hidden=false;
    $('.app').hidden=true;
    companion.hidden=true;
@@ -123,7 +199,7 @@ window.rounds = (() => {
   if(!entry)throw Error('病例暂不可用');
   window.practiceMode=entry.difficulty==='exam'?testMode:mode;
   provider.caseId=cid;
-  pending=entry.role==='check'?provider.training.active?.token:entry.role==='exam'?phase:null;
+  pending=entry.role==='check'?provider.training.active?.token:entry.role==='exam'?'free':null;
   enterWorkspace();
   if(!await sample()){
    launch.hidden=false;
@@ -141,12 +217,13 @@ window.rounds = (() => {
   if(!b||b.disabled||loading||busy)return;
   const d=b.dataset;
   if(d.tab)tab=d.tab;
-  if(d.phase)phase=d.phase;
+  if(d.tip)return showTip(b);
+  if(d.action==='toggle'){folded=!folded;layout();remember();return}
+  if(b.closest('.rd-actions'))return;
   if(d.stage)level=+d.stage;
   if(d.mode){if(tab==='test')testMode=d.mode;else mode=d.mode}
   if(d.action==='learn'){fromHome=true;launch.hidden=true;return window.imagingLearning.openTopic()}
   if(d.action==='drill')return startDrill();
-  if(d.action==='upload'){practiceLevel=mode;return $('#accountUpload').click()}
   if(!d.case&&!['demo','draw'].includes(d.action))return render();
   loading=true;
   b.disabled=true;
@@ -155,10 +232,10 @@ window.rounds = (() => {
    if(d.action==='demo')id=provider.catalog.find(c=>c.role==='demo')?.id;
    if(d.action==='draw'){
     testMode=$('#rdExamTool').value;
-    id=(await account.request('/api/rounds/draw',{})).id;
+    id=(await account.request('/api/rounds/draw',{level})).id;
     await refresh();
    }
-   await open(id);
+   hideTip();await open(id);
   }catch(err){root.querySelector('output').textContent=err.message}
   finally{loading=false;b.disabled=false}
  };
@@ -197,7 +274,7 @@ window.rounds = (() => {
   return {draft:{version:1,answers:{},findings:'',diagnosis:'',roundScope:scope}};
  }
  async function finish(draft){
-  if(!provider.training||account.review||provider.catalog.find(c=>c.id===meta.caseId)?.role!=='practice')return;
+  if(!provider.training||account.review||!['practice','demo'].includes(provider.catalog.find(c=>c.id===meta.caseId)?.role))return;
   const button=$('#submitLesson');
   if(button)button.disabled=true;
   const current=meta;
@@ -215,8 +292,12 @@ window.rounds = (() => {
   if(result){
    const div=document.createElement('div');
    div.className='rd-review';
-   div.innerHTML=`<span>Lv.${result.level}　经验 +${result.gain}%　·　${result.total}%</span><button>返回训练 →</button>`;
-   div.querySelector('button').onclick=home;
+   const summary=document.createElement('span');
+   summary.textContent=result.demoDone?'示例完成 · Lv.1 已解锁':`Lv.${result.level}　经验 +${result.gain}%　·　${result.total}%`;
+   const back=document.createElement('button');
+   back.textContent='返回训练 →';
+   div.append(summary,back);
+   back.onclick=home;
    $('.blackboard .board-stats').after(div);
   }
   const wrong=draft.evaluation.comparisons.filter(c=>!c.correct);
@@ -232,10 +313,14 @@ window.rounds = (() => {
  provider.ready.then(()=>{
   if(!provider.training)return;
   document.body.classList.add('has-rounds');
-  document.body.append(drill);
+  document.body.append(drill,tip);
+  sidebarActions=[...document.querySelectorAll('.launch-nav .account-bar button')];
+  try{
+   const saved=JSON.parse(localStorage.getItem(pref()));
+   width=fitWidth(saved?.width);folded=mobile.matches||!!saved?.folded;
+  }catch{}
   launch.append(root);
   level=activeLevel();
-  phase=provider.training.passed===3?'post':'pre';
   $('#backLobby').textContent='← 训练首页';
   $('#backLobby').onclick=home;
   $('#selectCaseWork').hidden=true;
@@ -244,7 +329,7 @@ window.rounds = (() => {
   render();
  });
  return {home, finish, restore, afterReview, startDrill, enterWorkspace,
-  get assessment(){return meta?.check?{token:pending}:{phase:pending}},
+  get assessment(){return meta?.check?{token:pending}:{}},
   returnFromLearning(){
    if(!fromHome)return false;
    fromHome=false;launch.hidden=false;return true;
