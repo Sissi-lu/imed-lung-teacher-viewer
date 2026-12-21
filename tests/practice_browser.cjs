@@ -91,8 +91,12 @@ assert.equal(await page.evaluate(()=>getDraft().evaluation.feedback.summary.leng
 const downloadEvent=page.waitForEvent('download');await page.click('#export');const download=await downloadEvent;
 await page.click('#nextDemoTour');
 assert.equal(await page.locator('#demoTourMask').isVisible(),false);
-for(const skin of ['mint','peach','sunshine','lavender','ocean','forest','sakura','night']){await page.selectOption('#skinPicker',skin);assert.match(await page.locator('.blackboard').textContent(),/可能把长短径填反/)}
-await page.selectOption('#skinPicker','mint');
+for(const skin of ['mint','peach','sunshine','lavender','ocean','forest','sakura','night','mint']){
+ await page.click('#skinPicker');
+ await page.click(`[data-skin-choice="${skin}"]`);
+ assert.equal(await page.getAttribute('body','data-skin'),skin);
+ assert.match(await page.locator('.blackboard').textContent(),/可能把长短径填反/);
+}
 if(process.env.FEEDBACK_REVIEW_SCREENSHOT)await page.screenshot({path:process.env.FEEDBACK_REVIEW_SCREENSHOT,fullPage:true});
 const exported=JSON.parse(fs.readFileSync(await download.path(),'utf8'));
 assert.match(exported.student.evaluation.feedback.summary.join(' '),/长短径填反/);

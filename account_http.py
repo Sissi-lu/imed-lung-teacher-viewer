@@ -115,7 +115,10 @@ class AccountHandler:
                     revision=self.store.put_progress(db,self.user,data['key'],data['value'],data['revision'])
                 return self.send_json({'revision':revision})
             if path=='/api/play-records':
-                data=self.body(); cid=str(data['caseId']); result=self.load_case(cid)
+                data=self.body(); cid=str(data['caseId'])
+                if getattr(self, 'course', None):
+                    self.course.validate_mode(self.user, cid, data.get('mode'))
+                result=self.load_case(cid)
                 return self.send_json(self.store.start(self.user,cid,result['meta'].get('caseName','病例 '+cid),data['mode']))
             match=re.fullmatch('/api/play-records/([0-9a-f]{32})',path)
             if match:

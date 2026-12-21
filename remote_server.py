@@ -182,7 +182,11 @@ class BaseHandler(SimpleHTTPRequestHandler):
     if path=='/api/rounds/draw':return self.send_json(course.draw(self.user,data.get('level')))
     if path=='/api/rounds/finish':return self.send_json(course.finish(self.user,data,self.load_case))
     if path=='/api/exams/submissions':return self.send_json(course.assess(self.user,data,self.load_case))
-    if path in ('/api/practice/submissions','/api/practice/review','/api/practice/ask'):
+    if path=='/api/practice/submissions':
+     course.validate_mode(self.user,str(data.get('caseId','')),data.get('mode'),practice=True)
+    if path=='/api/sam/sessions':
+     course.validate_mode(self.user,str(data.get('caseId','')),'innovation')
+    if path in ('/api/practice/review','/api/practice/ask'):
      course.authorize(self.user,str(data.get('caseId','')),practice=True)
    if path=='/api/exams/submissions':
     return self.send_json(exam.submit(data,self.load_case,self.store,self.user))

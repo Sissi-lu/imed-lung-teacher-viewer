@@ -4,8 +4,6 @@ window.rounds = (() => {
  const modes = {learning:'点击定位',application:'多边形',innovation:'AI 分割'};
  const root = document.createElement('section');
  root.id = 'rounds';
- const drill = document.createElement('dialog');
- drill.id = 'rdDrill';
  const mark = (v, max=100) => `<span class="rd-meter"><i style="width:${Math.min(100,100*v/max)}%"></i></span>`;
  const pressed = value => `aria-pressed="${value}"`;
  const {stories,icon,scene,palettes}=window.chapters;
@@ -14,8 +12,17 @@ window.rounds = (() => {
   return t.admin?(t.activeLevel||1):!t.demoDone?0:Math.min(3,t.passed+1);
  }
  const mobile=matchMedia('(max-width:820px)');
- let tab='train',level=0,mode='learning',testMode='application';
- let fromHome=false,loading=false,pending=null,drillVersion=0;
+ let tab='train',level=0,testMode='application';
+ const selections = new Map();
+ function allowedModes(stage){
+  return provider.training.levelModes[stage==='extension'?0:stage];
+ }
+ function selectedMode(stage){
+  const allowed=allowedModes(stage);
+  const previous=selections.get(stage);
+  return allowed.includes(previous)?previous:allowed[0];
+ }
+ let reading=false,loading=false,pending=null;
  let folded=mobile.matches, width=294, sidebarActions=[];
  const pref=()=>account.cacheKey('rounds:sidebar');
  const fitWidth=n=>Math.max(260, Math.min(390,Number(n)||294));
@@ -24,7 +31,7 @@ window.rounds = (() => {
  }
  function layout(){
   root.classList.toggle('folded',folded);
-  root.style.setProperty('--sidebar',width+'px');
+  launch.style.setProperty('--sidebar',width+'px');
   const toggle=root.querySelector('[data-action="toggle"]');
   toggle.setAttribute('aria-expanded',String(!folded));
   toggle.setAttribute('aria-label',folded?'展开能力卡':'收起能力卡');
@@ -55,7 +62,7 @@ window.rounds = (() => {
  }
  const help={
   cases:'长径 L（mm）的尺寸分为 1.6 × (30 − L)，限制在 0–40 分。边界模糊 +20，不规则形或楔形 +10，含气腔 +10。实性、软组织、纯磨玻璃、部分实性依次加 0、5、15、20 分。总分低于 25 为初级，25 至不足 50 为中级，50 及以上为高级。',
-  total:'本级五项经验的平均值。至少练完 4 例且达到 90%，或练完 7 例，即可参加进阶考核。示例、考试和专项练习不计经验。',
+  total:'本级五项经验的平均值。至少练完 4 例且达到 90%，或练完 7 例，即可参加进阶考核。示例、考试和专项训练不计经验。',
   skill:'每例每项增加 25% × 正确率²，上限 100%。正确率 80% 时增加 16%。无有效参考的项目不计，重复作答只取每项最好成绩。定位与密度由标注和问答各占一半。'
  };
  const tip=document.createElement('div');
@@ -98,9 +105,11 @@ window.rounds = (() => {
   </aside><button class="rd-shade" aria-label="收起侧栏" data-action="toggle"></button>`;
  }
  function tools(isTest){
+  const stage=tab==='more'?'extension':level;
+  const active=isTest?testMode:selectedMode(stage);
   return `<div class="rd-modes" role="group" aria-label="标注方式">${Object.entries(modes)
     .filter(([id])=>!isTest||id!=='learning')
-    .map(([id,name])=>`<button data-mode="${id}" ${pressed(id===(isTest?testMode:mode))}>${name}</button>`).join('')}</div>`;
+    .map(([id,name])=>`<button data-mode="${id}" ${pressed(id===active)} ${isTest||allowedModes(stage).includes(id)?'':'disabled'}>${name}</button>`).join('')}</div>`;
  }
  function cards(items, results=null){
   return `<div class="rd-cases">${items.map(c=>{
@@ -152,23 +161,45 @@ window.rounds = (() => {
   return `<div class="rd-panel"><div class="rd-row"><h3>正式考试</h3>${tools(true)}</div>
    <p>可重复作答，显示最近一次得分。</p>${cards(provider.catalog.filter(c=>c.role==='exam'),t.examScores)}</div>`;
  }
- function render(){
+ function readingView(){
   const t=provider.training;
-  root.innerHTML=profile()+`<div class="rd-content">
-    <div class="rd-heading"><h1>阅片训练</h1><div class="rd-logos"><img src="assets/lab-emblem.png" alt="cn Med"><img src="assets/ei-logo.png" alt="EI"></div></div>
-    <nav class="rd-tabs" aria-label="训练模式">
+  return `    <nav class="rd-tabs" aria-label="训练模式">
      <button data-tab="train" ${pressed(tab==='train')}>${icon('demo')}分级训练</button>
      <button data-tab="test" ${pressed(tab==='test')}>${icon('exam')}正式考试</button>
      <button data-tab="more" ${pressed(tab==='more')} ${!t.admin&&t.passed<3?'disabled title="通过 Lv.3 后开放"':''}>${icon(!t.admin&&t.passed<3?'lock':'cases')}扩展练习</button>
     </nav>
     ${tab==='train'?training():tab==='test'?examView():
       `<div class="rd-panel"><div class="rd-row rd-sub"><h3>扩展练习</h3>${tools(false)}</div>${cards(provider.catalog.filter(c=>c.role==='extension'))}</div>`}
-    <div class="rd-foot"><button data-action="learn">${icon('book')}基础知识</button>
-     <button data-action="drill">${icon('target')}专项提升 ${icon('arrow')}</button></div>
-    <output role="status"></output>
-   </div>`;
+    <output role="status"></output>`;
+ }
+ function renderContent(){
+  const main=root.querySelector('.rd-content');
+  main.innerHTML=`<div class="rd-heading">
+    <div class="rd-title">${reading?'<button data-action="hub">← 首页</button>':''}<h1 tabindex="-1">${reading?'阅片练习':'影像训练'}</h1></div>
+    <div class="rd-logos"><img src="assets/lab-emblem.png" alt="cn Med"><img src="assets/ei-logo.png" alt="EI"></div>
+   </div>${reading?readingView():window.chapters.portal()}`;
+ }
+ function render(){
+  const scroll=root.querySelector('#rdProfile')?.scrollTop||0;
+  root.innerHTML=profile()+'<div class="rd-content" role="main"></div>';
   root.querySelector('.rd-actions').append(...sidebarActions);
+  renderContent();
   layout();
+  root.querySelector('#rdProfile').scrollTop=scroll;
+ }
+ function switchView(toReading){
+  hideTip();
+  reading=toReading;
+  renderContent();
+  launch.scrollTop=0;
+  root.querySelector(reading?'h1':'[data-action=read]').focus({preventScroll:true});
+ }
+ function study(){
+  hideTip();
+  launch.classList.add('rd-studying');
+  launch.append($('#imagingLearning'));
+  launch.scrollTop=0;
+  return window.imagingLearning.openTopic();
  }
 
  async function home(){
@@ -177,6 +208,7 @@ window.rounds = (() => {
   try{
    await accountSave(true);
    await refresh();
+   reading=true;
    if(!provider.training.admin)level=activeLevel();
    if(meta?.check)tab='train';
    launch.hidden=false;
@@ -197,7 +229,8 @@ window.rounds = (() => {
  async function open(cid){
   const entry=provider.catalog.find(c=>c.id===cid);
   if(!entry)throw Error('病例暂不可用');
-  window.practiceMode=entry.difficulty==='exam'?testMode:mode;
+  window.practiceMode=entry.difficulty==='exam'?testMode:
+   selectedMode(entry.role==='extension'?'extension':entry.level||0);
   provider.caseId=cid;
   pending=entry.role==='check'?provider.training.active?.token:entry.role==='exam'?'free':null;
   enterWorkspace();
@@ -221,9 +254,12 @@ window.rounds = (() => {
   if(d.action==='toggle'){folded=!folded;layout();remember();return}
   if(b.closest('.rd-actions'))return;
   if(d.stage)level=+d.stage;
-  if(d.mode){if(tab==='test')testMode=d.mode;else mode=d.mode}
-  if(d.action==='learn'){fromHome=true;launch.hidden=true;return window.imagingLearning.openTopic()}
-  if(d.action==='drill')return startDrill();
+  if(d.mode){
+   if(tab==='test')testMode=d.mode;
+   else selections.set(tab==='more'?'extension':level,d.mode);
+  }
+  if(d.action==='learn')return study();
+  if(d.action==='read'||d.action==='hub')return switchView(d.action==='read');
   if(!d.case&&!['demo','draw'].includes(d.action))return render();
   loading=true;
   b.disabled=true;
@@ -239,33 +275,6 @@ window.rounds = (() => {
   }catch(err){root.querySelector('output').textContent=err.message}
   finally{loading=false;b.disabled=false}
  };
- function startDrill(field='density'){
-  const fields={density:'密度',boundary:'边界',shape:'形态',cavity:'含气腔',lobulation:'分叶',spiculation:'毛刺',贴邻胸膜:'贴邻胸膜',胸膜牵拉:'胸膜牵拉',血管集束:'血管集束',空气支气管征:'空气支气管征'};
-  drill.innerHTML=`<div class="rd-row"><h3>专项练习</h3><select aria-label="专项">${Object.entries(fields).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><button aria-label="关闭">×</button></div><div id="rdQuestion" aria-live="polite"></div>`;
-  const select=drill.querySelector('select');
-  if(Object.hasOwn(fields,field))select.value=field;
-  drill.querySelector('button').onclick=()=>drill.close();
-  drill.showModal();
-  async function next(last=''){
-   const version=++drillVersion;
-   const q=$('#rdQuestion');
-   q.textContent='正在加载切片…';
-   try{
-    const data=await account.request('/api/rounds/drill?field='+encodeURIComponent(select.value)+'&last='+last);
-    if(!drill.open||version!==drillVersion)return;
-    q.innerHTML=`<img src="data:image/png;base64,${data.image}" alt="目标病灶位于绿色框内">
-     <div class="rd-answers">${data.options.map(a=>`<button>${escape(a)}</button>`).join('')}</div>
-     <div class="rd-row"><b></b><button class="rd-main">下一题 →</button></div>`;
-    q.querySelectorAll('.rd-answers button').forEach(b=>b.onclick=()=>{
-     q.querySelectorAll('.rd-answers button').forEach(o=>{o.disabled=true;o.classList.toggle('right',o.textContent===data.answer)});
-     q.querySelector('b').textContent=b.textContent===data.answer?'回答正确':'参考答案 · '+data.answer;
-    });
-    q.querySelector('.rd-main').onclick=()=>next(data.id);
-   }catch(e){if(version===drillVersion)q.textContent=e.message}
-  }
-  select.onchange=()=>next();
-  next();
- }
  function restore(value,cid){
   if(!provider.training)return value;
   const role=provider.catalog.find(c=>c.id===cid)?.role;
@@ -305,15 +314,15 @@ window.rounds = (() => {
   if(focused){
    const b=document.createElement('button');
    b.className='lesson-primary';
-   b.textContent=focused.label+'专项练习 →';
-   b.onclick=()=>startDrill(focused.signChecks?.find(c=>!c.correct)?.name||focused.id);
+   b.textContent=focused.label+'专项训练 →';
+   b.onclick=()=>window.imagingLearning.startDrill(focused.signChecks?.find(c=>!c.correct)?.name||focused.id);
    $('.blackboard').append(b);
   }
  }
  provider.ready.then(()=>{
   if(!provider.training)return;
   document.body.classList.add('has-rounds');
-  document.body.append(drill,tip);
+  document.body.append(tip);
   sidebarActions=[...document.querySelectorAll('.launch-nav .account-bar button')];
   try{
    const saved=JSON.parse(localStorage.getItem(pref()));
@@ -321,17 +330,21 @@ window.rounds = (() => {
   }catch{}
   launch.append(root);
   level=activeLevel();
-  $('#backLobby').textContent='← 训练首页';
+  $('#backLobby').textContent='← 阅片练习';
   $('#backLobby').onclick=home;
   $('#selectCaseWork').hidden=true;
   $('#import small').textContent='选择病例';
   $('#accountUpload').addEventListener('change',()=>{if($('#accountUpload').files.length)enterWorkspace()},{capture:true});
   render();
  });
- return {home, finish, restore, afterReview, startDrill, enterWorkspace,
+ return {home, finish, restore, afterReview, enterWorkspace,
   get assessment(){return meta?.check?{token:pending}:{}},
   returnFromLearning(){
-   if(!fromHome)return false;
-   fromHome=false;launch.hidden=false;return true;
+   if(!launch.classList.contains('rd-studying'))return false;
+   document.body.append($('#imagingLearning'));
+   launch.classList.remove('rd-studying');
+   launch.scrollTop=0;
+   root.querySelector('[data-action=learn]').focus({preventScroll:true});
+   return true;
   }};
 })();

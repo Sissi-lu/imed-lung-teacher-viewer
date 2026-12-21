@@ -8,14 +8,50 @@ const cartoonSkins=[
  {id:'sakura',name:'樱花棉花糖',icon:'🌸',description:'柔粉樱花 · 棉花糖',wash:'#fce9ef',edge:'#d6a5b8',candy:'#f3bfd3'},
  {id:'night',name:'晚安星星站',icon:'🌙',description:'深蓝星空 · 夜间款',wash:'#22233f',edge:'#8b8db7',candy:'#737ab0'}
 ];
-const skinOptions=cartoonSkins.map(s=>`<option value="${s.id}">${s.icon} ${s.name}</option>`).join('');
-for(const id of ['skinPicker','launchSkin']){document.getElementById(id).innerHTML=skinOptions;document.getElementById(id).value=document.body.dataset.skin}
 const cloud=`<svg class="cartoon-cloud" viewBox="0 0 180 100" aria-hidden="true"><path d="M35 82C4 82 4 43 34 40C35 13 71 5 85 30C107 1 143 19 142 44C177 40 186 82 152 84Z"/><g class="cloud-face"><path d="M72 57v4M106 57v4M83 66q6 7 12 0"/></g></svg>`;
 document.querySelector('#launch').insertAdjacentHTML('afterbegin',`<div class="cartoon-clouds" aria-hidden="true">${cloud.repeat(3)}<span class="cartoon-spark one">✦</span><span class="cartoon-spark two">✿</span></div>`);
-document.body.insertAdjacentHTML('beforeend',`<dialog id="skinGallery" class="skin-gallery"><button class="skin-gallery-close" id="closeSkinGallery" aria-label="关闭换装小屋">✕</button><h2>🎨 小肺的换装小屋</h2><p>选一张喜欢的配色卡，给整个探索站换个新心情。影像显示和测量不随皮肤改变。</p><div class="skin-gallery-grid">${cartoonSkins.map(s=>`<button class="skin-card" data-skin-choice="${s.id}" aria-pressed="false" style="--preview-wash:${s.wash};--preview-edge:${s.edge};--preview-candy:${s.candy}"><span class="skin-preview">${s.icon}</span><strong>${s.name}</strong><small>${s.description}</small></button>`).join('')}</div></dialog>`);
-const originalSetSkin=setSkin;
-setSkin=function(value){originalSetSkin(value);document.querySelectorAll('[data-skin-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.skinChoice===document.body.dataset.skin)))};
-document.querySelectorAll('[data-skin-choice]').forEach(button=>button.onclick=()=>{setSkin(button.dataset.skinChoice);chime()});
-document.querySelector('#closeSkinGallery').onclick=()=>document.querySelector('#skinGallery').close();
-for(const selector of ['header','.launch-nav']){const button=document.createElement('button');button.className='skin-house';button.textContent='🎨 换装小屋';button.onclick=()=>document.querySelector('#skinGallery').showModal();document.querySelector(selector).append(button)}
-setSkin(document.body.dataset.skin);
+document.body.insertAdjacentHTML('beforeend',`<dialog id="skinGallery" class="skin-gallery"><button class="skin-gallery-close" id="closeSkinGallery" aria-label="关闭风格选择">✕</button><h2>界面风格</h2><p>切换风格不影响 CT 显示和测量。</p><div class="skin-gallery-grid">${cartoonSkins.map(s=>`<button class="skin-card" data-skin-choice="${s.id}" aria-pressed="false" style="--preview-wash:${s.wash};--preview-edge:${s.edge};--preview-candy:${s.candy}"><span class="skin-preview">${s.icon}</span><strong>${s.name}</strong><small>${s.description}</small></button>`).join('')}</div></dialog>`);
+
+/* One persistent control for login, the training hub, lessons and the viewer. */
+(() => {
+ const gallery=document.getElementById('skinGallery');
+ const button=document.createElement('button');
+ button.id='skinPicker';
+ button.className='skin-house';
+ button.setAttribute('aria-haspopup','dialog');
+ button.setAttribute('aria-controls',gallery.id);
+ button.innerHTML=`<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+  <path d="M12 2a10 10 0 1 0 0 20c2 0 2.8-1.6 1.5-3.3C12 16.8 13 15 15.1 15H18c6 0 5.5-13-6-13Z"/>
+  <g fill="currentColor" stroke="none"><circle cx="6.6" cy="12" r="1.5"/><circle cx="10" cy="7.6" r="1.5"/><circle cx="15.6" cy="8" r="1.5"/></g>
+ </svg><span>风格</span>`;
+ document.body.append(button);
+ const choices=gallery.querySelectorAll('[data-skin-choice]');
+ function applySkin(id){
+  const skin=cartoonSkins.find(s=>s.id===id)||cartoonSkins[0];
+  document.body.dataset.skin=skin.id;
+  button.title='界面风格 · '+skin.name;
+  button.setAttribute('aria-label',button.title);
+  choices.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.skinChoice===skin.id)));
+ }
+ // A native modal makes controls outside it inert. Keep the same control
+ // available during drills and record browsing, including keyboard use.
+ document.addEventListener('DOMContentLoaded',()=>{
+  const panels=[...document.querySelectorAll('#rdDrill, #recordsDialog')];
+  const observer=new MutationObserver(()=>{
+   const host=panels.find(d=>d.open)||document.body;
+   if(button.parentElement!==host)host.append(button);
+  });
+  for(const panel of panels)observer.observe(panel,{attributes:true,attributeFilter:['open']});
+ });
+ button.onclick=()=>gallery.showModal();
+ document.getElementById('closeSkinGallery').onclick=()=>gallery.close();
+ choices.forEach(b=>b.onclick=()=>{
+  applySkin(b.dataset.skinChoice);
+  try{localStorage.setItem('lung-skin',document.body.dataset.skin)}catch{}
+  gallery.close();
+  chime();
+ });
+ let initial='mint';
+ try{initial=localStorage.getItem('lung-skin')}catch{}
+ applySkin(initial);
+})();

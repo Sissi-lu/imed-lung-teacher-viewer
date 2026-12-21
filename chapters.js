@@ -74,5 +74,66 @@ window.chapters = (() => {
    <path fill="url(#rdMist)" d="M0 0H344V238H0Z"/>
   </svg>`;
  }
- return {stories,icon,scene,palettes};
+ function illustration(reading){
+  // Both entrance cards share the same 360 x 226 canvas and stroke weight.
+  const subject=reading?`
+   <g stroke="#284967" stroke-width="4" stroke-linejoin="round">
+    <path d="M156 158h48l3 30 21 4q6 1 6 8H126q0-7 6-8l21-4Z" fill="#abcfec"/>
+    <rect x="66" y="38" width="228" height="137" rx="15" fill="#f6fcff"/>
+    <rect x="77" y="49" width="206" height="103" rx="7" fill="#1c3952"/>
+    <path d="M173 163h14" stroke-linecap="round"/>
+    <g transform="translate(175 101)" stroke-width="2">
+     <ellipse rx="75" ry="45" fill="#82acca" stroke="#b4d3e9"/>
+     <ellipse rx="67" ry="40" fill="#b8d9e8" stroke="none"/>
+     <path fill="#264966" d="M-8-23Q-32-43-51-16T-46 25Q-27 35-19 17Q-16 8-6 0ZM8-23Q34-43 51-16T46 25Q27 35 19 17Q16 8 6 0Z"/>
+     <path d="M-22 0-38-12m16 12-12 13m69-23L22 0l18 8" stroke="#83b4c9" stroke-linecap="round"/>
+     <circle cy="27" r="8" fill="#e5f5ff" stroke="none"/>
+    </g>
+    <g transform="rotate(-6 240 130)">
+     <path d="m257 151 34 40" stroke-width="20" stroke-linecap="round"/>
+     <path d="m257 151 34 40" stroke="#ffab60" stroke-width="12" stroke-linecap="round"/>
+     <circle cx="233" cy="122" r="40" fill="#ffdb8e"/>
+     <circle cx="233" cy="122" r="32" fill="#36617e" stroke-width="3"/>
+     <path d="M213 102q-10 9-7 22" fill="none" stroke="#b4e6ff" stroke-linecap="round"/>
+     <circle cx="233" cy="122" r="9" fill="#f6fff7" stroke="none"/>
+     <circle cx="233" cy="122" r="19" fill="none" stroke="#6df6cf" stroke-width="2" stroke-dasharray="6 4"/>
+    </g>
+   </g>`:`
+   <g stroke="#235957" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="#529788" d="M47 70q69-20 133 3 65-23 133-3l6 119q-63-11-120 6-17 14-38 0-52-17-120-6Z"/>
+    <path fill="#fff8e1" d="M52 60q62-22 128 3 66-25 128-3l6 119q-76-9-134 11-57-20-133-11Z"/>
+    <path fill="#fffef6" d="M64 45q58-19 116 10 58-29 116-10l7 123q-64-11-123 15-59-26-123-15Z"/>
+    <path d="M180 55v128" stroke="#8bbbae"/>
+    <path fill="#f99476" d="M91 164v35l14-9 14 9v-34" stroke-width="3"/>
+    <g transform="translate(119 96)" stroke-width="3">
+     <path fill="#ffa990" d="M-5-14q0-18-11-10-17 11-19 43-1 12 10 7l15-6q5-3 5-12ZM5-14q0-18 11-10 17 11 19 43 1 12-10 7l-15-6Q5 17 5 8Z"/>
+     <path d="M0-32v20L-19 4m19-16L19 4" fill="none"/>
+    </g>
+    <path d="M84 140h46m-46 10h68M207 71h47" stroke="#408d80" stroke-width="6"/>
+    <path d="M207 90h60m-60 14h72m-72 14h47m-47 14h63m-63 14h45" stroke="#b1ccc3"/>
+    <g transform="rotate(30 266 112)">
+     <rect x="256" y="25" width="20" height="116" rx="6" fill="#ffc859"/>
+     <path d="M256 41h20v11h-20Z" fill="#ff9e72"/>
+     <path d="m256 139 10 21 10-21Z" fill="#ffe3b6"/><path d="m264 154 2 6 2-6Z"/>
+    </g>
+   </g>`;
+  return `<svg class="rd-entry-art" viewBox="0 0 360 226" aria-hidden="true">
+   <circle cx="180" cy="114" r="104" fill="white" opacity=".52"/>
+   <ellipse cx="179" cy="203" rx="134" ry="9" fill="#245457" opacity=".11"/>
+   <g fill="#fff"><path d="M48 14l5 14 14 5-14 5-5 14-5-14-14-5 14-5Z"/><path d="M319 105l4 11 11 4-11 4-4 11-4-11-11-4 11-4Z"/></g>
+   <g stroke="#fff" stroke-width="3" fill="none"><circle cx="307" cy="28" r="6"/><circle cx="24" cy="134" r="5"/></g>
+   ${subject}
+  </svg>`;
+ }
+ function portal(){
+  return `<nav class="rd-entries" aria-label="选择学习模块">
+   ${[['learn','基础知识学习','影像课程 · 专项训练'],['read','阅片练习','分级训练 · 正式考试 · 扩展练习']].map(([action,title,subtitle])=>
+    `<button data-action="${action}" aria-label="${title}">
+     ${illustration(action==='read')}
+     <span class="rd-entry-label"><span><strong>${title}</strong><small>${subtitle}</small></span>${icon('arrow')}</span>
+    </button>`).join('')}
+  </nav>`;
+ }
+
+ return {stories,icon,scene,palettes,portal};
 })();

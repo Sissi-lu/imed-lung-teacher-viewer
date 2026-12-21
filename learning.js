@@ -35,15 +35,15 @@
   root.id = 'imagingLearning';
   root.className = 'lb-root';
   root.hidden = true;
-  root.setAttribute('aria-label', '影像基础学习');
+  root.setAttribute('aria-label', '基础知识学习');
   document.body.append(root);
 
   const entry = document.createElement('button');
   entry.type = 'button';
   entry.className = 'lb-tutorial-entry';
-  entry.title = '新手教程——影像基础学习';
-  entry.setAttribute('aria-label', '新手教程——影像基础学习');
-  entry.innerHTML = `${icon('book')}<span>新手教程<span class="lb-entry-subject">影像基础学习</span></span>`;
+  entry.title = '新手教程——基础知识学习';
+  entry.setAttribute('aria-label', '新手教程——基础知识学习');
+  entry.innerHTML = `${icon('book')}<span>新手教程<span class="lb-entry-subject">基础知识学习</span></span>`;
   const title = document.querySelector('.intro h1');
   title.parentElement.classList.add('lb-workbench-heading');
   title.after(entry);
@@ -124,7 +124,41 @@
     }
   }
   entry.onclick = () => openLearning();
-  window.imagingLearning = { openTopic: openLearning };
+  window.imagingLearning = { openTopic: openLearning, startDrill };
+
+  const drill = document.createElement('dialog');
+  drill.id = 'rdDrill';
+  drill.setAttribute('aria-label','专项训练');
+  document.body.append(drill);
+  let drillVersion = 0;
+  function startDrill(field='density'){
+   const fields={density:'密度',boundary:'边界',shape:'形态',cavity:'含气腔',lobulation:'分叶',spiculation:'毛刺',贴邻胸膜:'贴邻胸膜',胸膜牵拉:'胸膜牵拉',血管集束:'血管集束',空气支气管征:'空气支气管征'};
+   drill.innerHTML=`<div class="rd-row"><h3>专项训练</h3><select aria-label="专项">${Object.entries(fields).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><button aria-label="关闭">×</button></div><div id="rdQuestion" aria-live="polite"></div>`;
+   const select=drill.querySelector('select');
+   if(Object.hasOwn(fields,field))select.value=field;
+   drill.querySelector('button').onclick=()=>drill.close();
+   drill.showModal();
+   async function next(last=''){
+    const version=++drillVersion;
+    const q=drill.querySelector('#rdQuestion');
+    q.textContent='正在加载切片…';
+    try{
+     const data=await account.request('/api/rounds/drill?field='+encodeURIComponent(select.value)+'&last='+last);
+     if(!drill.open||version!==drillVersion)return;
+     q.innerHTML=`<img src="data:image/png;base64,${data.image}" alt="目标病灶位于绿色框内">
+      <div class="rd-answers">${data.options.map(a=>`<button>${html(a)}</button>`).join('')}</div>
+      <div class="rd-row"><b></b><button class="rd-main">下一题 →</button></div>`;
+     q.querySelectorAll('.rd-answers button').forEach(b=>b.onclick=()=>{
+      q.querySelectorAll('.rd-answers button').forEach(o=>{o.disabled=true;o.classList.toggle('right',o.textContent===data.answer)});
+      q.querySelector('b').textContent=b.textContent===data.answer?'回答正确':'参考答案 · '+data.answer;
+     });
+     q.querySelector('.rd-main').onclick=()=>next(data.id);
+    }catch(e){if(version===drillVersion)q.textContent=e.message}
+   }
+   select.onchange=()=>next();
+   next();
+  }
+
 
   function returnToWork() {
     if(window.account)saveLearning().catch(()=>{});
@@ -889,16 +923,21 @@
       <div class="lb-topic-foot"><span>练习 ${answered} / ${total}</span><strong>${answered === total ? '复习本课' : saved.viewed.includes(id) ? '继续学习' : '进入本课'} →</strong></div>
     </button>`;
   }
+  function drillButton() {
+    return `<button class="lb-button lb-drill" data-action="drill">${icon('nodule')} 专项训练</button>`;
+  }
+
   function overview() {
     const result = tools.summarize(bank.questions, saved.answers);
     const suggested = suggestedTopic();
     const resume = suggested && progressFor(suggested.id).answered > 0;
     const chapter = chapters[chapterIndex];
     return `<section class="lb-course-intro">
-      <div><span class="lb-course-label">${icon('book')} 新手教程</span><h1 tabindex="-1">影像基础学习</h1>
+      <div><span class="lb-course-label">${icon('book')} 新手教程</span><h1 tabindex="-1">基础知识学习</h1>
       <p>每课先跟着示例读片，再独立答题，最后对照解析回顾。</p>
-      <button class="lb-button" data-action="${resume ? 'resume-topic' : 'topic'}" data-topic="${suggested?.id || topics[0].id}">
-        ${!suggested ? '从头复习' : resume ? '继续练习' : saved.viewed.includes(suggested.id) ? '继续学习' : '开始学习'} · ${(suggested || topics[0]).title} ${icon('arrow')}</button></div>
+      <div class="lb-study-actions"><button class="lb-button" data-action="${resume ? 'resume-topic' : 'topic'}" data-topic="${suggested?.id || topics[0].id}">
+        ${!suggested ? '从头复习' : resume ? '继续练习' : saved.viewed.includes(suggested.id) ? '继续学习' : '开始学习'} · ${(suggested || topics[0]).title} ${icon('arrow')}</button>
+      ${window.resultProvider?.training?drillButton():''}</div></div>
       <div class="lb-course-progress"><strong>${result.answered}<small> / ${result.total} 题</small></strong>
         <progress aria-label="教程答题进度" value="${result.answered}" max="${result.total}"></progress>
         <span>${storageAvailable ? (window.account ? '答题进度随账号保存' : '答题进度保存在此浏览器') : '进度暂存于本页'}</span></div>
@@ -1031,7 +1070,7 @@
 
   function render() {
     const step = page === 'practice' ? 1 : page === 'summary' ? 2 : 0;
-    const skinOptions = document.querySelector('#skinPicker')?.innerHTML;
+    const inHub = root.parentElement.matches('.rd-studying');
     let content;
     if (!bank) {
       content = `<div class="lb-summary"><h1 tabindex="-1">${loadError ? '题库暂时无法打开' : '正在载入题库'}</h1><p>${html(loadError || '请稍候…')}</p>${loadError ? '<button class="lb-button" data-action="retry">重新载入</button>' : ''}</div>`;
@@ -1041,21 +1080,20 @@
     const current = bank && (page === 'practice' ? queue[position] : page === 'detail' ? learningExamples(topicId)[exampleIndex] : null);
     root.innerHTML = `<div class="lb-shell">
       <div class="lb-topbar">
-        <button class="lb-back" data-action="work">← <span>返回影像工作台</span></button><span class="lb-topbar-title">${icon('book')} 影像基础学习</span>
-        <div class="lb-topbar-actions">${window.resultProvider?.training?'<button class="lb-back" data-action="drill">专项练习</button>':''}${skinOptions ? `<label class="skin-picker lb-skin-picker">🎨 <select id="learningSkinPicker" aria-label="学习界面皮肤">${skinOptions}</select></label>` : ''}</div>
+        <button class="lb-back" data-action="work">← <span>${inHub?'首页':'返回影像工作台'}</span></button><span class="lb-topbar-title">${icon('book')} 基础知识学习</span>
+        <div class="lb-topbar-actions">${window.resultProvider?.training&&!bank?drillButton():''}</div>
       </div>
       <div class="lb-body">
         ${bank && page !== 'overview' ? `<div class="lb-course-nav">
         <nav class="lb-breadcrumb" aria-label="当前位置"><button data-action="overview">← 课程目录</button><span>/</span><span>${chapters[chapterIndex].title}</span></nav>
         <nav class="lb-stage-nav" aria-label="本课学习流程">${['学习示例','本课练习','练习小结'].map((label,i)=>`<button data-action="${['examples','topic-practice','lesson-summary'][i]}" ${i===step?'aria-current="step"':''}><span>${i+1}</span>${label}</button>`).join('')}</nav></div>` : ''}
         ${content}
-        <div class="lb-footer"><span>◈ LUNG LAB <span>/</span> 影像基础学习</span></div>
+        <div class="lb-footer"><span>◈ LUNG LAB <span>/</span> 基础知识学习</span></div>
       </div>
     </div>
     ${current ? `<dialog class="lb-zoom-dialog" aria-label="教学图像预览"><div class="lb-image-header"><strong>${current.number || displayNumbers[current.id]} · ${current.imagePlaceholder ? '占位图' : current.caseFacts ? '教学 CT' : (current.atlas || current.branchLesson) ? '学习示例' : page === 'detail' || showAnswer ? '答案图' : '题图'}</strong><button class="lb-text-button" data-action="close-zoom" autofocus>关闭 ✕</button></div>${current.classification ? '<div class="lb-rads-gallery" data-rads-zoom></div>' : studyImage(current, page === 'detail' || showAnswer)}</dialog>` : ''}`;
-    const picker = root.querySelector('#learningSkinPicker');
-    if (picker) picker.value = document.body.dataset.skin;
-    window.scrollTo(0, 0);
+    if (inHub) root.parentElement.scrollTop = 0;
+    else window.scrollTo(0, 0);
     root.querySelector('h1')?.focus({ preventScroll: true });
   }
 
@@ -1075,10 +1113,6 @@
   }, true);
 
   root.addEventListener('change', event => {
-    if (event.target.id === 'learningSkinPicker') {
-      setSkin(event.target.value);
-      return;
-    }
     if (event.target.id === 'learningExamplePicker') {
       exampleIndex = Number(event.target.value);
       resetSegmentExample();
@@ -1095,7 +1129,7 @@
     const button = event.target.closest('button[data-action]');
     if (!button || button.disabled) return;
     const action = button.dataset.action;
-    if (action === 'drill') return window.rounds.startDrill();
+    if (action === 'drill') return startDrill();
     if (action === 'work') { returnToWork(); return; }
     if (action === 'retry') {
       const pending = loadBank();

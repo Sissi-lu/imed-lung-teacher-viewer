@@ -231,14 +231,7 @@ body[data-skin] :is(.lb-entry, .lb-mobile-entry) small {
   gap: 16px;
 }
 
-body[data-skin] .lb-skin-picker {
-  font-size: 14px;
-}
 
-body[data-skin] .lb-skin-picker select {
-  max-width: 160px;
-  font-size: 12px;
-}
 
 .lb-root :is(.lb-hero, .lb-progress-card, .lb-topic,
   .lb-question-panel, .lb-summary, .lb-review-card) {
@@ -469,10 +462,6 @@ body[data-skin] .lb-skin-picker select {
     display: none;
   }
 
-  body[data-skin] .lb-skin-picker select {
-    max-width: 135px;
-    font-size: 11px;
-  }
 }
 
 .lb-report-topic { align-self: start; cursor: default; }
@@ -604,7 +593,7 @@ body[data-skin] .lb-skin-picker select {
 .lb-root .lb-overview-top .lb-progress-card { padding:14px; }
 .lb-root .lb-overview-top .lb-progress-card .lb-ring { width:110px; height:110px; margin-block:8px; }
 /* The course catalogue and its three topic-scoped learning stages. */
-.lb-root .lb-topbar { min-height:52px; height:auto; padding-block:9px; }
+.lb-root .lb-topbar { padding-right:var(--skin-space); min-height:64px; height:auto; padding-block:9px; }
 .lb-body { padding-bottom:16px; }
 .lb-course-intro {
   display:flex; align-items:center; justify-content:space-between; gap:24px;
@@ -754,7 +743,6 @@ body[data-skin] .lb-skin-picker select {
   .lb-review-card small,.lb-summary-stats span,.lb-credit,.lb-credit p,.segment-lesson-stack small) { font-size:var(--lb-caption); }
 .lb-root .lb-review-card strong { font-size:1rem; }
 .lb-root .lb-image-header { padding-block:8px; }
-.lb-root .lb-topbar .lb-skin-picker select,
 .lb-root :is(.lb-chapters button span,.lb-option-letter,.lb-stage-nav button > span) { font-size:var(--lb-caption); }
 .lb-root .lb-feedback strong { font-size:1rem; font-weight:600; }
 .lb-root .lb-lesson-notes .lb-disclosure[open] > summary { margin-bottom:5px; }
@@ -775,3 +763,25 @@ body[data-skin] .lb-skin-picker select {
 .lb-case-review { margin-top:18px; overflow-x:auto; }
 .lb-case-ct .lb-feature-comparison { grid-template-columns:minmax(0,1fr); }
 .lb-case-ct .lb-source-panel { width:min(100%,52svh); margin:auto; }
+
+.lb-study-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.lb-root .lb-study-actions .lb-button{margin:0;gap:10px}
+.lb-root .lb-button.lb-drill{background:var(--candy);color:var(--ink)}
+.lb-root .lb-button.lb-drill:hover{background:var(--paper)}
+@container (max-width:980px){
+ .rd-studying .lb-shell{padding-inline:20px}
+ .rd-studying .lb-topic-grid.lb-bank-topics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rd-studying .lb-topbar{flex-wrap:wrap}
+}
+@container (max-width:800px){
+ .rd-studying .lb-detail-grid.lb-focused-lesson,.rd-studying .lb-quiz-grid{grid-template-columns:minmax(0,1fr)}
+ .rd-studying .lb-course-intro{display:grid;gap:18px}
+ .rd-studying .lb-course-progress{width:100%}
+ .rd-studying .lb-course-nav,.rd-studying .lb-lesson-controls{flex-wrap:wrap}
+}
+@container (max-width:620px){
+ .rd-studying .lb-topic-grid.lb-bank-topics{grid-template-columns:minmax(0,1fr)}
+ .rd-studying .lb-topbar-title{display:none}
+ .rd-studying .lb-shell{padding-inline:14px}
+ .rd-studying .lb-study-actions .lb-button{padding:9px 11px;gap:5px}
+}

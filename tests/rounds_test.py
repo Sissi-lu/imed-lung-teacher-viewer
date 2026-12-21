@@ -65,15 +65,34 @@ class RoundsTest(unittest.TestCase):
         self.assertFalse(plan.progress([weak]*6)['ready'])
         self.assertTrue(plan.progress([weak]*7)['ready'])
 
+    def test_level_modes(self):
+        user = dict(id='instructor', role='admin')
+        expected = (('learning', 'application', 'innovation'), ('learning',),
+                    ('application',), ('application', 'innovation'))
+        self.assertEqual(self.course.catalog(user)['training']['levelModes'], expected)
+        for level, allowed in enumerate(expected):
+            ids = [plan.DEMO, '900'] if not level else [plan.PRACTICE[level-1][0], plan.CHECKS[level-1][0]]
+            for cid in ids:
+                for mode in expected[0]:
+                    with self.subTest(case=cid, mode=mode):
+                        if mode in allowed:
+                            self.course.validate_mode(user, cid, mode, practice=True)
+                        else:
+                            with self.assertRaisesRegex(ApiError, '不支持此标注方式'):
+                                self.course.finish(user, dict(caseId=cid,mode=mode), None)
+        with self.assertRaises(ApiError):
+            self.course.validate_mode(user, exam.CASE_IDS[0], 'learning')
+
     def finish(self, cid):
+        mode = 'learning' if cid == plan.DEMO or cid in plan.PRACTICE[0] else 'application'
         sid='test'+cid
         folder=Path(self.temp.name)/sid
         folder.mkdir(exist_ok=True)
         self.store.own_resource(sid,self.user,'submission')
-        (folder/'submission.json').write_text(json.dumps(dict(caseId=cid, mode='learning',
+        (folder/'submission.json').write_text(json.dumps(dict(caseId=cid, mode=mode,
             passed=True, applicable=True, score=25, localization=dict(outcome='hit',clicks=[dict(index=0)]))))
         ref=self.course.reports[cid]['referenceAnswers']
-        data=dict(caseId=cid, mode='learning', answers={**ref,'signs':[]},
+        data=dict(caseId=cid, mode=mode, answers={**ref,'signs':[]},
                   findings='练习',diagnosis='练习', submissionId=sid)
         return self.course.finish(self.user,data,lambda cid:dict(mask=gzip.compress(bytes([1]))))
 
