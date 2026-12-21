@@ -5,7 +5,7 @@ function buildCaseIdMap(catalog){
  const counts={practice:0,exam:0};
  for(const entry of catalog){
   const group=entry.difficulty==='exam'?'exam':'practice';
-  const label='CASE '+String(++counts[group]).padStart(3,'0');
+  const label=entry.label||'CASE '+String(++counts[group]).padStart(3,'0');
   idsByLabel[group][label]=String(entry.id);
   labelsById[entry.id]=label;
  }
@@ -23,7 +23,7 @@ window.resultProvider={
   await this.ready;
   if(this.mode==='server'){
    const id=this.caseId||'30';
-   const read=async kind=>{const r=await fetch('/api/cases/'+id+'/'+kind);if(!r.ok){const e=await r.json();throw Error(e.error||'病例读取失败')}return r};
+   const read=async kind=>{const r=await fetch('/api/cases/'+id+'/'+kind,window.account?.review?{headers:{'X-Review-Record':account.review.id}}:{});if(!r.ok){const e=await r.json();throw Error(e.error||'病例读取失败')}return r};
    const meta=await (await read('meta')).json();
    const decode=async kind=>new Response((await read(kind)).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
    if(meta.exam){
@@ -51,6 +51,7 @@ window.resultProvider.ready=(async()=>{
    const provider=window.resultProvider;
    provider.caseIds=buildCaseIdMap(data.cases);
    provider.catalog=data.cases;
+   provider.training=data.training;
    provider.mode='server';
   }
  }

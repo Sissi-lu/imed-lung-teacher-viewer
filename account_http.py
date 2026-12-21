@@ -37,10 +37,22 @@ class AccountHandler:
             raise ApiError('请求必须为对象')
         return data
 
+    def case_reader(self,cid):
+        # A teacher opens a specific student's record, not their own training level.
+        record_id=self.headers.get('X-Review-Record')
+        if not record_id:
+            return self.user
+        record=self.store.record(self.user,record_id)
+        if record['case_id']!=cid:
+            raise ApiError('记录与病例不符',403)
+        return {'id':record['user_id']}
+
     def load_case(self,cid):
         if cid.startswith('upload_'):
             row=self.store.resource(cid,self.user,'upload')
             return uploaded_cases.read(self.store.root/cid,cid,row['name'])
+        if getattr(self, 'course', None):
+            self.course.authorize(self.case_reader(cid),cid)
         return self.clinical_load(cid)
 
     def do_GET(self):
@@ -52,6 +64,11 @@ class AccountHandler:
                 return self.send_json(self.user)
             if path=='/api/progress':
                 key=parse_qs(urlsplit(self.path).query).get('key',[''])[0]
+                if getattr(self, 'course', None):
+                    if key.startswith('case:'):
+                        self.course.authorize(self.user,key.split(':')[1])
+                    if key.startswith('rounds:'):
+                        raise ApiError('请使用训练页',403)
                 return self.send_json(self.store.get_progress(self.user,key))
             if path=='/api/admin/play-records':
                 q=parse_qs(urlsplit(self.path).query)
@@ -107,6 +124,10 @@ class AccountHandler:
             if match:
                 record=self.store.record(self.user,match[1]); data=self.body()
                 data['caseId']=record['case_id']; data['mode']=record['mode']
+                if getattr(self, 'course', None):
+                    self.course.authorize({'id':record['user_id']},record['case_id'],practice=True)
+                    if not record['case_id'].startswith('upload_'):
+                        return self.send_json(self.grade_preview(data,self.clinical_load))
                 return self.send_json(self.grade_preview(data,self.load_case))
             match=re.fullmatch('/api/sam/sessions/([0-9a-f]{32})/predict',path)
             if match:

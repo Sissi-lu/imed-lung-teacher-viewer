@@ -119,7 +119,7 @@
   targets = selectors.map(selector => document.querySelector(selector)).filter(Boolean);
   lockBackground(document.body);
   title.textContent = heading;
-  document.querySelector('#demoTourProgress').textContent = `示例 ${window.resultProvider.caseLabel(caseId)||"病例"} · ${index + 1}/${steps.length}`;
+  document.querySelector('#demoTourProgress').textContent = `${window.resultProvider.training?"示例":"示例 "+(window.resultProvider.caseLabel(caseId)||"病例")} · ${index + 1}/${steps.length}`;
   document.querySelector('#demoTourText').textContent = typeof description === 'string' ? description : description[mode];
   previous.hidden = index === 0;
   next.textContent = index === steps.length - 1 ? '完成引导' : '下一步';
@@ -169,6 +169,7 @@
    if (document.querySelector('#reportContent .blackboard')) complete('review');
   }
  });
+ document.addEventListener('review-opened', () => complete('review'));
  document.addEventListener('report-exported', () => complete('export'));
 
  document.addEventListener('demo-case-opened', event => {

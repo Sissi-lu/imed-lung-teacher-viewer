@@ -13,7 +13,7 @@ const zlib=require('node:zlib');
  });
  await require('./account_fixture.cjs')(page);
 await page.goto(process.env.PRACTICE_BASE_URL||'http://127.0.0.1:8765/');await page.click('#startExplore');await page.click('#startReading');
- async function select(id){await page.locator('.case-option').filter({hasText:'CASE '+id}).click();await page.waitForFunction(id=>!busy&&meta?.caseId===id,id);await page.waitForFunction(()=>!document.querySelector('#imageInfo').hidden)}
+ async function select(id){await page.locator('.case-option').filter({hasText:({'30':'CASE 001','6':'CASE 002','7':'CASE 003'})[id]}).click();await page.waitForFunction(id=>!busy&&meta?.caseId===id,id);await page.waitForFunction(()=>!document.querySelector('#imageInfo').hidden)}
  async function checkBounds(){
   await page.waitForFunction(()=>{
    const canvas=document.querySelector('#ct'),v=document.querySelector('#viewport').getBoundingClientRect(),r=canvas.getBoundingClientRect();
@@ -23,12 +23,12 @@ await page.goto(process.env.PRACTICE_BASE_URL||'http://127.0.0.1:8765/');await p
   });
  }
  await select('30');await page.click('#dismissHint');assert.match(await page.locator('#patientDemographics').textContent(),/61岁.*女/);
- const identity=await page.locator('#caseNo').textContent();assert.match(identity,/^SIM-\d+$/);assert.notEqual(identity,'30');assert.match(await page.locator('#patientLabel').textContent(),/姓名：/);assert.equal(await page.locator('.case-chip').count(),0);
+ const identity=await page.locator('#caseNo').textContent();assert.equal(identity,'CASE 001');assert.notEqual(identity,'30');assert.match(await page.locator('#patientLabel').textContent(),/姓名：/);assert.equal(await page.locator('.case-chip').count(),0);
  assert.ok(!(await page.locator('#imageInfo').textContent()).includes('ORIGINAL-EXAM'));await checkBounds();
- await page.screenshot({path:'/tmp/imed-image-info-desktop.png',fullPage:true});
+ if(process.env.INFO_SCREENSHOT)await page.screenshot({path:process.env.INFO_SCREENSHOT,fullPage:true});
  await page.click('#zoomIn');await checkBounds();
  await page.evaluate(()=>{panX=55;panY=30;render()});await checkBounds();await page.click('#homeView');
- await page.setViewportSize({width:390,height:844});await checkBounds();await page.screenshot({path:'/tmp/imed-image-info-mobile.png',fullPage:true});
+ await page.setViewportSize({width:390,height:844});await checkBounds();if(process.env.MOBILE_SCREENSHOT)await page.screenshot({path:process.env.MOBILE_SCREENSHOT,fullPage:true});
  await page.setViewportSize({width:1600,height:1100});await checkBounds();
  await page.click('#selectCaseWork');await select('6');assert.match(await page.locator('#patientDemographics').textContent(),/73岁.*男/);assert.notEqual(await page.locator('#caseNo').textContent(),identity);
  await page.click('#selectCaseWork');await select('7');assert.equal((await page.locator('#patientDemographics').textContent()).match(/未提供/g).length,2);

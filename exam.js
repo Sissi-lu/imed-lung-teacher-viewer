@@ -67,7 +67,15 @@ window.exam = (() => {
   $('#reportPanel .panel-heading span').textContent = '考试得分';
   $('#reportContent').innerHTML = '<div class="exam-result"><h3>考试得分</h3>'+
    '<p>'+escape(meta.examScore)+' <small>/ 100</small></p>'+
-   (window.account?.review?'':'<button id="examRetake" class="lesson-primary">继续作答</button>')+'</div>';
+   (meta.check?'<h3>'+(meta.checkPassed?'考核通过':'未通过')+'</h3>':'')+
+   (window.account?.review||meta.check?'':'<button id="examRetake" class="lesson-primary">继续作答</button>')+'</div>';
+  if(window.resultProvider.training && !window.account?.review){
+   const back=document.createElement('button');
+   back.className='lesson-primary';
+   back.textContent='返回训练';
+   back.onclick=window.rounds.home;
+   $('.exam-result').append(back);
+  }
   const retry = $('#examRetake');
   if (retry) retry.onclick = resume;
  }
@@ -109,11 +117,12 @@ window.exam = (() => {
     groups:groups.map(({points})=>({points})), maskPng:await mergedPracticeMask(groups)
    } : {polygons};
    const result = await account.request('/api/exams/submissions', {
-    caseId:caseMeta.caseId, mode, sliceIndex, ...annotation, answers:draft.answers,
+    caseId:caseMeta.caseId, mode, sliceIndex, ...annotation, ...window.rounds?.assessment, answers:draft.answers,
     findings:draft.findings, diagnosis:draft.diagnosis
    });
    if (caseMeta !== meta) return;
    caseMeta.examScore = result.score;
+   caseMeta.checkPassed = result.passed;
    editingCase = null;
    draft.submitted = true;
    draft.submittedAt = new Date().toISOString();

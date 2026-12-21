@@ -177,7 +177,7 @@ report=function(){if(exam.submitted())return exam.showScore();if(ct&&!localizati
  }
  root.scrollTop=0;
 };
-function submitLesson(){if(busy||!ct||!requireLocalization())return;const d=getDraft();if(exam.active())return exam.submit(d);if(!d.findings.trim()||!d.diagnosis.trim()){toast('请先完成影像所见和诊断意见，再提交复盘');return}d.submitted=true;d.evaluation=evaluateDraft(d);d.submittedAt=new Date().toISOString();saveDraft();teachingBoard=true;$('#evaluate').classList.add('done');$('#report').classList.add('done');report();window.practiceReview?.generate(d);guideStage='ready';focusGuideStep(4,true,'复盘黑板已打开！看看哪些观察一致、哪些值得再看一遍。完成后可导出你的作业。');chime()}
+async function submitLesson(){if(busy||!ct||!requireLocalization())return;const d=getDraft();if(exam.active())return exam.submit(d);if(!d.findings.trim()||!d.diagnosis.trim()){toast('请先完成影像所见和诊断意见，再提交复盘');return}if(window.rounds&&await window.rounds.finish(d)===false)return;d.submitted=true;d.evaluation=evaluateDraft(d);d.submittedAt=new Date().toISOString();saveDraft();teachingBoard=true;$('#evaluate').classList.add('done');$('#report').classList.add('done');report();window.practiceReview?.generate(d);guideStage='ready';focusGuideStep(4,true,'复盘黑板已打开！看看哪些观察一致、哪些值得再看一遍。完成后可导出你的作业。');chime()}
 function showReview(){
  const d=getDraft();
  if(!d.submitted){teachingBoard=false;report();return}
@@ -195,6 +195,8 @@ function showReview(){
  $('#reportContent').innerHTML=`<div class="blackboard"><div class="board-title">✦ 林医生的复盘课堂 ✦</div><div class="chalk-score">${e.score}<small>/ 100</small></div><p>${e.localizationScore===null?'定位不适用，本次仅评价报告。':`阅片练习 ${Number(e.localizationScore.toFixed(2))} / 25 分 · 报告 ${e.reportScore} / 75 分。${d.localization.mode&&d.localization.mode!=='learning'?`Dice ${Number(d.localization.dice).toFixed(3)}`:d.localization.outcome==='hint'?'使用提示完成定位。':`第 ${d.localization.attempts} 次尝试命中。`}`}</p><div class="board-stats">已填 ${e.complete}/${e.questionCount??teachingFields.length-1} 项 · 完全一致 ${e.matched}/${e.comparisons.length} 项</div><section class="review-evidence"><h2>逐题证据与答题分析</h2>${comparisonRows}${ungradedRows?`<h3>无法判断的项目</h3>${ungradedRows}`:''}<details class="gt-reference"><summary>查看完整 GT 参考档案</summary><h3>结构化参考${meta?.structuredSource?' · '+escape(meta.structuredSource):''}</h3>${reference}<h3>Excel影像所见</h3><p>${escape(example?meta?.findings||'无参考':'无关联参考')}</p><h3>Excel诊断意见</h3><p>${escape(example?meta?.diagnosis||'无参考':'无关联参考')}</p><p>来源：${escape(example?meta?.source||'未匹配':'本地导入')}。不同来源可能存在差异，此处保留原文。</p></details></section><button id="reviseLesson" class="lesson-primary">回到作业，再观察一次 ↺</button><section class="practice-narrative" aria-live="polite"><h2>老师小结</h2></section></div>`;
  $('#reportContent').querySelectorAll('[data-learning-topic]').forEach(button=>button.onclick=()=>window.imagingLearning?.openTopic(button.dataset.learningTopic));
  window.practiceReview?.render(d);
+ window.rounds?.afterReview(d);
+ document.dispatchEvent(new Event('review-opened'));
  $('#reportContent').scrollTop=0;
  $('#reviseLesson').onclick=()=>{teachingBoard=false;teachingTab='structured';report();guideStage='ready';focusGuideStep(2,true,'回到第02步修改作业。修改后请重新提交，系统会重新计算分数。')};
 }

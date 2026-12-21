@@ -89,10 +89,8 @@ def report_score(answers, reference, maximum=75):
     return maximum / 2 * (completeness + sum(matches) / len(matches))
 
 
-def submit(data, load, store, user):
-    case_id = str(data.get('caseId', ''))
-    if case_id not in CASE_IDS:
-        raise ApiError('考试病例不存在', 404)
+def grade(data, load):
+    case_id = str(data.get('caseId',''))
     mode = data.get('mode', 'application')
     if mode not in ('application', 'innovation'):
         raise ApiError('考试请选择多边形标注或 AI 交互分割')
@@ -113,6 +111,14 @@ def submit(data, load, store, user):
         lambda _: result,
     )
     total = math.floor((report_score(answers, reference) + grading['dice'] * 25) * 10 + .5) / 10
+    return total
+
+
+def submit(data, load, store, user):
+    case_id = str(data.get('caseId', ''))
+    if case_id not in CASE_IDS:
+        raise ApiError('考试病例不存在', 404)
+    total = grade(data, load)
     with store.db() as db:
         db.execute('''INSERT INTO exam_scores VALUES (?, ?, ?)
                       ON CONFLICT(user_id, case_id) DO UPDATE SET score=excluded.score''',

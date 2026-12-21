@@ -130,6 +130,7 @@
     if(window.account)saveLearning().catch(()=>{});
     root.querySelector('dialog[open]')?.close();
     root.hidden = true;
+    if(window.rounds?.returnFromLearning())return;
     app.hidden = false;
     companion.hidden = companionHidden;
     window.scrollTo(0, previousScroll);
@@ -1041,7 +1042,7 @@
     root.innerHTML = `<div class="lb-shell">
       <div class="lb-topbar">
         <button class="lb-back" data-action="work">← <span>返回影像工作台</span></button><span class="lb-topbar-title">${icon('book')} 影像基础学习</span>
-        <div class="lb-topbar-actions">${skinOptions ? `<label class="skin-picker lb-skin-picker">🎨 <select id="learningSkinPicker" aria-label="学习界面皮肤">${skinOptions}</select></label>` : ''}</div>
+        <div class="lb-topbar-actions">${window.resultProvider?.training?'<button class="lb-back" data-action="drill">专项练习</button>':''}${skinOptions ? `<label class="skin-picker lb-skin-picker">🎨 <select id="learningSkinPicker" aria-label="学习界面皮肤">${skinOptions}</select></label>` : ''}</div>
       </div>
       <div class="lb-body">
         ${bank && page !== 'overview' ? `<div class="lb-course-nav">
@@ -1094,6 +1095,7 @@
     const button = event.target.closest('button[data-action]');
     if (!button || button.disabled) return;
     const action = button.dataset.action;
+    if (action === 'drill') return window.rounds.startDrill();
     if (action === 'work') { returnToWork(); return; }
     if (action === 'retry') {
       const pending = loadBank();

@@ -5,12 +5,13 @@ await page.route('**/api/cases',r=>r.fulfill({json:{cases:[{id:'388',examId:'TES
 await page.route('**/api/cases/388/*',r=>{let kind=r.request().url().split('/').pop();if(kind==='meta')return r.fulfill({json:{caseId:'388',examId:'TEST',dims,spacing:[1,1,1],target:0,maskVoxels:121,hasMask:true,referenceAnswers:{long:'11',short:'7',height:'14',signs:{'贴邻胸膜':'无','胸膜牵拉':'','血管集束':'无法判断','空气支气管征':'无'},enhance:'无法可靠评估'},sections:[{title:'尺寸（mm）',rows:[['长径','11'],['短径','7'],['上下径','14']]}],displayGeometry:{flipX:false,flipY:false,reverseZ:false,verified:true}}});return r.fulfill({body:zlib.gzipSync(kind==='ct'?ct:mask),contentType:'application/octet-stream'})});
 await page.route('**/api/practice/submissions',r=>r.fulfill({json:{submissionId:'test',passed:true,dice:.75,score:18.75,applicable:true,precision:.6,recall:1}}));
 await require('./account_fixture.cjs')(page);
+await page.route('**/api/practice/review',r=>r.fulfill({json:{strengths:'完成定位',improvements:'核对尺寸'}}));
 await page.goto(process.env.PRACTICE_BASE_URL||'http://127.0.0.1:8765/');
 assert.equal(await page.locator('.launch-actions button').count(),1);assert.equal(await page.locator('.launch-actions button').getAttribute('id'),'startExplore');assert.equal(await page.locator('#selectCaseLaunch, #startImport').count(),0);
 await page.click('#startExplore');await page.click('#startReading');await page.waitForSelector('#caseDialog[open]');await page.click('#closeCases');assert.equal(await page.locator('.app').isVisible(),true);assert.match(await page.locator('#import').textContent(),/阅片练习/);await page.click('#import');await page.waitForSelector('#caseDialog[open]');assert.equal(await page.locator('[data-level]').count(),3);console.log('single homepage entry and first practice step passed');await page.click('[data-level="application"]');assert.equal(await page.locator('.case-option[data-difficulty="demo"] .case-difficulty').textContent(),'示例');assert.equal(await page.locator('.case-option[data-difficulty="demo"]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(221, 242, 255)');await page.click('.case-option');await page.waitForFunction(()=>!!document.querySelector('#practiceBadge').textContent);
 await page.waitForSelector('#demoTour:not([hidden])');
 assert.match(await page.locator('#demoTourTitle').textContent(),/浏览 CT 切片/);
-assert.match(await page.locator('#demoTourProgress').textContent(),/示例 388/);
+assert.match(await page.locator('#demoTourProgress').textContent(),/示例 CASE 001/);
 assert.equal(await page.evaluate(()=>{
  const cutout=document.querySelector('#demoTourHoles rect'),outline=document.querySelector('#demoTourOutlines rect');
  if (!['x','y','width','height'].every(attr=>cutout.getAttribute(attr)===outline.getAttribute(attr))) return false;
@@ -64,6 +65,7 @@ await page.click('#questionNext');
 assert.match(await page.locator('.question-card').textContent(),/邻近征象/);
 async function assertNoGtPixels(){assert.equal(await page.evaluate(()=>{const [r,g,b]=ctx.getImageData(15,15,1,1).data;return r===g&&g===b}),true,'CT canvas must not contain GT overlay in application/innovation')}
 async function assertOwnMasksOnly(){
+ if(await page.locator("#dismissHint").isVisible())await page.click("#dismissHint");
  await assertNoGtPixels();assert.equal(await page.locator('#practiceOverlay image').count(),1);
  await page.locator('#slice').evaluate(el=>{el.value='1';el.dispatchEvent(new Event('input'))});await assertNoGtPixels();assert.equal(await page.locator('#practiceOverlay image').count(),0);assert.match(await page.locator('#overlayStatus').textContent(),/无我的标注/);
  await page.click('#locate');assert.equal(await page.locator('#slice').inputValue(),'0');assert.equal(await page.locator('#practiceOverlay image').count(),1);
@@ -81,9 +83,9 @@ await page.click('#submitLesson');
 await page.click('#nextDemoTour');
 assert.equal(await page.locator('#nextDemoTour').isDisabled(),true);
 assert.match(await page.locator('.blackboard').textContent(),/可能把长短径填反/);
-assert.match(await page.locator('.review-row.right').filter({hasText:'邻近征象'}).textContent(),/征象答对 4\/4 项/);
-assert.match(await page.locator('.blackboard').textContent(),/强化选择「轻度强化」。当前资料不足以确认参考答案，本项仅计填写完成度。/);
-assert.equal(await page.locator('.blackboard > .feedback-list').first().locator('li').count(),3);
+assert.match(await page.locator('.review-row.right').filter({hasText:'邻近征象'}).textContent(),/邻近征象中 4\/4 项符合参考/);
+assert.match(await page.locator('.blackboard').textContent(),/当前病例资料不足以确认该项参考答案，因此不判断对错，仅计填写完成度。/);
+assert.equal(await page.locator('.review-evidence .review-row.wrong [data-learning-topic]').count(),3);
 assert.equal(await page.evaluate(()=>getDraft().evaluation.localizationScore),18.75);
 assert.equal(await page.evaluate(()=>getDraft().evaluation.feedback.summary.length),3);
 const downloadEvent=page.waitForEvent('download');await page.click('#export');const download=await downloadEvent;

@@ -2,6 +2,8 @@
 import argparse,gzip,json,os,struct,threading,re
 from pathlib import Path
 import exam
+import rounds
+import drills
 import practice_review
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 import numpy as np
@@ -18,7 +20,7 @@ parser.add_argument('--data-root',default=os.environ.get('DATA_ROOT', DEFAULT_DA
 parser.add_argument('--host',default='0.0.0.0')
 parser.add_argument('--port',type=int,default=8765)
 parser.add_argument('--case-limit',type=int,default=DEFAULT_CASE_LIMIT,
-                    help='阅片练习展示的病例数，默认 %(default)s')
+                    help='默认 30 启用分级训练，其他值切换为旧版自由练习')
 parser.add_argument('--sam-api-url',default='http://127.0.0.1:8766')
 parser.add_argument('--practice-output-root',default='/data5/zhangzhixuan/Med3DVLM/practice_records')
 parser.add_argument('--user-data-root',default=DEFAULT_ROOT)
@@ -103,7 +105,11 @@ class BaseHandler(SimpleHTTPRequestHandler):
    if path=='/api/sam/health':return self.sam_request('GET','/health')
    archive=re.fullmatch(r'/api/practice/submissions/([^/]+)/download',path)
    if archive:return self.send_bytes(download_practice(args.practice_output_root,archive.group(1)),'application/zip')
+   course=getattr(self,'course',None)
+   if course and path=='/api/rounds/drill':
+    return self.send_json(drills.question(course,self.clinical_load,self.path))
    if path=='/api/cases':
+    if course:return self.send_json(course.catalog(self.user))
     # 原先列出 Pulm 中所有有 CT 的病例，并追加个人上传的影像。
     # cases=[]
     # for p in (DATA/'Pulm').iterdir():
@@ -133,16 +139,21 @@ class BaseHandler(SimpleHTTPRequestHandler):
    match=re.fullmatch(r'/api/cases/(\d+|upload_[0-9a-f]{32})/(meta|ct|mask)',path)
    if match:
     cid,kind=match.groups()
+    role=course.authorize(self.case_reader(cid),cid,practice=kind=='mask') if course else None
     if kind=='mask':exam.practice_only(cid)
     result=self.load_case(cid)
     if kind=='meta':
+     if role in ('exam','check'):
+      meta=result['meta']
+      return self.send_json({**{k:meta[k] for k in exam.PUBLIC_FIELDS if k in meta},
+                             'exam':True,'examId':'考试病例','check':role=='check'})
      if exam.is_exam_case(cid):return self.send_json(exam.public_metadata(result['meta'],self.store,self.user,cid))
      return self.send_json(result['meta'])
     return self.send_bytes(result[kind],'application/octet-stream')
    if path.startswith('/api/'):return self.send_error(404)
    # Serve only UI resources. No arbitrary directory listings or dataset paths.
    allowed={'/accounts.js','/accounts.css','/account-workspace.js','/','/index.html','/style.css','/game.css','/app.js','/game.js','/result-provider.js','/cases.js','/demo-tour.js','/demo-tour.css','/exam.js','/exam.css','/localization.js','/teaching.js','/teaching.css','/measurement.js','/cartoon.js','/cartoon.css','/assets/lab-emblem.png','/assets/ei-logo.png','/practice.js','/practice.css','/image-info.js','/learning.js','/learning-bank.js','/learning.css'}
-   allowed.add('/practice-review.js')
+   allowed.update({'/practice-review.js','/rounds.js','/rounds.css'})
    allowed.update(f'/assets/segment-atlas/{n:02}.jpg' for n in range(1,29))
    allowed.update({'/assets/segment-case.gif','/assets/report-ct-1.gif', '/assets/report-ct-2.gif', '/assets/report-ct-3.gif', '/assets/report-ct-4.gif', '/assets/report-ct-5.gif', '/assets/report-ct-6.jpg', '/assets/report-ct-7.jpg', '/assets/report-ct-8.gif', '/assets/report-ct-9.jpg', '/assets/report-ct-10.jpg', '/assets/report-ct-11.jpg', '/assets/report-ct-12.gif', '/assets/report-ct-13.gif', '/assets/report-ct-14.jpg', '/assets/report-ct-15.gif', '/assets/report-ct-16.gif', '/assets/report-ct-17.gif', '/assets/report-ct-18.jpg', '/assets/report-ct-19.jpg', '/assets/report-ct-20.jpg', '/assets/report-ct-21.jpg', '/assets/report-ct-22.gif', '/assets/report-ct-23.gif', '/assets/report-ct-24.jpg', '/assets/report-ct-25.jpg', '/assets/report-ct-26.gif', '/assets/report-ct-27.gif', '/assets/report-ct-28.gif'})
    if path not in allowed:return self.send_error(404)
@@ -166,6 +177,13 @@ class BaseHandler(SimpleHTTPRequestHandler):
    if not 0<size<=8*1024*1024:return self.send_json({'error':'请求体大小无效'},400)
    data=json.loads(self.rfile.read(size))
    path=self.path.split('?',1)[0]
+   course=getattr(self,'course',None)
+   if course:
+    if path=='/api/rounds/draw':return self.send_json(course.draw(self.user))
+    if path=='/api/rounds/finish':return self.send_json(course.finish(self.user,data,self.load_case))
+    if path=='/api/exams/submissions':return self.send_json(course.assess(self.user,data,self.load_case))
+    if path in ('/api/practice/submissions','/api/practice/review'):
+     course.authorize(self.user,str(data.get('caseId','')),practice=True)
    if path=='/api/exams/submissions':
     return self.send_json(exam.submit(data,self.load_case,self.store,self.user))
    if path=='/api/practice/review':
@@ -197,6 +215,10 @@ class Handler(AccountHandler,BaseHandler):
  grade_preview=staticmethod(exam.preview_practice)
 
 exam.open_store(Handler.store)
+if args.case_limit == DEFAULT_CASE_LIMIT:
+ eligible={cid:r for cid,r in B203_REPORTS.items()
+           if (DATA/'Pulm'/cid/(cid+'.nii.gz')).is_file()}
+ Handler.course=rounds.Course(Handler.store,eligible,args.practice_output_root)
 
 print('Serving laboratory UI on port',args.port,'data',DATA,flush=True)
 ThreadingHTTPServer((args.host,args.port),Handler).serve_forever()

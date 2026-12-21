@@ -1,0 +1,131 @@
+"""Synthetic cohort, with no dependencies on clinical files or external services."""
+import gzip
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from account_store import ApiError, Store
+import curriculum as plan
+import exam
+from rounds import Course
+from case_reports import SIGNS
+
+
+def report(n=1):
+    fields = dict(long=('26','12','5')[n-1], short='4', height='6', count='多发',
+                  density='实性', lobe='右上叶', segment='前段', cavity='无', shape='类圆形',
+                  boundary='模糊' if n==3 else '清楚', lobulation='无', spiculation='无',
+                  risk='不适用', enhance='无法判断', comparison='增大',
+                  signs={s:'无' for s in SIGNS})
+    return dict(referenceAnswers=fields, suitability='中')
+
+
+class RoundsTest(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.store = Store(self.temp.name)
+        self.user = dict(id='student', role='user')
+        self.other = dict(id='other', role='user')
+        reports = {cid:report(n+1) for n in range(3)
+                   for cid in plan.PRACTICE[n]+plan.CHECKS[n]}
+        reports.update({cid:report() for cid in (plan.DEMO,*exam.CASE_IDS,'900','901')})
+        reports['901']['referenceAnswers']['shape']='无法判断'
+        self.course = Course(self.store, reports, self.temp.name)
+
+    def test_formula(self):
+        a=report()['referenceAnswers']
+        a.update(long='43',shape='不规则形',density='软组织')
+        self.assertEqual(plan.difficulty(a),15)
+        a['cavity']='有'
+        self.assertEqual(plan.difficulty(a),25)
+        self.assertEqual(plan.level(25),2)
+        self.assertEqual(plan.level(50),3)
+        a.update(long='8',density='纯磨玻璃',shape='圆形',cavity='无')
+        self.assertEqual(plan.difficulty(a),50.2)
+        a.update(density='其他')
+        self.assertIsNone(plan.difficulty(a))
+        a.update(density='实性',boundary='无法判断')
+        self.assertIsNone(plan.difficulty(a))
+
+    def test_uncertain_gt(self):
+        ref=report()['referenceAnswers']
+        ref.update(signs={s:'无法判断' for s in SIGNS},comparison='资料不足')
+        result=plan.competencies({**ref,'signs':[]},ref,25)
+        self.assertEqual(result,[100,100,100,None,100])
+        self.assertEqual(plan.candidates({'7':dict(referenceAnswers=ref,suitability='高')})[0].extra,1)
+
+    def test_experience(self):
+        good=dict(skills=[100]*5)
+        weak=dict(skills=[40]*5)
+        self.assertFalse(plan.progress([good]*3)['ready'])
+        self.assertTrue(plan.progress([good]*4)['ready'])
+        self.assertFalse(plan.progress([weak]*6)['ready'])
+        self.assertTrue(plan.progress([weak]*7)['ready'])
+
+    def finish(self, cid):
+        sid='test'+cid
+        folder=Path(self.temp.name)/sid
+        folder.mkdir(exist_ok=True)
+        self.store.own_resource(sid,self.user,'submission')
+        (folder/'submission.json').write_text(json.dumps(dict(caseId=cid, mode='learning',
+            passed=True, applicable=True, score=25, localization=dict(outcome='hit',clicks=[dict(index=0)]))))
+        ref=self.course.reports[cid]['referenceAnswers']
+        data=dict(caseId=cid, mode='learning', answers={**ref,'signs':[]},
+                  findings='练习',diagnosis='练习', submissionId=sid)
+        return self.course.finish(self.user,data,lambda cid:dict(mask=gzip.compress(bytes([1]))))
+
+    @patch('exam.grade',return_value=80)
+    def test_three_levels(self, grade):
+        c,u=self.course,self.user
+        self.assertEqual(len(c.catalog(u)['cases']),14)
+        with self.assertRaises(ApiError):
+            c.draw(u)
+        with self.assertRaises(ApiError):
+            c.authorize(u,'900')
+        for n in range(3):
+            with self.assertRaises(ApiError):
+                c.authorize(u,plan.CHECKS[n][0])
+            for cid in plan.PRACTICE[n][:4]:
+                self.finish(cid)
+            again=self.finish(cid)
+            self.assertEqual((again['count'],again['gain']),(4,0))
+            question=c.draw(u)
+            self.assertEqual(c.draw(u),question)
+            self.assertIn(question['id'],plan.CHECKS[n])
+            with self.assertRaises(ApiError):
+                c.authorize(u,question['id'],practice=True)
+            with self.assertRaises(ApiError):
+                c.authorize(self.other,question['id'])
+            grade.return_value=79.9
+            data=dict(caseId=question['id'],token=question['token'])
+            self.assertFalse(c.assess(u,data,None)['passed'])
+            retry=c.draw(u)
+            self.assertNotEqual(retry['id'],question['id'])
+            grade.return_value=80
+            with self.assertRaises(ApiError):
+                c.assess(u,data,None)
+            submitted=dict(caseId=retry['id'],token=retry['token'])
+            self.assertTrue(c.assess(u,submitted,None)['passed'])
+            with self.assertRaises(ApiError):
+                c.assess(u,submitted,None)
+            for cid in plan.CHECKS[n]:
+                self.assertEqual(c.authorize(u,cid,practice=True),'review')
+        self.assertEqual(c.authorize(u,'900'),'extension')
+        self.assertEqual(c.catalog(u)['training']['passed'],3)
+        self.assertEqual(c.catalog(self.other)['training']['passed'],0)
+        with self.assertRaises(ApiError):
+            c.authorize(u,'901')
+
+    @patch('exam.grade',side_effect=[61,83,90,55,65])
+    def test_exams(self, grade):
+        for phase in ('pre','pre','post','free','free'):
+            data=dict(caseId='483',phase=phase)
+            self.assertEqual(set(self.course.assess(self.user,data,None)),{'score'})
+        status=self.course.catalog(self.user)['training']
+        self.assertEqual([status['exams'][s]['483'] for s in ('pre','post','free')],[61,90,65])
+        self.assertEqual(status['levels'][0]['count'],0)
+        with self.assertRaises(ApiError):
+            self.course.authorize(self.user,'483',practice=True)

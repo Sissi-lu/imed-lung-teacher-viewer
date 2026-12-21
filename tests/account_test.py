@@ -56,6 +56,25 @@ class AccountTest(unittest.TestCase):
         self.assertEqual(status,200);self.assertEqual(user['role'],'user')
         return cookie.split(';')[0],user
 
+    def test_review_uses_the_students_unlocks_only_for_the_selected_record(self):
+        from rounds import Course
+        course=Course(self.store,{},self.tmp.name)
+        course.reports={'80':{},'23':{}}
+        course.available={'80','23'}
+        self.server.RequestHandlerClass.course=course
+        student=self.user('student')
+        with course.state(student[1],True) as state:
+            state['passed']=1
+        self.store.create_user('teacher','password123','admin')
+        _,user,cookie=self.request('/api/auth/login',dict(username='teacher',password='password123'))
+        teacher=(cookie.split(';')[0],user)
+        rid=self.request('/api/play-records',dict(caseId='80',mode='application'),student)[1]['id']
+        headers={'X-Review-Record':rid}
+        self.assertEqual(self.request('/api/cases/80/meta',session=teacher)[0],403)
+        self.assertEqual(self.request('/api/cases/80/meta',session=teacher,headers=headers)[0],200)
+        self.assertEqual(self.request('/api/cases/23/meta',session=teacher,headers=headers)[0],403)
+        self.assertEqual(self.request('/api/cases/80/meta',session=student,headers=headers)[0],403)
+
     def test_auth_csrf_and_private_resources(self):
         self.assertEqual(self.request('/api/cases/30/meta')[0],401)
         a=self.user('alice');b=self.user('bob')
