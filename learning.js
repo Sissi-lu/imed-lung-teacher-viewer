@@ -114,51 +114,56 @@
       page = 'overview';
     }
     const pending = loadBank();
+    trackView();
     render();
     await pending;
-    if (!root.hidden) {
+    if (!root.hidden && page !== 'drills') {
       if (bank && !targetTopicId) chapterIndex = chapterFor(suggestedTopic()?.id || topics[0].id);
       if (bank && targetTopicId && topics.some(topic => topic.id === targetTopicId)
         && !saved.viewed.includes(targetTopicId)) { saved.viewed.push(targetTopicId); persist(); }
       render();
+      trackView(true);
     }
   }
   entry.onclick = () => openLearning();
-  window.imagingLearning = { openTopic: openLearning, startDrill };
+  // Store navigation only. Answers remain in the existing per-account learning progress.
+  function trackView(replace=false) {
+    window.rounds?.trackLesson({page,drill,topicId,chapterIndex,exampleIndex,position,showAnswer,
+      questions:page==='practice'?queue.map(q=>q.id):[]},replace);
+  }
+  function restoreView(view) {
+    if(!bank && !['drills','overview'].includes(view.page))return;
+    root.querySelector('dialog[open]')?.close();
+    ({page,drill,topicId,chapterIndex,exampleIndex,position,showAnswer}=view);
+    resetSegmentExample();
+    if(page==='practice'){
+      queue=view.questions.map(id=>bank.questions.find(q=>q.id===id));
+      if(!queue[position])page='detail';
+    }
+    render();
+  }
+  window.imagingLearning = { openTopic: openLearning, startDrill, restoreView, closeView:returnToWork };
 
-  const drill = document.createElement('dialog');
-  drill.id = 'rdDrill';
-  drill.setAttribute('aria-label','专项训练');
-  document.body.append(drill);
-  let drillVersion = 0;
-  function startDrill(field='density'){
-   const fields={density:'密度',boundary:'边界',shape:'形态',cavity:'含气腔',lobulation:'分叶',spiculation:'毛刺',贴邻胸膜:'贴邻胸膜',胸膜牵拉:'胸膜牵拉',血管集束:'血管集束',空气支气管征:'空气支气管征'};
-   drill.innerHTML=`<div class="rd-row"><h3>专项训练</h3><select aria-label="专项">${Object.entries(fields).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><button aria-label="关闭">×</button></div><div id="rdQuestion" aria-live="polite"></div>`;
-   const select=drill.querySelector('select');
-   if(Object.hasOwn(fields,field))select.value=field;
-   drill.querySelector('button').onclick=()=>drill.close();
-   drill.showModal();
-   async function next(last=''){
-    const version=++drillVersion;
-    const q=drill.querySelector('#rdQuestion');
-    q.textContent='正在加载切片…';
-    try{
-     const data=await account.request('/api/rounds/drill?field='+encodeURIComponent(select.value)+'&last='+last);
-     if(!drill.open||version!==drillVersion)return;
-     q.innerHTML=`<img src="data:image/png;base64,${data.image}" alt="目标病灶位于绿色框内">
-      <div class="rd-answers">${data.options.map(a=>`<button>${html(a)}</button>`).join('')}</div>
-      <div class="rd-row"><b></b><button class="rd-main">下一题 →</button></div>`;
-     q.querySelectorAll('.rd-answers button').forEach(b=>b.onclick=()=>{
-      q.querySelectorAll('.rd-answers button').forEach(o=>{o.disabled=true;o.classList.toggle('right',o.textContent===data.answer)});
-      q.querySelector('b').textContent=b.textContent===data.answer?'回答正确':'参考答案 · '+data.answer;
-     });
-     q.querySelector('.rd-main').onclick=()=>next(data.id);
-    }catch(e){if(version===drillVersion)q.textContent=e.message}
-   }
-   select.onchange=()=>next();
-   next();
+  let drill = null;
+  function startDrill(field='density') {
+    // Direct links from a case keep its workbench and scroll position intact.
+    const fromCase = root.hidden;
+    if (fromCase) {
+      previousScroll = window.scrollY;
+      companionHidden = companion.hidden;
+      companion.hidden = true;
+      app.hidden = true;
+      root.hidden = false;
+    }
+    page = 'drills';
+    changeDrill({field, index:null, fromCase});
   }
 
+  function changeDrill(next, replace=false) {
+    drill = next;
+    trackView(replace);
+    render();
+  }
 
   function returnToWork() {
     if(window.account)saveLearning().catch(()=>{});
@@ -1071,8 +1076,11 @@
   function render() {
     const step = page === 'practice' ? 1 : page === 'summary' ? 2 : 0;
     const inHub = root.parentElement.matches('.rd-studying');
+    const focused = page === 'drills';
     let content;
-    if (!bank) {
+    if (focused) {
+      content = '<section id="focusDrills" aria-label="专项训练"></section>';
+    } else if (!bank) {
       content = `<div class="lb-summary"><h1 tabindex="-1">${loadError ? '题库暂时无法打开' : '正在载入题库'}</h1><p>${html(loadError || '请稍候…')}</p>${loadError ? '<button class="lb-button" data-action="retry">重新载入</button>' : ''}</div>`;
     } else {
       content = page === 'overview' ? overview() : page === 'detail' ? detail() : page === 'practice' ? practice() : summary();
@@ -1081,10 +1089,10 @@
     root.innerHTML = `<div class="lb-shell">
       <div class="lb-topbar">
         <button class="lb-back" data-action="work">← <span>${inHub?'首页':'返回影像工作台'}</span></button><span class="lb-topbar-title">${icon('book')} 基础知识学习</span>
-        <div class="lb-topbar-actions">${window.resultProvider?.training&&!bank?drillButton():''}</div>
+        <div class="lb-topbar-actions">${window.resultProvider?.training&&!bank&&!focused?drillButton():''}</div>
       </div>
       <div class="lb-body">
-        ${bank && page !== 'overview' ? `<div class="lb-course-nav">
+        ${bank && !focused && page !== 'overview' ? `<div class="lb-course-nav">
         <nav class="lb-breadcrumb" aria-label="当前位置"><button data-action="overview">← 课程目录</button><span>/</span><span>${chapters[chapterIndex].title}</span></nav>
         <nav class="lb-stage-nav" aria-label="本课学习流程">${['学习示例','本课练习','练习小结'].map((label,i)=>`<button data-action="${['examples','topic-practice','lesson-summary'][i]}" ${i===step?'aria-current="step"':''}><span>${i+1}</span>${label}</button>`).join('')}</nav></div>` : ''}
         ${content}
@@ -1092,6 +1100,7 @@
       </div>
     </div>
     ${current ? `<dialog class="lb-zoom-dialog" aria-label="教学图像预览"><div class="lb-image-header"><strong>${current.number || displayNumbers[current.id]} · ${current.imagePlaceholder ? '占位图' : current.caseFacts ? '教学 CT' : (current.atlas || current.branchLesson) ? '学习示例' : page === 'detail' || showAnswer ? '答案图' : '题图'}</strong><button class="lb-text-button" data-action="close-zoom" autofocus>关闭 ✕</button></div>${current.classification ? '<div class="lb-rads-gallery" data-rads-zoom></div>' : studyImage(current, page === 'detail' || showAnswer)}</dialog>` : ''}`;
+    if (focused) window.focusDrills.mount(root.querySelector('#focusDrills'),drill,changeDrill,html);
     if (inHub) root.parentElement.scrollTop = 0;
     else window.scrollTo(0, 0);
     root.querySelector('h1')?.focus({ preventScroll: true });
@@ -1115,6 +1124,7 @@
   root.addEventListener('change', event => {
     if (event.target.id === 'learningExamplePicker') {
       exampleIndex = Number(event.target.value);
+      trackView(true);
       resetSegmentExample();
       render();
       return;
@@ -1130,7 +1140,7 @@
     if (!button || button.disabled) return;
     const action = button.dataset.action;
     if (action === 'drill') return startDrill();
-    if (action === 'work') { returnToWork(); return; }
+    if (action === 'work') { if(!window.rounds?.leaveLesson()) returnToWork(); return; }
     if (action === 'retry') {
       const pending = loadBank();
       render();
@@ -1139,6 +1149,7 @@
       return;
     }
     if (!bank) return;
+    const previousPage = page;
     switch (action) {
       case 'overview': page = 'overview'; break;
       case 'chapter':
@@ -1223,6 +1234,7 @@
       case 'close-zoom': root.querySelector('dialog').close(); return;
       default: return;
     }
+    trackView(page===previousPage && action!=='chapter');
     render();
     if (action === 'chapter') root.querySelector('[data-action="chapter"][aria-pressed=true]')?.focus();
     if (action === 'submit') {

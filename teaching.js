@@ -137,7 +137,7 @@ function evaluateDraft(d,ref=referenceAnswers()){
 }
 function doctorSays(text){return `<div class="doctor-chat"><div class="doctor-portrait">${doctorArt}<span>林医生</span></div><div class="doctor-speech"><small>影像课堂 · 一起观察吧</small><p>${escape(text)}</p></div></div>`}
 function teachingShell(){ $('.report-footer').hidden=true;$('.tabs').hidden=!reportUnlocked||teachingBoard;$('#reportPanel .panel-heading span').textContent=teachingBoard?'黑板复盘课堂':'医生问答课堂';$('#source').textContent='教学答题 · 参考答案在提交后开放';document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('selected',b.dataset.tab===teachingTab);b.setAttribute('aria-selected',String(b.dataset.tab===teachingTab))}) }
-report=function(){if(exam.submitted())return exam.showScore();if(ct&&!localizationFinished())reportUnlocked=false;teachingShell();if(!reportUnlocked||!ct){$('#reportContent').innerHTML='<div class="report-locked">'+doctorArt+'<h3>今天，你来当小医生！</h3><p>'+(exam.active()?'先在 CT 上标注病灶，再填写考试报告。':'先选择病例、完成阅片练习，再点击第02步<br>开启问答课堂。参考答案会在提交后开放。')+'</p></div>';return}if(teachingBoard){showReview();return}
+report=function(){if(exam.active())teachingBoard=false;if(exam.submitted())return exam.showScore();if(ct&&!localizationFinished())reportUnlocked=false;teachingShell();if(!reportUnlocked||!ct){$('#reportContent').innerHTML='<div class="report-locked">'+doctorArt+'<h3>今天，你来当小医生！</h3><p>'+(exam.active()?'先在 CT 上标注病灶，再填写报告。':'先选择病例、完成阅片练习，再点击第02步<br>开启问答课堂。参考答案会在提交后开放。')+'</p></div>';return}if(teachingBoard){showReview();return}
  const d=getDraft();const root=$('#reportContent');root.classList.add('teaching-content');
  if(teachingTab==='structured'){
   const f=teachingFields[teachingQuestion],value=d.answers[f.id];let input='';
@@ -169,7 +169,7 @@ report=function(){if(exam.submitted())return exam.showScore();if(ct&&!localizati
   root.innerHTML=doctorSays('选择句子小卡片，把它放到光标的位置，再用自己的话补充。')+`<div class="report-paper"><span>✎ 诊断意见 · 我的草稿</span><label class="sr-label" for="diagnosisEditor">编辑诊断意见</label><textarea id="diagnosisEditor" placeholder="在这里组织你的诊断意见…">${escape(d.diagnosis)}</textarea></div><div class="snippet-heading">句子小卡片 <small>教学演示句式，待医生审核</small></div><div class="snippet-cards">${snippets.map((s,i)=>`<button data-snippet="${i}">＋ ${s}</button>`).join('')}</div><button id="undoSnippet" class="lesson-quiet" disabled>撤销刚才的插入</button><p class="teaching-note">提交后开放GT对比。分数为演示规则评分，不代表临床诊断能力。</p><button id="submitLesson" class="lesson-primary">提交报告，去黑板复盘 ★</button>`;
   if(exam.active()){
    root.querySelector('.teaching-note').textContent='提交后仅显示总分。';
-   $('#submitLesson').textContent='提交考试';
+   $('#submitLesson').textContent='提交'+exam.kind();
   }
   const editor=$('#diagnosisEditor');let undo;
   editor.oninput=()=>{d.diagnosis=editor.value;updateDraft()};root.querySelectorAll('[data-snippet]').forEach(b=>b.onclick=()=>{const start=editor.selectionStart,end=editor.selectionEnd,text=snippets[+b.dataset.snippet];undo={start,text,previous:editor.value.slice(start,end)};editor.setRangeText(text,start,end,'end');editor.focus();editor.oninput();$('#undoSnippet').disabled=false});

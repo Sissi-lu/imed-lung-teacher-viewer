@@ -1,14 +1,14 @@
-#rounds, #rdDrill {font:15px/1.55 var(--ui-font);letter-spacing:0;text-align:left;color:var(--ink);
+#rounds {font:15px/1.55 var(--ui-font);letter-spacing:0;text-align:left;color:var(--ink);
  font-variant-numeric:tabular-nums;text-shadow:none}
-:is(#rounds,#rdDrill) * {box-sizing:border-box}
-:is(#rounds,#rdDrill) :is(button,select):not(.skin-house), .rd-review button{
+#rounds * {box-sizing:border-box}
+#rounds :is(button,select):not(.skin-house), .rd-review button{
  margin:0;padding:9px 14px;border:1px solid #d3e3df;border-radius:10px;color:var(--ink);background:var(--paper);
  font:600 14px/1.5 var(--ui-font);box-shadow:none;text-shadow:none;cursor:pointer;min-height:0;
  transition:border-color .15s,background .15s,transform .15s;white-space:nowrap}
-:is(#rounds,#rdDrill) button:disabled {cursor:default;color:#788c8b;background:#edf2f1;opacity:1}
-:is(#rounds,#rdDrill) button:not(:disabled,.skin-house):hover {border-color:#157c70;transform:translateY(-1px)}
-:is(#rounds,#rdDrill) button:focus-visible {outline:3px solid #4bbeb0;outline-offset:3px}
-:is(#rounds,#rdDrill) :is(h1,h3,h4,p){margin:0;text-shadow:none;letter-spacing:0;color:inherit}
+#rounds button:disabled {cursor:default;color:#788c8b;background:#edf2f1;opacity:1}
+#rounds button:not(:disabled,.skin-house):hover {border-color:#157c70;transform:translateY(-1px)}
+#rounds button:focus-visible {outline:3px solid #4bbeb0;outline-offset:3px}
+#rounds :is(h1,h3,h4,p){margin:0;text-shadow:none;letter-spacing:0;color:inherit}
 #rounds .rd-sub{margin:22px 0 14px;font-weight:700}
 .rd-modes{display:inline-flex;gap:3px;flex-wrap:wrap;border-radius:10px;background:var(--wash);padding:4px}
 #rounds .rd-modes button{padding:5px 11px;color:var(--ink);border:0;border-radius:7px;background:none;font-size:13px}
@@ -24,12 +24,7 @@
 .rd-check{margin-top:22px;border-top:1px solid #e2ebea;padding-top:18px}
 .rd-check div{margin-right:auto}
 .rd-rule{display:block;margin-top:6px}
-:is(#rounds,#rdDrill) button.rd-main:enabled,#rdDrill button.right{background:var(--accent);color:white;border-color:var(--accent)}
-#rdDrill{width:min(94vw,600px);padding:22px;border:0;border-radius:18px;background:var(--paper);max-height:94vh}
-#rdDrill::backdrop{background:#102a31b8}
-#rdQuestion{margin-top:14px}
-#rdQuestion img{width:100%;height:min(52vh,510px);object-fit:contain;background:#000;border-radius:10px}
-.rd-answers{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+#rounds button.rd-main:enabled{background:var(--accent);color:white;border-color:var(--accent)}
 .rd-review{padding:12px;color:#154840;background:#e8f8ef;border-radius:10px;margin:12px 0}
 /* Training only. The viewer keeps its own theme. */
 .has-rounds #launch{background:var(--wash);color:var(--ink);padding:0;overflow:auto}
@@ -166,14 +161,29 @@
 .rd-title{display:flex;align-items:center;gap:16px}
 #rounds .rd-title button{padding:7px 12px}
 #rounds .rd-title h1:focus{outline:none}
-.rd-entries{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,3cqw,32px);
- min-height:clamp(430px,74svh,820px);align-content:center;padding:36px 0}
+/* Keep the lab out of the grid at all widths, including a folded sidebar. */
+#rounds:has(.rd-entries){overflow:clip}
+.rd-entries{display:grid;position:relative;isolation:isolate;grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:clamp(18px,3cqw,32px);min-height:clamp(430px,74svh,820px);align-content:center;padding:36px 0}
+.rd-lab{pointer-events:none;position:absolute;left:50%;top:calc(50% + 9svh);transform:translate(-50%,-50%);
+ width:min(121%,132svh);z-index:-1;opacity:.8;
+ mask-image:linear-gradient(transparent,#000 32%);-webkit-mask-image:linear-gradient(transparent,#000 32%)}
+#rounds .rd-lab .lab-art{display:block;width:100%;height:auto;margin:0;animation:none;filter:drop-shadow(0 12px 0 var(--shadow))}
+.rd-lab #hub-wall stop:first-child,.rd-lab #hub-floor stop:first-child{stop-color:var(--candy)}
+.rd-lab #hub-wall stop:last-child{stop-color:var(--edge)}
+.rd-lab #hub-floor stop:last-child{stop-color:var(--shadow)}
+.rd-lab #hub-machine stop:first-child{stop-color:#fffaf1}
+.rd-lab #hub-machine stop:last-child{stop-color:var(--candy)}
+/* Keep the doctor next to the robot beneath the desktop cards. */
+.rd-lab .scene-doctor{translate:0 10.5%}
+.rd-bot{position:absolute;bottom:3%;left:16%;width:18%;filter:drop-shadow(0 10px 7px #102b4140)}
+.rd-bot svg{display:block;width:100%}
 #rounds .rd-entries button{display:flex;flex-direction:column;justify-content:space-between;
  white-space:normal;overflow:hidden;text-align:left;gap:0;padding:0;border:2px solid var(--edge);
- border-radius:26px;color:#174b46;background:linear-gradient(140deg,var(--wash),var(--candy));
- box-shadow:0 6px 0 var(--shadow),0 14px 26px #123e4510;transition:transform .18s,box-shadow .18s}
+ border-radius:24px;color:#174b46;background:linear-gradient(140deg,var(--wash),var(--candy));
+ box-shadow:0 5px 0 var(--shadow),0 14px 26px #123e4510;transition:transform .18s,box-shadow .18s}
 #rounds .rd-entries button[data-action=read]{border-color:#b4d4ed;color:#224267;
- background:linear-gradient(140deg,var(--wash),color-mix(in srgb,var(--candy) 30%,#94c6ff));box-shadow:0 6px 0 var(--shadow),0 14px 26px #123e4510}
+ background:linear-gradient(140deg,var(--wash),color-mix(in srgb,var(--candy) 30%,#94c6ff))}
 .rd-entry-art{width:88%;display:block;margin:clamp(22px,4cqw,50px) auto 6%;transition:transform .22s}
 .rd-entry-label{display:flex;align-items:center;justify-content:space-between;width:100%;gap:10px;
  padding:clamp(19px,3cqw,32px);background:var(--paper);color:var(--ink)}
@@ -188,6 +198,8 @@
  .rd-entries button:hover .rd-entry-art{transform:scale(1.04) translateY(-3px)}
 }
 @container (max-width:620px){
+ .rd-lab{top:100%;width:min(125%,60svh)}
+ .rd-lab .scene-doctor{translate:none}
  .rd-entries{grid-template-columns:1fr;max-width:440px;margin:auto;padding:22px 0;gap:22px}
  #rounds .rd-entries button{border-radius:20px}
  .rd-entry-art{width:75%;max-height:clamp(115px,21svh,195px);margin:14px auto}
@@ -210,11 +222,7 @@
 }
 
 #rounds .rd-heading{padding-right:var(--skin-space)}
-#rounds .rd-modes button:disabled{
- background:#e1e4e7;color:#687079;cursor:not-allowed;box-shadow:none;
-}
 #rounds .rd-panel .rd-modes button{min-height:32px}
 #rounds .rd-logos{padding:4px 8px;border-radius:10px;background:#fff}
 #rounds .rd-panel small{color:var(--ink)}
-body[data-skin=night] #rounds .rd-modes button:disabled{color:#adb1bb;background:#3e4252}
 @container (max-width:480px){#rounds .rd-logos{display:none}}

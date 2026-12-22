@@ -77,5 +77,5 @@ body:not(.authenticated)>:not(#authScreen,#skinGallery,#skinPicker,script){displ
 #recordsDialog{background:var(--paper);color:var(--ink);border-color:var(--edge)}
 #recordsDialog :is(.record-row,.records-search){background:var(--wash);color:var(--ink);border-color:var(--edge)}
 @media(max-width:1180px){
- #recordsDialog[open],#rdDrill[open]{margin-top:max(64px,8vh);max-height:calc(100dvh - 82px)}
+ #recordsDialog[open]{margin-top:max(64px,8vh);max-height:calc(100dvh - 82px)}
 }

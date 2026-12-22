@@ -1,6 +1,6 @@
 /* Practice tools use native image coordinates; display transforms never change the saved mask. */
 function practiceUUID(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')}
-const practiceNames={learning:'🌿 学习',application:'✏ 应用',innovation:'✦ 创新'};
+const practiceNames={learning:'🌿 学习',application:'✏ 创新',innovation:'✦ 应用'};
 let practiceGesture=null,practiceDrawing=[],practiceVertex=null,practicePointKind=1,practiceRevision=0,practiceSession=null,practicePending=false,practiceTimer,practiceObject=0;
 let anonymousSession;try{anonymousSession=sessionStorage.getItem('lung-practice-session');if(!anonymousSession){anonymousSession=practiceUUID();sessionStorage.setItem('lung-practice-session',anonymousSession)}}catch{anonymousSession=practiceUUID()}
 const practiceView=$('#viewport');
@@ -9,7 +9,7 @@ $('.viewer-head').insertAdjacentHTML('beforeend','<button id="practiceRestart" c
 $('.viewer-head').insertAdjacentHTML('afterend',`<div class="practice-tools" hidden><b class="practice-badge" id="practiceBadge"></b><button id="practiceFrame">选择此帧</button><button id="practiceReturn">返回标注帧</button><button id="practiceNew">新增病灶</button><select id="practiceObject" aria-label="选择病灶"></select><button id="practiceForeground" aria-pressed="true">前景点</button><button id="practiceBackground">背景点</button><button id="practiceUndo">撤销</button><button id="practiceDelete">删除病灶</button><button id="practiceClear">清空标注</button><button id="practiceRetry">重试分割</button><button id="practiceEdit">重新编辑</button><output id="practiceStatus" aria-live="polite"></output><a id="practiceDownloads" hidden>下载本次标注档案</a></div>`);
 $('.practice-tools').insertAdjacentHTML('beforeend','<div id="practiceFeedback" class="practice-feedback" role="status" hidden></div>');
 const oldFinished=localizationFinished,oldPoints=localizationPoints,oldUpdateLocalization=updateLocalization,oldStartLocalization=startLocalization;
-localizationFinished=function(){return window.practiceMode!=='learning'&&ct&&example?!!getDraft().localization.practicePassed:oldFinished()};
+localizationFinished=function(){return (window.practiceMode!=='learning'||exam.pointCheck())&&ct&&example?!!getDraft().localization.practicePassed:oldFinished()};
 localizationPoints=function(r){return r?.mode&&r.mode!=='learning'?(r.dice||0)*25:oldPoints(r)};
 const originalFocus=focusGuideStep;
 focusGuideStep=function(i,...rest){return originalFocus(i===0?0:Math.max(0,i-1),...rest)};
@@ -17,7 +17,7 @@ hints.splice(0,hints.length,['#import','第一步 · 阅片练习：选择病例
 $('#import span').childNodes[0].textContent='阅片练习';
 ['#import','#report','#evaluate','#export'].forEach((s,i)=>{$(s+' b').textContent=String(i+1).padStart(2,'0');$(s).setAttribute('aria-label',hints[i][1]);$(s).title=hints[i][1]});
 $('#guideDialog .guide-cards').innerHTML=hints.map((h,i)=>`<div><b>0${i+1}</b><h3>${['阅片练习','报告填写','评估与复盘','导出训练结果'][i]}</h3><p>${h[1]}</p></div>`).join('');
-$('#guideDialog .hint').textContent='学习：点击定位；应用：勾画轮廓；创新：与AI共同分割。';
+$('#guideDialog .hint').textContent='学习：点击定位；创新：勾画轮廓；应用：与AI共同分割。';
 function practiceData(){const d=getDraft();return d.practice||(d.practice={sliceIndex:null,polygons:[],groups:[]})}
 function nativeZ(){return displayGeometry.reverseZ?dims[2]-1-Number($('#slice').value):Number($('#slice').value)}
 function practiceXY(e){const index=localizationIndex(e);if(index===null)return null;return [index%dims[0],Math.floor(index/dims[0])%dims[1]]}
@@ -36,7 +36,13 @@ function updatePractice(){$('#practiceRestart').hidden=!ct||!example;if(!ct)retu
 updateLocalization=function(){oldUpdateLocalization();updatePractice()};
 startLocalization=function(){if(exam.active())return exam.lockAnnotation();if(window.practiceMode==='learning')oldStartLocalization();else submitPractice()};
 function screenXY(p){const f=measurementFrame();const x=displayGeometry.flipX?dims[0]-1-p[0]:p[0],y=displayGeometry.flipY?dims[1]-1-p[1]:p[1];return [f.x+(x+.5)*f.scale,f.y+(y+.5)*f.scale]}
-function drawPractice(){practiceView.classList.toggle('practice-drawing',!!ct&&example&&window.practiceMode==='application'&&!localizationFinished()&&practiceData().sliceIndex!==null&&practiceData().sliceIndex===nativeZ());const svg=$('#practiceOverlay');svg.replaceChildren();if(!ct||!example||window.practiceMode==='learning')return;const p=practiceData();
+function drawPractice(){practiceView.classList.toggle('practice-drawing',!!ct&&example&&window.practiceMode==='application'&&!localizationFinished()&&practiceData().sliceIndex!==null&&practiceData().sliceIndex===nativeZ());const svg=$('#practiceOverlay');svg.replaceChildren();
+ if(!ct||!example)return;
+ if(exam.pointCheck()){
+  $('#overlayStatus').textContent=practiceData().sliceIndex===nativeZ()?'我的定位点':'当前帧无定位点';
+  return exam.drawPoint(svg);
+ }
+ if(window.practiceMode==='learning')return;const p=practiceData();
  const sameFrame=nativeZ()===p.sliceIndex,hasOwn=p.polygons.length||p.groups.some(g=>g.maskPng),hidden=localizationFinished()&&!$('#overlay').checked;
  $('#overlayStatus').textContent=!sameFrame||!hasOwn?'当前帧无我的标注':hidden?'我的分割已隐藏':'我的分割 · 当前帧';
  if(!sameFrame||hidden)return;
@@ -47,7 +53,7 @@ function drawPractice(){practiceView.classList.toggle('practice-drawing',!!ct&&e
 const practiceRender=render;render=function(){practiceRender();drawPractice()};
 function closePolygon(){if(practiceDrawing.length<3){toast('至少需要三个顶点');return}const p=practiceData();p.polygons.push(practiceDrawing);practiceDrawing=[];p.message=`第 ${p.polygons.length} 个病灶已闭合，可新增病灶或提交标注。`;practiceDirty()}
 $('#practiceFrame').onclick=()=>{const p=practiceData();if(p.sliceIndex!==null&&(p.polygons.length||p.groups.length)&&!confirm('重新选帧会清除当前草稿标注，已有提交档案保留。继续？'))return;releasePractice();p.sliceIndex=nativeZ();p.polygons=[];p.groups=[];practiceDrawing=[];practiceObject=0;p.message='';practiceDirty()};
-const originalPracticeLocate=$('#locate').onclick;$('#locate').onclick=()=>{if(window.practiceMode==='learning')originalPracticeLocate();else $('#practiceReturn').click()};
+const originalPracticeLocate=$('#locate').onclick;$('#locate').onclick=()=>{if(window.practiceMode==='learning'&&!exam.pointCheck())originalPracticeLocate();else $('#practiceReturn').click()};
 $('#practiceReturn').onclick=()=>{const z=practiceData().sliceIndex;if(z!==null){$('#slice').value=displayGeometry.reverseZ?dims[2]-1-z:z;render()}};
 $('#practiceNew').onclick=()=>{
  if(window.practiceMode==='application'){
@@ -80,7 +86,7 @@ $('#practiceRestart').onclick=()=>{
  delete d.evaluation;delete d.submittedAt;reportUnlocked=false;
  $('#report').classList.remove('done');$('#practiceForeground').setAttribute('aria-pressed','true');$('#practiceBackground').setAttribute('aria-pressed','false');
  practiceDirty();updateLocalization();report();guideStage='ready';originalFocus(0,true,'分割练习已重新开始，请重新完成当前难度的任务。');
- if(window.practiceMode==='learning')startLocalization();
+ if(window.practiceMode==='learning'&&!exam.pointCheck())startLocalization();
  status('分割已重新开始 · '+practiceNames[window.practiceMode]);
 };
 
@@ -96,7 +102,7 @@ async function mergedPracticeMask(groups){const c=document.createElement('canvas
 async function submitPractice(){if(practicePending||!ct||!example)return;const mode=window.practiceMode,p=practiceData(),caseId=meta.caseId,revision=practiceRevision;if(mode!=='learning'&&p.sliceIndex===null)return toast('请先选择标注帧');if(practiceDrawing.length)return toast('请先点击起点或按Enter闭合轮廓');practicePending=true;updatePractice();try{const maskPng=mode==='innovation'?await mergedPracticeMask(p.groups):undefined;const r=await practiceRequest('/api/practice/submissions',{caseId,mode,anonymousSession,sliceIndex:mode==='learning'?nativeZ():p.sliceIndex,polygons:p.polygons,groups:p.groups.map(({maskPng,...g})=>g),maskPng,localization:getDraft().localization,model:p.model});if(caseId!==meta.caseId||revision!==practiceRevision)return;Object.assign(getDraft().localization,r,{mode,practicePassed:r.passed,outcome:mode==='learning'?getDraft().localization.outcome:r.passed?'hit':'pending'});p.message=r.message||(!r.applicable?'无参考标签，不计标注分。':r.passed?`挑战完成！Dice ${r.dice===null?'—':r.dice.toFixed(3)}`:`Dice ${r.dice.toFixed(3)}，需达到 0.50。请调整轮廓或点位。`);updateDraft();segmented=r.passed&&(mode==='learning'?localizationRequired():true);$('#overlay').checked=segmented;if(r.passed){document.dispatchEvent(new Event('segmentation-complete'));$('#import').classList.add('practice-win')}saveDraft();render()}catch(e){toast(e.message)}finally{practicePending=false;updatePractice()}}
 const practiceComplete=completeLocalization;completeLocalization=function(outcome){practiceComplete(outcome);if(example)submitPractice()};
 document.addEventListener('case-loading',()=>{releasePractice();practiceDrawing=[];practiceGesture=null});
-document.addEventListener('case-configured',()=>{practiceDrawing=practiceData().drawing||[];practiceObject=0;if(window.practiceMode!=='learning'&&localizationFinished())$('#overlay').checked=true;updatePractice();if(window.practiceMode==='learning'&&localizationRequired()&&!localizationFinished())setTimeout(()=>startLocalization(),0);originalFocus(localizationFinished()?1:0,true);setTimeout(()=>status(exam.active()?'考试病例已就绪 · 请独立阅片':'病例已就绪 · '+practiceNames[window.practiceMode]+' · 请完成阅片练习'),0)});
+document.addEventListener('case-configured',()=>{practiceDrawing=practiceData().drawing||[];practiceObject=0;if(window.practiceMode!=='learning'&&localizationFinished())$('#overlay').checked=true;updatePractice();if(window.practiceMode==='learning'&&localizationRequired()&&!localizationFinished())setTimeout(()=>{if(!exam.active()&&window.practiceMode==='learning')startLocalization()},0);originalFocus(localizationFinished()?1:0,true);setTimeout(()=>status(exam.active()?'考试病例已就绪 · 请独立阅片':'病例已就绪 · '+practiceNames[window.practiceMode]+' · 请完成阅片练习'),0)});
 $('#startReading').addEventListener('click',()=>{if(!ct)showCases()});
 window.addEventListener('resize',drawPractice);new ResizeObserver(drawPractice).observe(practiceView);
 

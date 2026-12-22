@@ -1,5 +1,6 @@
 """Private case catalog and score-only submissions for the exam."""
 
+import gzip
 import math
 
 from account_store import ApiError
@@ -89,11 +90,14 @@ def report_score(answers, reference, maximum=75):
     return maximum / 2 * (completeness + sum(matches) / len(matches))
 
 
-def grade(data, load):
+def grade(data, load, *, point_check=False):
     case_id = str(data.get('caseId',''))
     mode = data.get('mode', 'application')
-    if mode not in ('application', 'innovation'):
-        raise ApiError('考试请选择多边形标注或 AI 交互分割')
+    if point_check:
+        if mode != 'learning':
+            raise ApiError('初级考核仅支持学习模式')
+    elif mode not in ('application', 'innovation'):
+        raise ApiError('考试请选择创新或应用模式')
     answers = data.get('answers')
     if not isinstance(answers, dict) or not all(
         isinstance(data.get(field), str) and data[field].strip()
@@ -104,13 +108,22 @@ def grade(data, load):
     reference = result['meta'].get('referenceAnswers')
     if not reference or not result['meta'].get('hasMask'):
         raise ApiError('考试病例暂不可用', 503)
-    grading = grade_annotation(
-        {'caseId': case_id, 'mode': mode, 'anonymousSession': 'exam',
-         'sliceIndex': data.get('sliceIndex'), 'polygons': data.get('polygons'),
-         'groups': data.get('groups'), 'maskPng': data.get('maskPng')},
-        lambda _: result,
-    )
-    total = math.floor((report_score(answers, reference) + grading['dice'] * 25) * 10 + .5) / 10
+    if point_check:
+        # Only the final native voxel is scored. Never return per-click feedback.
+        index = data.get('pointIndex')
+        mask = gzip.decompress(result['mask'])
+        if type(index) is not int or not 0 <= index < len(mask):
+            raise ApiError('请在影像内选择一个定位点')
+        annotation = 25 if mask[index] else 0
+    else:
+        grading = grade_annotation(
+            {'caseId': case_id, 'mode': mode, 'anonymousSession': 'exam',
+             'sliceIndex': data.get('sliceIndex'), 'polygons': data.get('polygons'),
+             'groups': data.get('groups'), 'maskPng': data.get('maskPng')},
+            lambda _: result,
+        )
+        annotation = grading['dice'] * 25
+    total = math.floor((report_score(answers, reference) + annotation) * 10 + .5) / 10
     return total
 
 

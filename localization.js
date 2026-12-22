@@ -37,6 +37,7 @@ function completeLocalization(outcome){
 function submitLocalizationPoint(e){
  if(busy||!ct||!localizationActive||measureMode||localizationFinished())return;
  const index=localizationIndex(e);if(index===null)return;
+ if(globalThis.exam?.pointCheck())return exam.selectPoint(index);
  const r=getDraft().localization;r.clicks=[...(r.clicks||[]),{index,at:new Date().toISOString()}];
  getDraft().localization.attempts++;
  if(mask[index]){completeLocalization('hit');return}

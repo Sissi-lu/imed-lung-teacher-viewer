@@ -87,15 +87,15 @@ class Course:
             return 'upload'
         with self.state(user) as state:
             role = self.role(state,cid,user)
-        if not role or (practice and role in ('exam','check')):
+        if not role or (practice and role in ('exam','check','review')):
             raise ApiError('此病例尚未开放',403)
         return role
 
     def validate_mode(self, user, cid, mode, *, practice=False):
         role = self.authorize(user, cid, practice=practice)
-        if role in ('practice', 'review'):
+        if role in ('practice', 'review', 'check'):
             allowed = LEVEL_MODES[self.core[cid][0]]
-        elif role in ('check', 'exam'):
+        elif role == 'exam':
             allowed = ('application', 'innovation')
         else:
             allowed = LEVEL_MODES[0]
@@ -125,6 +125,8 @@ class Course:
                 if not role:
                     continue
                 entry = dict(id=cid, role=role)
+                if role=='check':
+                    entry['level'] = self.core[cid][0]
                 if role in ('exam','check'):
                     entry.update(difficulty='exam',label=('进阶考核' if role=='check' else
                                  'CASE %03d' % (exam.CASE_IDS.index(cid)+1)))
@@ -162,14 +164,19 @@ class Course:
 
     def assess(self, user, data, load):
         cid = str(data.get('caseId',''))
-        role = self.authorize(user,cid)
-        if role not in ('check','exam'):
+        role = self.validate_mode(user, cid, data.get('mode', 'application'))
+        if role not in ('check','exam','review'):
             raise ApiError('无效考试',403)
         if role=='check':
             with self.state(user) as state:
                 if state['active'] != dict(id=cid,token=data.get('token')):
                     raise ApiError('考核已结束，请返回训练页',409)
-        score = exam.grade(data,load)
+        if role=='review' and data.get('token') is not None:
+            raise ApiError('考核已结束，请返回训练页',409)
+        score = exam.grade(data, load, point_check=role!='exam' and self.core[cid][0]==1)
+        if role=='review':
+            # Reopening a reserved case never changes progression or exposes its GT.
+            return dict(score=score)
         with self.state(user,True) as state:
             if role=='check':
                 if (not state['active'] or state['active']['id']!=cid
@@ -181,7 +188,7 @@ class Course:
                 state.update(active=None,last=cid)
                 if passed and level==state['passed']+1:
                     state['passed']=level
-                return dict(score=score,passed=passed)
+                return dict(score=score)
             state['examScores'][cid]=score
             return dict(score=score)
 
