@@ -247,3 +247,110 @@ body :is(.auth-logos,.brand-marks,#rounds .rd-logos)>img+img {
  border-left:1px solid #dce5e2;padding-bottom:0;object-position:center 40%;
 }
 @media(max-width:680px){body .brand-marks {--mark-size:31px}}
+
+/* Workbench and learning hub share the current skin's surface and contrast tokens. */
+body[data-skin=mint] {
+ --ink:#203d38;--soft-ink:#526e68;--wash:#f3f8f6;--paper:#fff;--edge:#cfdfd9;
+ --candy:#d9f1e9;--candy-2:#fbe3ac;--cyan:#187d70;--shadow:#dce8e3;
+}
+body[data-skin] {
+ --study-accent:color-mix(in srgb,var(--cyan) 45%,#153e3a);
+ --study-line:color-mix(in srgb,var(--edge) 68%,var(--paper));
+ --study-shadow:0 4px 16px #1839320b;
+ --ui-font:"Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;
+ font-family:var(--ui-font);
+}
+body[data-skin] :is(.app,#rounds,#authScreen,#reportPanel) button {font-family:inherit;letter-spacing:normal}
+body[data-skin] :is(.app,#rounds,#authScreen) button:focus-visible {outline:3px solid #e7a02b;outline-offset:3px}
+body[data-skin] :is(.app,#rounds,#authScreen) button:not(.rd-case) {box-shadow:none}
+body[data-skin] .app :is(header,.panel),body[data-skin] #rounds .rd-panel {
+ border:1px solid var(--study-line);border-radius:15px;box-shadow:var(--study-shadow);background:var(--paper)
+}
+body[data-skin] .app button:not(.bot-button),body[data-skin] #skinPicker {border-width:1px;border-radius:9px;box-shadow:none}
+body[data-skin] .app .panel-heading {background:var(--paper);border-bottom:1px solid var(--study-line)}
+body[data-skin] .app .tabs {border:0;background:var(--wash);gap:5px}
+body[data-skin] .app .tabs button {border:0;background:none;color:var(--soft-ink);font-size:14px}
+body[data-skin] .app .tabs button.selected {background:var(--paper);color:var(--ink);box-shadow:var(--study-shadow)}
+body[data-skin] #rounds .rd-content {max-width:1210px}
+body[data-skin] #rounds .rd-heading {margin-bottom:clamp(16px,3vh,28px)}
+#rounds .study-hero {
+ display:flex;align-items:center;justify-content:space-between;isolation:isolate;overflow:hidden;
+ position:relative;gap:18px;padding:clamp(22px,3.5cqw,42px);border-radius:18px;
+ background:linear-gradient(115deg,#103e3c,#16685f 67%,#298678);color:#fff
+}
+body[data-skin]:not([data-skin=mint]) #rounds .study-hero {background:linear-gradient(115deg,#193238,var(--study-accent))}
+#rounds .study-hero:before {content:"";position:absolute;inset:0;z-index:-1;background:repeating-radial-gradient(circle at 83% 53%,transparent 0 33px,#ffffff12 34px 35px);mask-image:linear-gradient(90deg,transparent 35%,black)}
+#rounds .study-hero>div:first-child {max-width:65%}
+#rounds .study-kicker {color:#c0f0e5;font-size:14px;font-weight:600}
+#rounds .study-hero h2 {font-size:clamp(24px,3.4cqw,38px);line-height:1.35;color:white;margin:9px 0}
+#rounds .study-hero p {color:#e4f4ef;font-size:clamp(14px,1.6cqw,17px);line-height:1.7;margin:0 0 20px}
+#rounds .study-hero button {display:inline-flex;align-items:center;gap:18px;background:#ffda8d;color:#49340e;padding:11px 20px;border:0;border-radius:10px;font-size:16px;font-weight:700}
+#rounds .study-hero button:hover {background:#ffe5b2}
+.study-hero button svg,.recent-list svg {width:18px;height:18px}
+.study-mascot {width:26%;display:grid;place-items:center}
+.study-mascot svg {width:clamp(100px,17cqw,176px);max-width:100%;filter:drop-shadow(0 10px 16px #002b3238)}
+#rounds .study-section {font-size:19px;font-weight:700;color:var(--ink);margin:26px 0 13px}
+#rounds .rd-entries {margin:0;min-height:0;max-width:none;gap:18px;padding:0;grid-template-columns:repeat(2,minmax(0,1fr))}
+body #rounds .rd-entries button[data-action],#rounds .recent-list button {
+ background:var(--paper);color:var(--ink);border:1px solid var(--study-line);border-radius:14px;
+ padding:clamp(13px,2cqw,24px);display:flex;align-items:center;flex-direction:row;gap:16px;box-shadow:var(--study-shadow);
+}
+body #rounds .rd-entries button[data-action]:hover,#rounds .recent-list button:hover {border-color:var(--cyan);transform:translateY(-2px)}
+#rounds .rd-entry-art {width:30%;margin:0;max-height:115px}
+#rounds .rd-entry-label {padding:0;background:none;border:0;flex:1;gap:5px}
+#rounds .rd-entry-label strong {font-size:clamp(17px,2cqw,22px);color:var(--ink)}
+#rounds .rd-entry-label small {color:var(--soft-ink);line-height:1.55;font-size:14px}
+#rounds .rd-entry-label svg {width:28px;height:28px;background:var(--wash);color:var(--ink);padding:5px}
+#rounds .study-recent p {padding:18px 20px;border:1px dashed var(--edge);border-radius:12px;color:var(--soft-ink);font-size:14px;margin:0}
+#rounds .recent-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px}
+#rounds .recent-list button {padding:15px;gap:6px;flex-wrap:wrap;font-size:13px}
+#rounds .recent-list strong {color:var(--soft-ink)}
+#rounds .recent-list svg {margin-left:auto}
+@container(max-width:680px){
+ #rounds .rd-entries {grid-template-columns:1fr;gap:12px}
+ #rounds .rd-entry-art {width:23%;max-height:88px}
+ #rounds .study-hero {padding:20px;gap:8px}
+ #rounds .study-hero>div:first-child {max-width:76%}
+ #rounds .study-hero h2 {font-size:22px}
+}
+body[data-skin] .app main .viewer {background:#15272f;border-color:#263e46}
+body[data-skin] .app main .viewer :is(.viewer-head,.measurement-tools,.practice-tools,.localization-tools,.slice-control,.tools) {
+ background:#1a3039;color:#dfedee;border:0;border-bottom:1px solid #ffffff18
+}
+body[data-skin] .app main .viewer :is(.viewer-head,.measurement-tools,.practice-tools,.localization-tools,.tools) :is(button,select) {
+ border:1px solid #45606a;background:#243f49;color:#eef8f8;box-shadow:none;border-radius:7px
+}
+body[data-skin] .app main .viewer :is(.viewer-head,.measurement-tools,.practice-tools,.localization-tools,.tools) :is(button:hover,button[aria-pressed=true]) {background:#286d6b;color:white}
+body[data-skin] .viewer :is(#measureHint,#localizationProgress,#practiceStatus,.view-label,.viewer-head strong,.slice-control span,.tools label) {color:#c9dfe3}
+body[data-skin] .app main #ctStep {background:#203f47;border-color:#39535c}
+body[data-skin] .app main #ctStep p {color:#effafa}
+body[data-skin] .app main #ctStep #advance {background:#ffda8d;color:#443013;border:0}
+body[data-skin] #reportContent .doctor-chat {position:static;padding:4px 0 12px;margin:0;gap:10px;background:none}
+body[data-skin] #reportContent .doctor-portrait {width:60px;animation:none}
+body[data-skin] #reportContent .doctor-speech {box-shadow:none;border:0;background:none;padding:4px}
+body[data-skin] #reportContent .doctor-speech :is(small),body[data-skin] #reportContent .doctor-speech:before,body[data-skin] #reportContent .doctor-speech:after,body[data-skin] #reportContent .question-card:after {display:none}
+body[data-skin] #reportContent .doctor-speech p {font-size:18px;line-height:1.55;margin:0}
+body[data-skin] #reportContent .question-card {padding:0;background:none;box-shadow:none;border:0}
+body[data-skin] #reportContent .answer-option {padding:11px 13px;border-radius:10px;box-shadow:none;border:1px solid var(--edge);font-size:15px}
+body[data-skin] #reportContent .answer-option:has(:checked) {background:var(--candy);border-color:var(--cyan);color:var(--ink)}
+body[data-skin] #reportContent .question-navigation {position:sticky;bottom:0;background:var(--paper);z-index:3;gap:6px;padding:10px 0;margin:12px 0 0;border-top:1px solid var(--study-line)}
+body[data-skin] #reportContent .question-navigation button {font-size:14px;margin:0;min-width:0;padding:10px 12px;width:auto}
+body[data-skin] #reportContent .question-navigation :is(#confirmVqa,#questionNext),body[data-skin] #reportPanel #advance,body[data-skin] .app #reportPanel .chat-toggle[aria-expanded=false] {background:var(--study-accent);border:0;color:white}
+body[data-skin] #reportContent>#confirmVqa {background:none;border:none;color:var(--ink);font-size:13px;padding:4px;margin:0;text-align:left}
+body[data-skin] #reportContent:has(.question-navigation) {display:flex;flex-direction:column;scroll-padding-bottom:70px}
+#reportContent:has(.question-navigation)>* {flex-shrink:0}
+body[data-skin] #reportContent .question-navigation {margin-top:auto}
+#reportContent .question-navigation [hidden] {display:none!important}
+body[data-skin] #reportPanel .coach-page {border-color:var(--study-line)}
+body[data-skin] #reportPanel .coach-notes {border-color:var(--study-line);border-radius:12px}
+body[data-skin] #reportPanel .coach-switch button[aria-pressed=true] {background:var(--study-accent);color:white}
+#rounds .rd-xp summary {cursor:pointer;color:var(--rail-tint);font-weight:600;padding-bottom:12px}
+body[data-skin] #rounds .rd-case:focus-visible {outline:3px solid #db9224;outline-offset:2px}
+body[data-skin] #reportContent .question-dots button.current {background:var(--study-accent);color:#fff;transform:none}
+body[data-skin] #reportContent .question-dots {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+body[data-skin] #reportContent .question-dots button {width:100%;padding:0;min-width:0;font-size:13px}
+body[data-skin] .app .viewer #measureHint {background:transparent;color:#d2e3e8}
+body[data-skin] .app .viewer #measureValue {background:transparent;color:#d2e3e8}
+body[data-skin] .app main .viewer #viewport {border:0}
+body[data-skin] #reportContent :is(#goDiagnosis,#submitLesson) {position:sticky;bottom:0;z-index:2;box-shadow:0 0 0 7px var(--paper);background:var(--study-accent);color:white;border:0}
+body[data-skin] .app #reportContent .report-paper {box-shadow:none;border:1px solid var(--study-line);border-radius:12px}

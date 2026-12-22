@@ -154,6 +154,10 @@ class RoundsTest(unittest.TestCase):
             for cid in plan.PRACTICE[n][:4]:
                 self.finish(cid)
             again=self.finish(cid)
+            recent=c.catalog(u)['training']['recent']
+            self.assertEqual(recent, list(plan.PRACTICE[n][1:4])[::-1])
+            self.finish(plan.PRACTICE[n][0])
+            self.assertEqual(c.catalog(u)['training']['recent'],[plan.PRACTICE[n][0],*recent[:2]])
             self.assertEqual((again['count'],again['gain']),(4,0))
             question=c.draw(u)
             self.assertEqual(c.draw(u),question)

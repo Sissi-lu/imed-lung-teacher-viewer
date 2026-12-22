@@ -107,7 +107,7 @@ window.mountStudyGuide = function() {
  const guide=document.createElement('aside');
  guide.className='coach-page study-guide';
  guide.innerHTML=`<div class="coach-face">${$('#botButton').innerHTML}<div><b>小肺助手</b><div class="coach-intro"></div></div></div>
-  <div class="coach-scroll"><div class="coach-notes"><div><b>现在做什么</b><span></span></div>
+  <div class="coach-scroll"><div class="coach-notes">
   <div><b>观察提示</b><span></span></div></div><p class="study-count"></p></div>`;
  $('#reportPanel').append(guide);
  let previous='';
@@ -124,9 +124,7 @@ window.mountStudyGuide = function() {
   if(key===previous)return;
   previous=key;
   guide.querySelector('.coach-intro').textContent=title;
-  const parts=guide.querySelectorAll('.coach-notes span');
-  parts[0].textContent=field?field.title:message;
-  parts[1].textContent=hint;
+  guide.querySelector('.coach-notes span').textContent=hint;
   guide.querySelector('.study-count').textContent=progress;
  };
 };

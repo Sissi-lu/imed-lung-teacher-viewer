@@ -155,6 +155,7 @@ class Course:
                                  score=state['results'].get(cid,{}).get('score'))
                 cases.append(entry)
             training=self.describe(state)
+            training['recent'] = state.get('recent', list(state['results'])[-3:][::-1])
             training['growth']=self.growth(state['results'])
             training['admin']=user.get('role')=='admin'
             if state['active']:
@@ -261,6 +262,9 @@ class Course:
                 skills = [max(x,y) if x is not None and y is not None else (x if y is None else y)
                           for x,y in zip(previous['skills'],skills)]
                 score = max(score, previous['score'])
+            # Track revisits separately so growth still uses first-completion order.
+            recent = state.get('recent', list(results)[-3:][::-1])
+            state['recent'] = [cid] + [other for other in recent if other != cid][:2]
             results[cid] = dict(score=score,skills=skills)
             after = self.describe(state)['levels'][lv-1]
             return dict(level=lv,growth=self.growth(results),gain=round(after['total']-before['total'],2), **after)

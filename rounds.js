@@ -98,8 +98,8 @@ window.rounds = (() => {
     <div class="rd-count"><span>已完成病例数</span><strong>${t.completed} <small>/ 21</small></strong></div>
     <div class="rd-abilities"><h4>${icon('chart')} 能力评分</h4>
     ${t.skills.map(s=>`<div class="rd-skill"><div class="rd-row"><span>${s.label}</span><b>${s.score??'—'}</b></div>${mark(s.score||0)}</div>`).join('')}</div>
-    <div class="rd-abilities rd-xp"><h4>单项经验 ${info('skill','单项经验')}<small>Lv.${n}</small></h4>
-    ${t.skills.map((s,i)=>`<div class="rd-row"><span>${s.label}</span><b>${p.xp[i]}%</b></div>`).join('')}</div>
+    <details class="rd-abilities rd-xp"><summary>本级经验 · Lv.${n}</summary><h4>单项经验 ${info('skill','单项经验')}<small>Lv.${n}</small></h4>
+    ${t.skills.map((s,i)=>`<div class="rd-row"><span>${s.label}</span><b>${p.xp[i]}%</b></div>`).join('')}</details>
     <div class="rd-actions"></div>
    </div>
    <div class="rd-resize" role="separator" tabindex="0" aria-label="调整侧栏宽度" aria-orientation="vertical" aria-valuemin="260" aria-valuemax="390"></div>
@@ -180,7 +180,7 @@ window.rounds = (() => {
   main.innerHTML=`<div class="rd-heading">
     <div class="rd-title">${reading?'<button data-action="hub">← 首页</button>':''}<h1 tabindex="-1">${reading?'阅片练习':'影像训练'}</h1></div>
     <div class="rd-logos"><img src="assets/lab-emblem.png" alt="iMed 实验室队徽"><img src="assets/eilr-logo.png" alt="EILR"></div>
-   </div>${reading?readingView():window.chapters.portal()}`;
+   </div>${reading?readingView():window.chapters.portal(provider.training,provider.catalog,activeLevel())}`;
  }
  function render(){
   const scroll=root.querySelector('#rdProfile')?.scrollTop||0;
@@ -333,6 +333,21 @@ window.rounds = (() => {
   }
   if(d.action==='learn')return study();
   if(d.action==='hub')return nav.backTo('hub');
+  if(d.action==='resume'||d.action==='revisit'){
+   const entry=d.id && provider.catalog.find(c=>c.id===d.id);
+   level=entry?.level??activeLevel();
+   tab='train';
+   switchView(true);
+   nav.visit(listRoute());
+   const nextCase=entry||provider.catalog.find(c=>c.level===level&&c.role==='practice'&&c.score==null);
+   const card=[...root.querySelectorAll('[data-case]')].find(b=>b.dataset.case===nextCase?.id);
+   const examButton=provider.training.levels[level-1]?.ready&&root.querySelector('[data-action=draw]:enabled');
+   const target=!level?root.querySelector('[data-action=demo]'):
+    (entry&&card)||examButton||card||root.querySelector('.rd-case');
+   if(target && (!level||entry))target.click();
+   else if(target){target.scrollIntoView({block:'nearest'});target.focus({preventScroll:true})}
+   return;
+  }
   if(d.action==='read'){
    switchView(true);
    nav.visit(listRoute());

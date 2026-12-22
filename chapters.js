@@ -126,17 +126,32 @@ window.chapters = (() => {
   </svg>`;
  }
  // Reuse the original launch artwork without sharing gradient IDs with the login screen.
- function portal(){
-  const art=(document.querySelector('#launch .lab-scene .lab-art').outerHTML+'<div class="rd-bot">'+robotSVG+'</div>')
-    .replaceAll('id="','id="hub-').replaceAll('url(#','url(#hub-');
-  return `<nav class="rd-entries" aria-label="选择学习模块">
-   <div class="rd-lab" aria-hidden="true">${art}</div>
+ function portal(t,catalog,stage){
+  const recent=(t.recent||[]).map(id=>catalog.find(c=>c.id===id)).filter(Boolean);
+  const weak=t.skills.filter(s=>Number.isFinite(s.score)&&s.score<100).sort((a,b)=>a.score-b.score)[0];
+  const current=t.levels[stage-1];
+  const title=!stage?'从第一份 CT 影像开始':t.passed===3?'已完成全部等级':current.ready?'准备进阶考核':'继续第 '+stage+' 级训练';
+  const tips=['数一数结节，再结合肺裂和相邻层判断位置。','先找最大截面，测完长径再沿垂直方向测短径。','连续浏览相邻层，分别核对结节数目、形态和边缘。','分开观察胸膜、血管和支气管，再检查有无漏选。','先确认增强和既往检查资料是否齐全，再核对分级。'];
+  const advice=!stage?'跟着小肺浏览切片、标记结节，再完成第一道报告题。':weak?
+   '建议重点练习「'+escape(weak.label)+'」。'+tips[t.skills.indexOf(weak)]:
+   '从阅片到填写报告，提交后可逐题复盘，查看小肺的建议。';
+  return `<section class="study-hero">
+   <div><span class="study-kicker">小肺的学习建议${stage?`　·　本级已完成 ${current.count} / 7 例`:""}</span><h2>${title}</h2><p>${advice}</p>
+   <button data-action="resume">${!stage?'开始示例':t.passed===3?'回顾训练':current.ready?'查看考核':'继续训练'} ${icon('arrow')}</button></div>
+   <div class="study-mascot" aria-hidden="true">${robotSVG.replaceAll('id="','id="hub-').replaceAll('url(#','url(#hub-')}</div>
+  </section>
+  <h2 class="study-section">学习模块</h2>
+  <nav class="rd-entries" aria-label="选择学习模块">
    ${[['learn','基础知识学习','影像课程 · 专项训练'],['read','阅片练习','分级训练 · 考试 · 扩展练习']].map(([action,title,subtitle])=>
     `<button data-action="${action}" aria-label="${title}">
      ${illustration(action==='read')}
      <span class="rd-entry-label"><span><strong>${title}</strong><small>${subtitle}</small></span>${icon('arrow')}</span>
     </button>`).join('')}
-  </nav>`;
+  </nav>
+  <section class="study-recent"><h2 class="study-section">最近完成的病例</h2>
+   ${recent.length?`<div class="recent-list">${recent.map(c=>`<button data-action="revisit" data-id="${escape(c.id)}"><span>Lv.${c.level} · ${escape(c.label)}</span><strong>最佳 ${Number(c.score)} 分</strong>${icon('arrow')}</button>`).join('')}</div>`:
+    '<p>完成正式训练后，这里会显示最近完成的病例和最佳成绩。</p>'}
+  </section>`;
  }
 
  return {stories,icon,scene,palettes,portal};
