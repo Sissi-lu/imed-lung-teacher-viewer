@@ -125,9 +125,13 @@ window.chapters = (() => {
    ${subject}
   </svg>`;
  }
+ // Reuse the original launch artwork without sharing gradient IDs with the login screen.
  function portal(){
+  const art=(document.querySelector('#launch .lab-scene .lab-art').outerHTML+'<div class="rd-bot">'+robotSVG+'</div>')
+    .replaceAll('id="','id="hub-').replaceAll('url(#','url(#hub-');
   return `<nav class="rd-entries" aria-label="选择学习模块">
-   ${[['learn','基础知识学习','影像课程 · 专项训练'],['read','阅片练习','分级训练 · 正式考试 · 扩展练习']].map(([action,title,subtitle])=>
+   <div class="rd-lab" aria-hidden="true">${art}</div>
+   ${[['learn','基础知识学习','影像课程 · 专项训练'],['read','阅片练习','分级训练 · 考试 · 扩展练习']].map(([action,title,subtitle])=>
     `<button data-action="${action}" aria-label="${title}">
      ${illustration(action==='read')}
      <span class="rd-entry-label"><span><strong>${title}</strong><small>${subtitle}</small></span>${icon('arrow')}</span>

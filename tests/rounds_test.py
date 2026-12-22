@@ -35,6 +35,38 @@ class RoundsTest(unittest.TestCase):
         reports['901']['referenceAnswers']['shape']='无法判断'
         self.course = Course(self.store, reports, self.temp.name)
 
+    def test_assessment_mode_access(self):
+        user = dict(id='instructor', role='admin')
+        for level, allowed in enumerate([['learning'], ['application'], ['application','innovation']], 1):
+            q = self.course.draw(user, level)
+            for mode in ('learning', 'application', 'innovation'):
+                if mode in allowed:
+                    self.assertEqual(self.course.validate_mode(user, q['id'], mode), 'check')
+                else:
+                    with self.assertRaises(ApiError):
+                        self.course.assess(user, dict(caseId=q['id'],token=q['token'],mode=mode), None)
+            with self.assertRaises(ApiError):
+                self.course.authorize(user, q['id'], practice=True)
+
+    def test_blind_point_check(self):
+        user = dict(id='instructor', role='admin')
+        ref = report()['referenceAnswers']
+        def load(cid):
+            return dict(meta=dict(referenceAnswers=ref, hasMask=True), mask=gzip.compress(bytes([0,1])))
+        for point, expected in ((0,75), (1,100)):
+            q = self.course.draw(user, 1)
+            data = dict(caseId=q['id'], token=q['token'], mode='learning', answers={**ref,'signs':[]},
+                        findings='观察', diagnosis='诊断')
+            for bad in (None, True, -1, 2, 1.5, '1'):
+                with self.assertRaises(ApiError):
+                    self.course.assess(user, dict(data,pointIndex=bad), load)
+            data['pointIndex'] = point
+            with self.assertRaises(ApiError):
+                exam.grade(data, load)
+            self.assertEqual(self.course.assess(user, data, load), dict(score=expected))
+            with self.assertRaises(ApiError):
+                self.course.assess(user, data, load)
+
     def test_formula(self):
         a=report()['referenceAnswers']
         a.update(long='43',shape='不规则形',density='软组织')
@@ -76,10 +108,10 @@ class RoundsTest(unittest.TestCase):
                 for mode in expected[0]:
                     with self.subTest(case=cid, mode=mode):
                         if mode in allowed:
-                            self.course.validate_mode(user, cid, mode, practice=True)
+                            self.course.validate_mode(user, cid, mode)
                         else:
                             with self.assertRaisesRegex(ApiError, '不支持此标注方式'):
-                                self.course.finish(user, dict(caseId=cid,mode=mode), None)
+                                self.course.validate_mode(user, cid, mode)
         with self.assertRaises(ApiError):
             self.course.validate_mode(user, exam.CASE_IDS[0], 'learning')
 
@@ -131,19 +163,22 @@ class RoundsTest(unittest.TestCase):
             with self.assertRaises(ApiError):
                 c.authorize(self.other,question['id'])
             grade.return_value=79.9
-            data=dict(caseId=question['id'],token=question['token'])
-            self.assertFalse(c.assess(u,data,None)['passed'])
+            data=dict(caseId=question['id'],token=question['token'],mode=('learning','application','innovation')[n])
+            self.assertEqual(c.assess(u,data,None), {'score':79.9})
             retry=c.draw(u)
             self.assertNotEqual(retry['id'],question['id'])
             grade.return_value=80
             with self.assertRaises(ApiError):
                 c.assess(u,data,None)
-            submitted=dict(caseId=retry['id'],token=retry['token'])
-            self.assertTrue(c.assess(u,submitted,None)['passed'])
+            submitted=dict(caseId=retry['id'],token=retry['token'],mode=data['mode'])
+            self.assertEqual(c.assess(u,submitted,None), {'score':80})
             with self.assertRaises(ApiError):
                 c.assess(u,submitted,None)
             for cid in plan.CHECKS[n]:
-                self.assertEqual(c.authorize(u,cid,practice=True),'review')
+                self.assertEqual(c.authorize(u,cid),'review')
+                with self.assertRaises(ApiError):
+                    c.authorize(u,cid,practice=True)
+                self.assertEqual(c.assess(u,dict(caseId=cid,mode=data['mode']),None), {'score':80})
         self.assertEqual(c.authorize(u,'900'),'extension')
         self.assertEqual(c.catalog(u)['training']['passed'],3)
         self.assertEqual(c.catalog(self.other)['training']['passed'],0)
@@ -178,8 +213,11 @@ class RoundsTest(unittest.TestCase):
     def test_admin_access_all_levels(self, grade):
         c,u=self.course,dict(id='teacher',role='admin')
         self.assertEqual(c.authorize(u,'900'),'extension')
-        for group in plan.PRACTICE+plan.CHECKS:
+        for group in plan.PRACTICE:
             c.authorize(u,group[0],practice=True)
+        for group in plan.CHECKS:
+            with self.assertRaises(ApiError):
+                c.authorize(u,group[0],practice=True)
         q=c.draw(u,3)
         self.assertIn(q['id'],plan.CHECKS[2])
         with self.assertRaises(ApiError):

@@ -34,9 +34,9 @@ document.body.insertAdjacentHTML('beforeend',`<dialog id="skinGallery" class="sk
   choices.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.skinChoice===skin.id)));
  }
  // A native modal makes controls outside it inert. Keep the same control
- // available during drills and record browsing, including keyboard use.
+ // available during record browsing, including keyboard use.
  document.addEventListener('DOMContentLoaded',()=>{
-  const panels=[...document.querySelectorAll('#rdDrill, #recordsDialog')];
+  const panels=[...document.querySelectorAll('#recordsDialog')];
   const observer=new MutationObserver(()=>{
    const host=panels.find(d=>d.open)||document.body;
    if(button.parentElement!==host)host.append(button);

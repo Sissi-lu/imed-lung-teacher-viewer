@@ -1,7 +1,8 @@
 /* Course navigation is enabled only when the authenticated catalog includes a curriculum. */
 window.rounds = (() => {
  const provider = window.resultProvider;
- const modes = {learning:'点击定位',application:'多边形',innovation:'AI 分割'};
+ const modes = {learning:'学习',application:'创新',innovation:'应用'};
+ const techniques = {learning:'点击定位',application:'多边形',innovation:'AI 分割'};
  const root = document.createElement('section');
  root.id = 'rounds';
  const mark = (v, max=100) => `<span class="rd-meter"><i style="width:${Math.min(100,100*v/max)}%"></i></span>`;
@@ -22,7 +23,7 @@ window.rounds = (() => {
   const previous=selections.get(stage);
   return allowed.includes(previous)?previous:allowed[0];
  }
- let reading=false,loading=false,pending=null;
+ let reading=false,loading=false,pending=null,nav;
  let folded=mobile.matches, width=294, sidebarActions=[];
  const pref=()=>account.cacheKey('rounds:sidebar');
  const fitWidth=n=>Math.max(260, Math.min(390,Number(n)||294));
@@ -108,13 +109,13 @@ window.rounds = (() => {
   const stage=tab==='more'?'extension':level;
   const active=isTest?testMode:selectedMode(stage);
   return `<div class="rd-modes" role="group" aria-label="标注方式">${Object.entries(modes)
-    .filter(([id])=>!isTest||id!=='learning')
-    .map(([id,name])=>`<button data-mode="${id}" ${pressed(id===active)} ${isTest||allowedModes(stage).includes(id)?'':'disabled'}>${name}</button>`).join('')}</div>`;
+    .filter(([id])=>isTest?id!=='learning':allowedModes(stage).includes(id))
+    .map(([id,name])=>`<button data-mode="${id}" title="${techniques[id]}" ${pressed(id===active)}>${name}</button>`).join('')}</div>`;
  }
  function cards(items, results=null){
   return `<div class="rd-cases">${items.map(c=>{
    const score=results?results[c.id]:c.score;
-   return `<button class="rd-case ${c.difficulty}" data-case="${c.id}"><strong>${escape(c.label)}</strong><span>${score!=null?'✓ '+score+' 分':c.role==='review'?'考后复习':c.role==='extension'?'Lv.'+c.level:'开始'}${icon('arrow')}</span></button>`;
+   return `<button class="rd-case ${c.difficulty}" data-case="${c.id}"><strong>${escape(c.label)}</strong><span>${score!=null?'✓ '+score+' 分':c.role==='review'?'考核重练':c.role==='extension'?'Lv.'+c.level:'开始'}${icon('arrow')}</span></button>`;
   }).join('')}</div>`;
  }
  function roadmap(){
@@ -151,9 +152,11 @@ window.rounds = (() => {
    <div class="rd-row rd-sub"><h3>普通练习 ${info('cases','病例难度')}</h3>${tools(false)}</div>
    ${cards(items.filter(c=>c.role==='practice'))}
    ${!completed||t.admin?`<div class="rd-check"><div><h3>${icon('trophy')}进阶考核</h3><small>随机 1 例 · ${t.passScore} 分通过${last==null?'':' · 上次 '+last+' 分'}</small></div>
-     ${ready?`<select id="rdExamTool" aria-label="考核标注方式"><option value="application">多边形</option><option value="innovation" ${testMode==='innovation'?'selected':''}>AI 分割</option></select>`:''}
+     ${ready&&allowedModes(level).length>1?`<select id="rdExamTool" aria-label="考核标注方式">
+      ${allowedModes(level).map(id=>`<option value="${id}" ${id===selectedMode(level)?'selected':''}>${modes[id]}</option>`).join('')}
+     </select>`:`<small>${modes[selectedMode(level)]}</small>`}
      <button class="rd-main" data-action="draw" ${ready?'':'disabled'}>${t.activeLevel===level?'继续考核':ready?'开始考核':'未解锁'}</button></div>`:''}
-   ${checks.length?`<h4 class="rd-sub">${t.admin?'考核题库':'考后复习'}</h4>${cards(checks)}`:''}
+   ${checks.length?`<h4 class="rd-sub">${t.admin?'考核题库':'考核重练'}</h4>${cards(checks)}`:''}
   </div>`;
  }
  function examView(){
@@ -202,22 +205,78 @@ window.rounds = (() => {
   return window.imagingLearning.openTopic();
  }
 
- async function home(){
-  if(busy||account.review||loading)return;
-  loading=true;
-  try{
+ function listRoute(){
+  return {page:'read',tab,level,scroll:launch.scrollTop};
+ }
+ function home(){
+  if(!loading&&!busy&&!account.review)nav?.backTo('read');
+ }
+ function trackLesson(lesson, replace=false){
+  if(!nav||account.review)return;
+  const current=nav.current;
+  const source=current.page==='lesson'?current.source:current;
+  nav.visit({page:'lesson',source,lesson},replace&&current.page==='lesson');
+ }
+
+ async function restoreScreen(route){
+  const learn=window.imagingLearning;
+  const base=route.page==='lesson'?route.source:route;
+  const target=base.page==='case'?base:null;
+  const sameCase=target && account.active && meta?.caseId===target.id &&
+   window.practiceMode===target.mode && pending===target.scope;
+  if(account.review)throw Error('请先退出记录回看');
+  hideTip();
+  if(account.active&&!sameCase){
    await accountSave(true);
+   document.dispatchEvent(new Event('case-loading'));
+  }
+  const movingWithinLesson=route.page==='lesson' && !$('#imagingLearning').hidden &&
+   (sameCase || (!target && launch.classList.contains('rd-studying')));
+  if(movingWithinLesson)return learn.restoreView(route.lesson);
+  if(!$('#imagingLearning').hidden)learn.closeView();
+  if((target&&!sameCase) || base.page==='read'){
    await refresh();
+   const list=target?target.list:base;
+   tab=list.tab;
+   level=list.level;
+   if(!provider.training.admin){
+    if(level>activeLevel())level=activeLevel();
+    if(tab==='more'&&provider.training.passed<3)tab='train';
+   }
    reading=true;
-   if(!provider.training.admin)level=activeLevel();
-   if(meta?.check)tab='train';
    launch.hidden=false;
    $('.app').hidden=true;
    companion.hidden=true;
    render();
-   launch.scrollTop=0;window.scrollTo(0,0);
-  }catch(e){toast(e.message)}
-  finally{loading=false}
+   launch.scrollTop=list.scroll;
+   window.scrollTo(0,0);
+   if(target){
+    const entry=provider.catalog.find(c=>c.id===target.id);
+    // A completed exam can become a review case. Never reuse the original attempt.
+    if(!entry || entry.role!==target.role ||
+       (entry.role==='check' && provider.training.active?.token!==target.scope)){
+     toast('本次考核已结束或病例暂不可用');
+     return listRoute();
+    }
+    if(entry.role==='exam')testMode=target.mode;
+    else selections.set(entry.role==='extension'?'extension':entry.level||0,target.mode);
+    try{await open(target.id)}
+    catch(error){toast(error.message);return listRoute()}
+   }
+  }else if(base.page==='hub'){
+   launch.hidden=false;
+   $('.app').hidden=true;
+   companion.hidden=true;
+   switchView(false);
+  }
+  if(route.page==='lesson'){
+   if($('#imagingLearning').hidden){
+    if(target&&route.lesson.page==='drills')learn.startDrill(route.lesson.drill.field);
+    else if(target)await learn.openTopic(route.lesson.topicId);
+    else await study();
+   }
+   learn.restoreView(route.lesson);
+  }
  }
  function enterWorkspace(){
   launch.hidden=true;
@@ -229,10 +288,10 @@ window.rounds = (() => {
  async function open(cid){
   const entry=provider.catalog.find(c=>c.id===cid);
   if(!entry)throw Error('病例暂不可用');
-  window.practiceMode=entry.difficulty==='exam'?testMode:
+  window.practiceMode=entry.role==='exam'?testMode:
    selectedMode(entry.role==='extension'?'extension':entry.level||0);
   provider.caseId=cid;
-  pending=entry.role==='check'?provider.training.active?.token:entry.role==='exam'?'free':null;
+  pending=entry.role==='check'?provider.training.active?.token:entry.role==='exam'?'free':entry.role==='review'?'retake':null;
   enterWorkspace();
   if(!await sample()){
    launch.hidden=false;
@@ -245,40 +304,68 @@ window.rounds = (() => {
   updateImageInfo();
   if(entry.role==='demo')document.dispatchEvent(new CustomEvent('demo-case-opened',{detail:{caseId:cid,mode:window.practiceMode}}));
  }
+ root.addEventListener('change',e=>{
+  if(e.target.id==='rdExamTool'){
+   selections.set(level,e.target.value);
+   root.querySelectorAll('.rd-modes button').forEach(button=>
+    button.setAttribute('aria-pressed',String(button.dataset.mode===e.target.value)));
+  }
+ });
  root.onclick=async e=>{
   const b=e.target.closest('button');
-  if(!b||b.disabled||loading||busy)return;
+  if(!b||b.disabled||loading||busy||nav.restoring)return;
   const d=b.dataset;
-  if(d.tab)tab=d.tab;
+  if(d.tab||d.stage){
+   if(d.tab===tab||Number(d.stage)===level)return;
+   nav.visit(listRoute(),true);
+   if(d.tab)tab=d.tab;
+   if(d.stage)level=+d.stage;
+   render();
+   nav.visit(listRoute());
+   return;
+  }
   if(d.tip)return showTip(b);
   if(d.action==='toggle'){folded=!folded;layout();remember();return}
   if(b.closest('.rd-actions'))return;
-  if(d.stage)level=+d.stage;
   if(d.mode){
    if(tab==='test')testMode=d.mode;
    else selections.set(tab==='more'?'extension':level,d.mode);
   }
   if(d.action==='learn')return study();
-  if(d.action==='read'||d.action==='hub')return switchView(d.action==='read');
+  if(d.action==='hub')return nav.backTo('hub');
+  if(d.action==='read'){
+   switchView(true);
+   nav.visit(listRoute());
+   return;
+  }
   if(!d.case&&!['demo','draw'].includes(d.action))return render();
+  const list=listRoute();
+  nav.visit(list,true);
   loading=true;
   b.disabled=true;
   try{
    let id=d.case;
    if(d.action==='demo')id=provider.catalog.find(c=>c.role==='demo')?.id;
    if(d.action==='draw'){
-    testMode=$('#rdExamTool').value;
     id=(await account.request('/api/rounds/draw',{level})).id;
     await refresh();
    }
-   hideTip();await open(id);
+   const entry=provider.catalog.find(c=>c.id===id);
+   if(!entry)throw Error('病例暂不可用');
+   const route={page:'case',id,role:entry.role,list};
+   nav.visit(route);
+   hideTip();
+   try{await open(id)}
+   catch(error){nav.backTo('read');throw error}
+   route.mode=window.practiceMode;
+   route.scope=pending;
   }catch(err){root.querySelector('output').textContent=err.message}
-  finally{loading=false;b.disabled=false}
+  finally{loading=false;b.disabled=false;nav.resume()}
  };
  function restore(value,cid){
   if(!provider.training)return value;
   const role=provider.catalog.find(c=>c.id===cid)?.role;
-  const scope=['exam','check'].includes(role)?pending:null;
+  const scope=['exam','check','review'].includes(role)?pending:null;
   if((value?.draft?.roundScope??null)===scope)return value;
   return {draft:{version:1,answers:{},findings:'',diagnosis:'',roundScope:scope}};
  }
@@ -311,12 +398,14 @@ window.rounds = (() => {
    $('.blackboard .board-stats').after(div);
   }
   const wrong=draft.evaluation.comparisons.filter(c=>!c.correct);
-  const focused=wrong.find(c=>['density','boundary','shape','cavity','lobulation','spiculation','signs'].includes(c.id));
+  const focused=wrong.find(c=>['density','boundary','shape','cavity','lobulation','spiculation','signs','enhance','risk','lobe','segment'].includes(c.id));
   if(focused){
    const b=document.createElement('button');
    b.className='lesson-primary';
-   b.textContent=focused.label+'专项训练 →';
-   b.onclick=()=>window.imagingLearning.startDrill(focused.signChecks?.find(c=>!c.correct)?.name||focused.id);
+   const field=['lobe','segment'].includes(focused.id)?'location':focused.signChecks?.find(c=>!c.correct)?.name||focused.id;
+   const label={location:'肺叶与肺段',risk:'Lu-RADS',enhance:'强化'}[field]||focused.label;
+   b.textContent=label+'专项训练 →';
+   b.onclick=()=>window.imagingLearning.startDrill(field);
    $('.blackboard').append(b);
   }
  }
@@ -329,6 +418,7 @@ window.rounds = (() => {
    const saved=JSON.parse(localStorage.getItem(pref()));
    width=fitWidth(saved?.width);folded=mobile.matches||!!saved?.folded;
   }catch{}
+  nav=trainingHistory(restoreScreen,()=>loading);
   launch.append(root);
   level=activeLevel();
   $('#backLobby').textContent='← 阅片练习';
@@ -338,8 +428,12 @@ window.rounds = (() => {
   $('#accountUpload').addEventListener('change',()=>{if($('#accountUpload').files.length)enterWorkspace()},{capture:true});
   render();
  });
- return {home, finish, restore, afterReview, enterWorkspace,
-  get assessment(){return meta?.check?{token:pending}:{}},
+ return {home, finish, restore, afterReview, enterWorkspace, trackLesson,
+  leaveLesson(){
+   if(nav?.current.page!=='lesson'||account.review)return false;
+   return nav.backTo(nav.current.source.page);
+  },
+  get assessment(){return meta?.check&&!meta.retake?{token:pending}:{}},
   returnFromLearning(){
    if(!launch.classList.contains('rd-studying'))return false;
    document.body.append($('#imagingLearning'));
