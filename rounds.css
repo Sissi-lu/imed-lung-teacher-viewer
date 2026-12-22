@@ -486,14 +486,20 @@ body .app .brand-marks {font-size:clamp(33px,3.3vw,46px)}
  .coach-page.answering .coach-face svg {animation-duration:1s}
  .coach-log>div:last-child {animation:question-arrive .2s ease-out}
 }
-.welcome-station {position:relative;width:min(100%,58vh);aspect-ratio:600/264;margin:32px auto 52px}
-.welcome-station :is(.station-bg,.rd-entry-art,.welcome-doc,.welcome-bot) {position:absolute;margin:0}
-.welcome-station .station-bg {inset:0;width:100%}
-.welcome-station .rd-entry-art {width:51%;top:-5%;left:21%}
-.welcome-station .welcome-doc {width:29%;bottom:9%;right:6%;filter:drop-shadow(0 6px 1px #092d3f38)}
-.welcome-station .welcome-bot {width:24%;bottom:5%;left:5%}
-.welcome-station :is(.welcome-doc,.welcome-bot) svg {display:block;width:100%;height:auto}
 #reportPanel .growth progress {display:block;width:100%;height:9px;accent-color:var(--study-accent);margin-top:5px}
 @media(min-width:821px){body[data-skin] #rounds .rd-heading {padding-right:clamp(68px,7vw,100px)}}
-@media(max-width:760px){.welcome-station {margin:0}}
-@media(max-height:760px){.welcome-station {width:min(95%,48vh);margin:24px auto 38px}}
+
+/* Keep the original ILR artwork above its embedded caption. */
+body :is(.auth-logos,.brand-marks),body[data-skin] #rounds .rd-logos {
+ display:inline-grid;grid-template-columns:2.6em 2.2em;column-gap:.28em;row-gap:.07em;
+ justify-items:center;align-items:center;padding:.12em .23em;
+}
+body :is(.auth-logos,.brand-marks,.rd-logos) .mark-ilr {height:.91em}
+body :is(.auth-logos,.brand-marks,.rd-logos) .mark-ilr img {top:-41%}
+body :is(.auth-logos,.brand-marks,.rd-logos) .mark-subtitle {
+ grid-column:1/-1;display:block;white-space:nowrap;color:#413e70;
+ font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:.25em;
+ font-weight:normal;letter-spacing:0;line-height:1.12;text-align:center;
+}
+body .app .brand-marks {font-size:clamp(31px,4.4dvh,45px)}
+@media(max-width:680px){body .app .brand-marks{font-size:25px}}

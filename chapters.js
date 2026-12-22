@@ -155,22 +155,5 @@ window.chapters = (() => {
   </section>`;
  }
 
- const welcome=document.querySelector('.auth-scene');
- if(welcome) welcome.innerHTML=`<div class="welcome-station" aria-hidden="true">
-   <svg viewBox="0 0 600 264" class="station-bg">
-    <ellipse cx="296" cy="229" rx="273" ry="26" fill="#0a2c3b" opacity=".38"/>
-    <path d="M90 183V92Q90 21 162 21H416Q508 21 508 113V186Z" fill="#97ede1" opacity=".13"/>
-    <g stroke="#194654" stroke-width="4" stroke-linejoin="round">
-     <rect x="143" y="167" width="289" height="59" rx="10" fill="#80bbba"/>
-     <rect x="123" y="156" width="330" height="19" rx="8" fill="#ffe1a2"/>
-     <rect x="262" y="183" width="136" height="32" rx="6" fill="#caeae0"/>
-     <path d="M312 192h32" stroke-linecap="round"/>
-    </g>
-    <path fill="#ffdb7f" d="M83 46l5 16 15 5-15 5-5 16-5-16-15-5 15-5ZM512 32l4 12 12 4-12 4-4 12-4-12-12-4 12-4Z"/>
-   </svg>
-   ${illustration(true).replaceAll('id="','id="login-').replaceAll('url(#','url(#login-')}
-   <div class="welcome-doc">${doctorArt}</div>
-   <div class="welcome-bot">${robotSVG.replaceAll('id="','id="login-').replaceAll('url(#','url(#login-')}</div>
-  </div>`;
  return {stories,icon,scene,palettes,portal};
 })();
