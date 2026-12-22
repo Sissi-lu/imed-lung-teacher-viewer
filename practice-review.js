@@ -152,7 +152,7 @@ window.mountReviewDeck = function(draft) {
   render();
   if (matchMedia('(max-width:1050px)').matches) $('.viewer').scrollIntoView({block:'center'});
  }
- deck.innerHTML = `<div class="deck-grid"></div>
+ deck.innerHTML = `<div class="deck-filter"><button aria-pressed="true">全部题目</button><button aria-pressed="false">只看错题</button></div><div class="deck-grid"></div>
   <div class="deck-nav"><button type="button">← 上一题</button><strong></strong><button type="button">下一题 →</button></div>
   <h2></h2><div class="deck-slices"></div><div class="deck-card"></div>`;
  const nav = deck.querySelectorAll('.deck-nav button');
@@ -190,7 +190,7 @@ window.mountReviewDeck = function(draft) {
  }
  const form = document.createElement('form');
  form.className = 'coach-entry';
- form.innerHTML = `<div><textarea rows="1" required maxlength="300" aria-label="向小肺提问"></textarea><button>发送 ↑</button></div>
+ form.innerHTML = `<section class="ask-options"><button type="button">给我提示</button><button type="button">怎样复核？</button></section><div><textarea rows="1" required maxlength="300" aria-label="向小肺提问"></textarea><button type="submit">发送 ↑</button></div>
  <small>发送后，DeepSeek 会收到本题答案、问题及最近两轮对话。请勿填写个人信息。AI 未读取原图。</small>`;
  form.hidden=true;
  coach.append(form);
@@ -209,6 +209,13 @@ window.mountReviewDeck = function(draft) {
  };
  const input = form.querySelector('textarea');
  const log = coach.querySelector('.coach-log');
+ const send = form.querySelector('button[type=submit]');
+ const quick = [...form.querySelectorAll('.ask-options button')];
+ quick.forEach((button,i)=>button.onclick=()=>{
+  const topic=items[current].field.label;
+  input.value=i?'我想复核「'+topic+'」，能按步骤告诉我怎么观察吗？':'请针对「'+topic+'」给我一条提示，先不要揭晓答案。';
+  input.focus();
+ });
  const task = coach.querySelector('.coach-task');
  log.hidden=true;
  const start = coach.querySelector('.start-focus');
@@ -245,6 +252,11 @@ window.mountReviewDeck = function(draft) {
   }
   for(const skill of data.skills){
    const row=line(growth,skill.label+' · '+(skill.score==null?'暂无数据':skill.score+' 分（'+skill.count+' 例）'));
+   if(skill.score!=null){
+    const meter=document.createElement('progress');
+    meter.max=100;meter.value=skill.score;meter.setAttribute('aria-label',skill.label);
+    row.append(meter);
+   }
    if(skill.change!=null) line(row,(skill.change>0?'+':'')+skill.change+' 分','b');
   }
   line(growth,data.count<6?'完成 6 个正式病例后，可比较两组表现。':'变化值按首次完成顺序比较最近 3 例与此前 3 例。缺少有效数据的项目不比较。','small');
@@ -276,7 +288,9 @@ window.mountReviewDeck = function(draft) {
  function refreshChat(toEnd=false) {
   const item = items[current];
   input.placeholder = '问小肺 · '+item.field.label+'…';
-  form.querySelector('button').disabled = !!item.pending;
+  send.disabled=!!item.pending;
+  send.textContent=item.pending?'回答中…':'发送 ↑';
+  quick.forEach(b=>b.disabled=!!item.pending);
   log.replaceChildren();
   for (const m of item.messages||[]) {
    const line=document.createElement('div');
@@ -286,6 +300,7 @@ window.mountReviewDeck = function(draft) {
    line.append(label,document.createTextNode(m.text));
    log.append(line);
   }
+  coach.classList.toggle('answering',!!item.pending);
   if (toEnd && !form.hidden) scroll.scrollTop=scroll.scrollHeight;
  }
  function lesson() {
@@ -352,7 +367,9 @@ window.mountReviewDeck = function(draft) {
     if (!picks.length) {result.textContent='请先选择一个答案。';return}
     const ok=grade.signChecks ? grade.signChecks.every(c=>picks.includes(c.name)===(c.value===(gradingPolicy?.positiveSignReference??'有'))) :
       field.kind==='number' ? Math.abs(Number(picks[0])-Number(grade.reference))<=0.5 : picks[0]===String(grade.reference);
-    result.textContent=ok?'✓ 这次答对了。你依据的是哪一处影像表现？':'再想一想。'+cue.textContent+' 也可以查看原题解析。';
+    buttons[current].classList.toggle('mastered',ok);
+    if(ok)buttons[current].setAttribute('aria-label',buttons[current].title+'，已重答正确');
+    result.textContent=ok?'★ 重答正确！题号上的星星记录这次进步，原成绩不变。':'再想一想。'+cue.textContent+' 也可以查看原题解析。';
    };
    task.append(answer,result);
    const note=document.createElement('small');
@@ -400,7 +417,7 @@ window.mountReviewDeck = function(draft) {
  };
  const buttons = items.map(({field,mark,row,grade},i)=>{
   const b = document.createElement('button');
-  b.className = !grade?'neutral':grade.correct?'match':'retry';
+  b.className = !grade?'neutral':grade.correct?'match':grade.signMatches?'partial':'retry';
   b.textContent = (i+1)+' '+mark;
   b.title = field.title+' '+row.querySelector('h3').textContent;
   b.setAttribute('aria-label',b.title);
@@ -413,7 +430,23 @@ window.mountReviewDeck = function(draft) {
   }
   return b;
  });
+ const filters=[...deck.querySelectorAll('.deck-filter button')];
+ let mistakesOnly=false;
+ const sequence=()=>mistakesOnly?wrong:items;
+ filters[1].textContent='待复核 '+wrong.length;
+ filters[1].disabled=!wrong.length;
+ function filterQuestions(only) {
+  mistakesOnly=only;
+  filters.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===Number(only))));
+  buttons.forEach((b,i)=>b.hidden=only&&!wrong.includes(items[i]));
+ }
+ filters.forEach((b,n)=>b.onclick=()=>{
+  filterQuestions(!!n);
+  select(items.indexOf(sequence().includes(items[current])?items[current]:sequence()[0]));
+ });
  function select(i) {
+  if (!items[i]) return;
+  if (!sequence().includes(items[i])) filterQuestions(false);
   items[current].draft = input.value;
   current = i;
   practicing=false;
@@ -422,8 +455,9 @@ window.mountReviewDeck = function(draft) {
   const item = items[i];
   input.value = item.draft || '';
   buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
-  nav[0].disabled = !i;
-  nav[1].disabled = i===items.length-1;
+  const position=sequence().indexOf(item);
+  nav[0].disabled=position===0;
+  nav[1].disabled=position===sequence().length-1;
   deck.querySelector('strong').textContent = '第 '+(i+1)+' / '+items.length+' 题';
   showSlices(item.field);
   deck.querySelector('h2').textContent = item.field.title;
@@ -431,8 +465,10 @@ window.mountReviewDeck = function(draft) {
   lesson();
   refreshChat();
  }
- nav[0].onclick = ()=>select(current-1);
- nav[1].onclick = ()=>select(current+1);
+ nav.forEach((b,i)=>b.onclick=()=>{
+  const list=sequence();
+  select(items.indexOf(list[list.indexOf(items[current])+(i?1:-1)]));
+ });
  const slices = deck.querySelector('.deck-slices');
  const edges = [];
  if (valid(target) && mask?.length && meta.labelCount === 1) {

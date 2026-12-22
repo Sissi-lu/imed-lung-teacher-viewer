@@ -137,23 +137,40 @@ window.chapters = (() => {
    '从阅片到填写报告，提交后可逐题复盘，查看小肺的建议。';
   return `<section class="study-hero" style="--map-sky:${palettes[stage][0]}">
    <div><span class="study-kicker">${stage?'Lv.'+stage+' · '+stories[stage][1]:'序章 · 初到影像站'}${stage?`　·　本级已完成 ${current.count} / 7 例`:""}</span><h2>${title}</h2><p>${advice}</p>
-   <button data-action="resume">${!stage?'开始示例':t.passed===3?'回顾训练':current.ready?'查看考核':'继续训练'} ${icon('arrow')}</button></div>
+   <button data-action="resume">${!stage?'开始示例':t.passed===3?'回顾训练':current.ready?'查看考核':'继续训练'} <span lang="en">${!stage?'Start':t.passed===3?'Review':current.ready?'Assessment':'Continue'}</span> ${icon('arrow')}</button></div>
    ${scene(stage)}
    <div class="map-progress" aria-label="关卡进度">${stories.map(([name],i)=>`<span class="${i===stage?'here':i<stage?'passed':''}">${i<stage?'✓':i||'★'}</span>`).join('')}</div>
   </section>
-  <h2 class="study-section">学习模块</h2>
+  <h2 class="study-section">学习模块 <small lang="en">Learning Modules</small></h2>
   <nav class="rd-entries" aria-label="选择学习模块">
    ${[['learn','基础知识学习','影像课程 · 专项训练'],['read','阅片练习','分级训练 · 考试 · 扩展练习']].map(([action,title,subtitle])=>
     `<button data-action="${action}" aria-label="${title}">
      ${illustration(action==='read')}
-     <span class="rd-entry-label"><span><strong>${title}</strong><small>${subtitle}</small></span>${icon('arrow')}</span>
+     <span class="rd-entry-label"><span><strong>${title}</strong><span lang="en" class="entry-en">${action==='read'?'Image Reading':'Fundamentals'}</span><small>${subtitle}</small></span>${icon('arrow')}</span>
     </button>`).join('')}
   </nav>
-  <section class="study-recent"><h2 class="study-section">最近完成的病例</h2>
+  <section class="study-recent"><h2 class="study-section">最近完成的病例 <small lang="en">Recent Cases</small></h2>
    ${recent.length?`<div class="recent-list">${recent.map(c=>`<button data-action="revisit" data-id="${escape(c.id)}"><span>Lv.${c.level} · ${escape(c.label)}</span><strong>最佳 ${Number(c.score)} 分</strong>${icon('arrow')}</button>`).join('')}</div>`:
     '<p>完成正式训练后，这里会显示最近完成的病例和最佳成绩。</p>'}
   </section>`;
  }
 
+ const welcome=document.querySelector('.auth-scene');
+ if(welcome) welcome.innerHTML=`<div class="welcome-station" aria-hidden="true">
+   <svg viewBox="0 0 600 264" class="station-bg">
+    <ellipse cx="296" cy="229" rx="273" ry="26" fill="#0a2c3b" opacity=".38"/>
+    <path d="M90 183V92Q90 21 162 21H416Q508 21 508 113V186Z" fill="#97ede1" opacity=".13"/>
+    <g stroke="#194654" stroke-width="4" stroke-linejoin="round">
+     <rect x="143" y="167" width="289" height="59" rx="10" fill="#80bbba"/>
+     <rect x="123" y="156" width="330" height="19" rx="8" fill="#ffe1a2"/>
+     <rect x="262" y="183" width="136" height="32" rx="6" fill="#caeae0"/>
+     <path d="M312 192h32" stroke-linecap="round"/>
+    </g>
+    <path fill="#ffdb7f" d="M83 46l5 16 15 5-15 5-5 16-5-16-15-5 15-5ZM512 32l4 12 12 4-12 4-4 12-4-12-12-4 12-4Z"/>
+   </svg>
+   ${illustration(true).replaceAll('id="','id="login-').replaceAll('url(#','url(#login-')}
+   <div class="welcome-doc">${doctorArt}</div>
+   <div class="welcome-bot">${robotSVG.replaceAll('id="','id="login-').replaceAll('url(#','url(#login-')}</div>
+  </div>`;
  return {stories,icon,scene,palettes,portal};
 })();

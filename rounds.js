@@ -90,13 +90,13 @@ window.rounds = (() => {
   const t=provider.training, n=level||1, p=t.levels[n-1];
   const rank=t.admin?'全等级':!t.demoDone?'见习':t.passed===3?'已通关':'Lv.'+(t.passed+1)+' '+stories[t.passed+1][0];
   return `<aside class="rd-side">
-   <div class="rd-brand"><button data-action="toggle" aria-controls="rdProfile">${icon('rail')}</button><strong>能力卡</strong></div>
+   <div class="rd-brand"><button data-action="toggle" aria-controls="rdProfile">${icon('rail')}</button><strong>能力卡 <small lang="en">Profile</small></strong></div>
    <div id="rdProfile">
     <div class="rd-id"><div class="rd-face">${doctorArt}</div>
      <div><h3>${escape(account.user.username)}</h3><span>${t.admin?'管理员':'学员'}</span><b>${rank}</b></div>
     </div>
-    <div class="rd-count"><span>已完成病例数</span><strong>${t.completed} <small>/ 21</small></strong></div>
-    <div class="rd-abilities"><h4>${icon('chart')} 能力评分</h4>
+    <div class="rd-count"><span>已完成病例数 <small lang="en">Cases</small></span><strong>${t.completed} <small>/ 21</small></strong></div>
+    <div class="rd-abilities"><h4>${icon('chart')} 能力评分 <small lang="en">Skills</small></h4>
     ${t.skills.map(s=>`<div class="rd-skill"><div class="rd-row"><span>${s.label}</span><b>${s.score??'—'}</b></div>${mark(s.score||0)}</div>`).join('')}</div>
     <details class="rd-abilities rd-xp"><summary>本级经验 · Lv.${n}</summary><h4>单项经验 ${info('skill','单项经验')}<small>Lv.${n}</small></h4>
     ${t.skills.map((s,i)=>`<div class="rd-row"><span>${s.label}</span><b>${p.xp[i]}%</b></div>`).join('')}</details>
@@ -178,8 +178,10 @@ window.rounds = (() => {
  function renderContent(){
   const main=root.querySelector('.rd-content');
   main.innerHTML=`<div class="rd-heading">
-    <div class="rd-title">${reading?'<button data-action="hub">← 首页</button>':''}<div><div class="game-name">EI · 放射科规培生教学游戏</div><h1 tabindex="-1">${reading?'阅片练习':'影像训练'}</h1></div></div>
     <div class="rd-logos"><span class="mark-imed"><img src="assets/lab-emblem.png" alt="iMED"></span><span class="mark-ilr"><img src="assets/eilr-logo.png" alt="ILR"></span></div>
+    <div class="game-name">EI · 放射科规培生教学游戏<span class="brand-en" lang="en">EI · Training Game for Radiology Residents</span></div>
+   </div>
+   <div class="rd-title">${reading?'<button data-action="hub">← 首页</button>':''}<h1 tabindex="-1">${reading?'阅片练习':'影像训练'} <small lang="en">${reading?'Image Reading':'Imaging Training'}</small></h1>
    </div>${reading?readingView():window.chapters.portal(provider.training,provider.catalog,activeLevel())}`;
  }
  function render(){

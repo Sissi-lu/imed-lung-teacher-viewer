@@ -1087,7 +1087,7 @@
     }
     const current = bank && (page === 'practice' ? queue[position] : page === 'detail' ? learningExamples(topicId)[exampleIndex] : null);
     root.innerHTML = `<div class="lb-shell">
-      <div class="lb-topbar"><div class="game-name">EI · 放射科规培生教学游戏</div>
+      <div class="lb-topbar"><div class="game-name">EI · 放射科规培生教学游戏<span class="brand-en" lang="en">EI · Training Game for Radiology Residents</span></div>
         <button class="lb-back" data-action="work">← <span>${inHub?'首页':'返回影像工作台'}</span></button><span class="lb-topbar-title">${icon('book')} 基础知识学习</span>
         <div class="lb-topbar-actions">${window.resultProvider?.training&&!bank&&!focused?drillButton():''}</div>
       </div>
