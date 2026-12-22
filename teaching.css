@@ -121,7 +121,7 @@ body:has(.study-guide) #companion, #reportPanel:has(#reviewDeck) #reset {display
 #reviewDeck .deck-card .review-row b {color:#ffdf95}
 .coach-page .chat-toggle {width:100%;padding:11px}
 .coach-page .coach-entry textarea {height:46px;resize:vertical}
-@media(min-width:1051px) and (max-width:1240px){
+@media(min-width:960px) and (max-width:1240px){
  body .app main .viewer-head {flex-wrap:wrap;height:auto;gap:5px;padding:8px}
  body .app main #ctStep {flex-wrap:nowrap}
 }
@@ -144,11 +144,11 @@ body:has(.study-guide) #companion, #reportPanel:has(#reviewDeck) #reset {display
 #reportPanel:has(#reviewDeck) .study-guide {display:none!important}
 @media(max-width:660px){#reportPanel.report-expanded{overflow:auto}}
 /* Reserve the same image area when the next-action label changes. */
-@media(min-width:1051px){
+@media(min-width:960px){
  body .app main #ctStep {min-height:66px}
  body .app main #ctStep #advance {min-width:156px}
 }
-@media(max-width:1050px){
+@media(max-width:959px){
  body .app main .viewer {height:auto;min-height:0}
  body .app main #viewport {flex:0 0 min(86vw,54dvh);min-height:280px}
  body .app main #ctStep {min-height:68px}
@@ -158,4 +158,73 @@ body:has(.study-guide) #companion, #reportPanel:has(#reviewDeck) #reset {display
  body .app main #ctStep #advance {width:100%}
  #reportPanel .coach-page {height:480px}
  #reportPanel:not(.report-expanded) {height:1186px;grid-template-rows:auto auto minmax(0,1fr) 480px}
+}
+
+/* Keep the CT canvas at native scale. Fit the surrounding controls to the window. */
+body .app {max-width:2560px;padding-inline:clamp(10px,1.35vw,34px)}
+body .app main .viewer,body .app main #reportPanel {min-width:0}
+body .app main .viewer-head {flex-wrap:wrap;height:auto;gap:5px;padding:6px 12px}
+body .app main .viewer-head>div {min-width:0}
+body .app main .answer-options {padding-inline:5px}
+body .app main #reportContent {overflow-wrap:anywhere}
+body .app main #reportContent :is(input,select,textarea) {max-width:100%}
+@media(min-width:960px) {
+ body[data-skin] .app {padding-block:10px 4px}
+ body .app {--bar-height:clamp(56px,8dvh,86px);--work-gap:clamp(7px,1.1dvh,16px)}
+ body .app>header {height:var(--bar-height);min-height:0;margin-block:0}
+ body .app>main {height:calc(100dvh - var(--bar-height) - var(--work-gap) - 66px);min-height:510px;max-height:none;margin-top:var(--work-gap);gap:clamp(10px,1vw,20px);grid-template-rows:minmax(0,1fr)}
+ body .app main .viewer,body .app main #reportPanel:not(.report-expanded) {grid-column:auto;height:100%;max-height:none;min-height:0}
+ body .app main .viewer {overflow-y:auto;scrollbar-width:thin}
+ body .app main .viewer>:not(#viewport) {flex-shrink:0}
+ body .app main #viewport {min-height:clamp(225px,33dvh,450px)}
+ body .app main #ctStep {min-height:66px;padding:6px 12px}
+ body .app main .viewer-head .view-label {display:none}
+}
+@media(min-width:960px) and (max-width:1199px) {
+ body .app main #reportPanel {grid-template-columns:minmax(0,1fr) clamp(212px,21vw,242px)}
+ body .app main #reportPanel .coach-page {padding:8px;gap:7px}
+ body .app main .coach-page .coach-switch button {font-size:12px}
+ body .app main .viewer-head {padding:5px 8px}
+ body .app main .viewer-head :is(button,strong) {font-size:12px}
+ body .app main #ctStep #advance {min-width:0;padding-inline:8px;font-size:13px}
+ body .app main #ctStep p {font-size:13px}
+ body .app main #reportContent.teaching-content {padding:10px!important}
+ body .app main #reportPanel>.tabs button {font-size:13px}
+ body .app main #reviewDeck .deck-grid {grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@media(min-width:960px) and (max-height:850px), (min-width:960px) and (max-width:1199px) {
+ body .app main .viewer-head,body .app main #reportPanel .panel-heading {min-height:42px;padding:5px 10px}
+ body .app main #ctStep {min-height:52px;gap:6px;padding:4px 9px}
+ body .app main #ctStep #advance {min-height:32px;padding-block:6px}
+ body .app main .viewer :is(.measurement-tools,.practice-tools,.localization-tools,.tools,.slice-control) {padding:5px 8px;gap:5px;min-height:0;font-size:12px}
+ body .app main .viewer :is(button:not(#advance),select) {padding:5px 7px;font-size:12px;line-height:1.25;min-height:27px;height:auto}
+ body .app main .viewer .practice-tools output {font-size:12px}
+ body .app main #reportPanel .tabs {padding:5px}
+ body .app main #reportPanel .tabs button {padding-block:6px}
+ body .app main .coach-face svg {width:48px;height:50px}
+ body .app main .coach-page {gap:6px;padding:8px}
+ body .app main .coach-notes {padding:9px;font-size:13px}
+ body .app main .coach-action {margin:6px 0}
+ body .app main .answer-option {padding:9px}
+ body .app main .doctor-portrait {width:72px}
+}
+@media(min-width:1850px) and (min-height:1050px) {
+ body .app main .coach-notes,body .app main #ctStep p,body .app main #reviewDeck .review-row p,
+ body .app main #reviewDeck button,body .app main .coach-page button {font-size:clamp(15px,.85vw,19px)}
+ body .app main .coach-page {padding:clamp(14px,1vw,26px);gap:15px}
+ body .app main #reviewDeck h2 {font-size:clamp(19px,1vw,24px)}
+ body .app main #reviewDeck .deck-grid {gap:8px}
+}
+@media(max-width:959px) {
+ body .app main {height:auto;max-height:none}
+ body .app main #reportPanel:not(.report-expanded) {max-height:none}
+ body .app main .viewer-head {padding:6px;gap:4px}
+ body .app main .viewer-head .view-label {display:none}
+}
+
+body[data-skin] .app main #ctStep p {color:var(--ink)}
+@media(min-width:960px) and (max-width:1199px) {
+ body .app>header .brand small {display:none}
+ body .app>header .brand {font-size:15px}
+ body .app>header button {font-size:12px;padding:6px}
 }
