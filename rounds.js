@@ -178,7 +178,7 @@ window.rounds = (() => {
  function renderContent(){
   const main=root.querySelector('.rd-content');
   main.innerHTML=`<div class="rd-heading">
-    <div class="rd-logos"><span class="mark-imed"><img src="assets/lab-emblem.png" alt="iMED"></span><span class="mark-ilr"><img src="assets/eilr-logo.png" alt="ILR"></span><span class="mark-subtitle" lang="en">Eduaction intelligience of Lung Radiologist</span></div>
+    <div class="rd-logos"><img class="combined-logo" src="assets/imed-ilr.svg" alt="iMED · ILR — Education Intelligence of Lung Radiology"></div>
     <div class="game-name">EI · 放射科规培生教学游戏<span class="brand-en" lang="en">EI · Training Game for Radiology Residents</span></div>
    </div>
    <div class="rd-title">${reading?'<button data-action="hub">← 首页</button>':''}<h1 tabindex="-1">${reading?'阅片练习':'影像训练'} <small lang="en">${reading?'Image Reading':'Imaging Training'}</small></h1>

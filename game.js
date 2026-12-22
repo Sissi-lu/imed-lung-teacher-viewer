@@ -81,7 +81,7 @@ document.querySelector('.intro h1').innerHTML='肺部 CT 阅片训练<span class
 document.querySelector('.panel-heading span').textContent='训练流程';
 // Keep the supplied laboratory emblem unchanged, on a light enamel plaque.
 document.querySelectorAll('.launch-brand,.brand').forEach(el=>{
- el.innerHTML='<span class="brand-marks"><span class="mark-imed"><img src="assets/lab-emblem.png" alt="iMED"></span><span class="mark-ilr"><img src="assets/eilr-logo.png" alt="ILR"></span><span class="mark-subtitle" lang="en">Eduaction intelligience of Lung Radiologist</span></span><span class="brand-caption">EI · 放射科规培生教学游戏<span class="brand-en" lang="en">EI · Training Game for Radiology Residents</span></span>';
+ el.innerHTML='<span class="brand-marks"><img class="combined-logo" src="assets/imed-ilr.svg" alt="iMED · ILR — Education Intelligence of Lung Radiology"></span><span class="brand-caption">EI · 放射科规培生教学游戏<span class="brand-en" lang="en">EI · Training Game for Radiology Residents</span></span>';
  el.setAttribute('aria-label','EI · 放射科规培生教学游戏');
 });
 document.title='EI · 放射科规培生教学游戏';
