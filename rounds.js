@@ -179,7 +179,7 @@ window.rounds = (() => {
   const main=root.querySelector('.rd-content');
   main.innerHTML=`<div class="rd-heading">
     <div class="rd-title">${reading?'<button data-action="hub">← 首页</button>':''}<h1 tabindex="-1">${reading?'阅片练习':'影像训练'}</h1></div>
-    <div class="rd-logos"><img src="assets/lab-emblem.png" alt="cn Med"><img src="assets/ei-logo.png" alt="EI"></div>
+    <div class="rd-logos"><img src="assets/lab-emblem.png" alt="iMed 实验室队徽"><img src="assets/eilr-logo.png" alt="EILR"></div>
    </div>${reading?readingView():window.chapters.portal()}`;
  }
  function render(){

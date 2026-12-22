@@ -10,7 +10,7 @@ body:not(.authenticated)>:not(#authScreen,#skinGallery,#skinPicker,script){displ
 .auth-welcome{padding:24px 0}
 .auth-logos{display:flex;align-items:center;gap:18px;margin-bottom:42px}
 .auth-logos img{height:65px;width:125px;object-fit:contain;background:white;border-radius:16px;padding:10px;box-sizing:content-box;box-shadow:0 5px 0 #c5d8cd}
-.auth-logos img+img{width:65px}
+.auth-logos img+img{width:112px}
 .auth-kicker{font-size:16px;font-weight:700;letter-spacing:1px;color:#426b61}
 .auth-welcome h2{font-size:clamp(32px,4vw,48px);line-height:1.5;letter-spacing:1px;margin:18px 0;color:#244e46}
 .auth-description{font-size:18px;line-height:1.9;color:#58756a}
@@ -32,7 +32,7 @@ body:not(.authenticated)>:not(#authScreen,#skinGallery,#skinPicker,script){displ
 #authForm #authToggle:hover{background:#edf3e9}
 #authForm #authError{color:#a12e2e;margin:0;font-size:14px}
 #authForm button:focus-visible{outline:3px solid #e9b96b;outline-offset:4px}
-@media(max-width:760px){#authScreen{display:block;padding:28px 20px}.auth-layout{grid-template-columns:1fr;gap:20px;max-width:440px;margin:auto}.auth-welcome{padding:0}.auth-logos{margin-bottom:24px}.auth-logos img{height:42px;width:90px;padding:8px}.auth-logos img+img{width:42px}.auth-welcome h2{font-size:30px;margin:12px 0}.auth-description,.auth-topics{display:none}#authForm{padding:28px}.auth-kicker{font-size:14px}}
+@media(max-width:760px){#authScreen{display:block;padding:28px 20px}.auth-layout{grid-template-columns:1fr;gap:20px;max-width:440px;margin:auto}.auth-welcome{padding:0}.auth-logos{margin-bottom:24px}.auth-logos img{height:42px;width:90px;padding:8px}.auth-logos img+img{width:74px}.auth-welcome h2{font-size:30px;margin:12px 0}.auth-description,.auth-topics{display:none}#authForm{padding:28px}.auth-kicker{font-size:14px}}
 @media(prefers-reduced-motion:reduce){#authForm input,#authForm button{transition:none}}
 
 /* Illustrated radiology welcome scene. */
@@ -42,7 +42,7 @@ body:not(.authenticated)>:not(#authScreen,#skinGallery,#skinPicker,script){displ
 .auth-welcome{position:relative;padding:0}
 .auth-logos{margin-bottom:30px;gap:12px}
 .auth-logos img{height:42px;width:100px;border-radius:12px;box-shadow:none;background:#fffffff2}
-.auth-logos img+img{width:42px}
+.auth-logos img+img{width:74px}
 .auth-kicker{color:#a8d6cd;font-size:15px;letter-spacing:2px}
 .auth-welcome h2{color:#f0faf5;font-size:clamp(30px,3.4vw,46px);line-height:1.4;margin:14px 0;font-weight:700;letter-spacing:0}
 .auth-description{color:#a9c4ca;font-size:16px;line-height:1.8;margin:0}
