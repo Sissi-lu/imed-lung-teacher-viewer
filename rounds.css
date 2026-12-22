@@ -227,32 +227,24 @@
 #rounds .rd-panel small{color:var(--ink)}
 @container (max-width:480px){#rounds .rd-logos{display:none}}
 
-/* Shared logo lockup. The EILR export includes transparent margins. */
-body .auth-logos, body .brand-marks, body #rounds .rd-logos {
- --mark-size:clamp(36px,3.6vw,48px);
- align-items:center;gap:0;padding:0;background:white;border-radius:12px;
- width:max-content;max-width:100%;overflow:hidden;flex:none;
+/* Optical bounds of the transparent sources: 306x86 and 1295x593. */
+body :is(.auth-logos,.brand-marks,.rd-logos) {
+ font-size:clamp(32px,2.9vw,43px);width:max-content;max-width:100%;align-items:center;
+ background:#fff;gap:.34em;border-radius:.35em;padding:.15em .32em;flex:none;
+ box-shadow:0 3px 0 #143e4320;
 }
-body .auth-logos {--mark-size:clamp(48px,5vw,68px)}
-body #rounds .rd-logos {--mark-size:clamp(40px,3.7vw,54px)}
-body :is(.auth-logos,.brand-marks,#rounds .rd-logos)>img {
- box-sizing:border-box;width:calc(var(--mark-size)*1.85);height:var(--mark-size);
- object-fit:contain;display:block;background:white;border:0;border-radius:0;
- box-shadow:none;padding:0;margin:0;flex:none;
+body .auth-logos {font-size:clamp(44px,4.3vw,62px)}
+body #rounds .rd-logos {padding:.15em .32em;border-radius:.35em}
+.mark-imed,.mark-ilr {display:block;position:relative;overflow:hidden;flex:none}
+.mark-imed {width:2.6em;height:.74em}
+.mark-ilr {width:2.2em;height:1.02em}
+body :is(.auth-logos,.brand-marks,.rd-logos) :is(.mark-imed,.mark-ilr) img {
+ position:absolute;max-width:none;max-height:none;padding:0;border:none;background:none;border-radius:0;
+ box-shadow:none;object-fit:fill;margin:0;height:auto;width:102.61%;left:0;top:-6.9%;
 }
-body :is(.auth-logos,.brand-marks,#rounds .rd-logos)>img:first-child {
- padding-inline:calc(var(--mark-size)*.21);
-}
-body :is(.auth-logos,.brand-marks,#rounds .rd-logos)>img+img {
- border-left:1px solid #dce5e2;padding-bottom:0;object-position:center 40%;
-}
-@media(max-width:680px){body .brand-marks {--mark-size:31px}}
-
+body :is(.auth-logos,.brand-marks,.rd-logos) .mark-ilr img {width:126.64%;left:-12.12%;top:-37%}
+@media(max-width:680px){body .brand-marks{font-size:24px}}
 /* Workbench and learning hub share the current skin's surface and contrast tokens. */
-body[data-skin=mint] {
- --ink:#203d38;--soft-ink:#526e68;--wash:#f3f8f6;--paper:#fff;--edge:#cfdfd9;
- --candy:#d9f1e9;--candy-2:#fbe3ac;--cyan:#187d70;--shadow:#dce8e3;
-}
 body[data-skin] {
  --study-accent:color-mix(in srgb,var(--cyan) 45%,#153e3a);
  --study-line:color-mix(in srgb,var(--edge) 68%,var(--paper));
@@ -274,21 +266,25 @@ body[data-skin] .app .tabs button.selected {background:var(--paper);color:var(--
 body[data-skin] #rounds .rd-content {max-width:1210px}
 body[data-skin] #rounds .rd-heading {margin-bottom:clamp(16px,3vh,28px)}
 #rounds .study-hero {
- display:flex;align-items:center;justify-content:space-between;isolation:isolate;overflow:hidden;
- position:relative;gap:18px;padding:clamp(22px,3.5cqw,42px);border-radius:18px;
- background:linear-gradient(115deg,#103e3c,#16685f 67%,#298678);color:#fff
+ display:flex;align-items:center;isolation:isolate;overflow:hidden;position:relative;
+ min-height:clamp(255px,30cqw,340px);padding:clamp(22px,3.5cqw,42px);
+ border:2px solid #27676566;border-radius:28px;background:var(--map-sky);color:#16434a;
+ box-shadow:0 6px 0 #29565a29;
 }
-body[data-skin]:not([data-skin=mint]) #rounds .study-hero {background:linear-gradient(115deg,#193238,var(--study-accent))}
-#rounds .study-hero:before {content:"";position:absolute;inset:0;z-index:-1;background:repeating-radial-gradient(circle at 83% 53%,transparent 0 33px,#ffffff12 34px 35px);mask-image:linear-gradient(90deg,transparent 35%,black)}
-#rounds .study-hero>div:first-child {max-width:65%}
-#rounds .study-kicker {color:#c0f0e5;font-size:14px;font-weight:600}
-#rounds .study-hero h2 {font-size:clamp(24px,3.4cqw,38px);line-height:1.35;color:white;margin:9px 0}
-#rounds .study-hero p {color:#e4f4ef;font-size:clamp(14px,1.6cqw,17px);line-height:1.7;margin:0 0 20px}
-#rounds .study-hero button {display:inline-flex;align-items:center;gap:18px;background:#ffda8d;color:#49340e;padding:11px 20px;border:0;border-radius:10px;font-size:16px;font-weight:700}
-#rounds .study-hero button:hover {background:#ffe5b2}
+#rounds .study-hero .rd-land {position:absolute;inset:0 0 0 auto;width:83%;height:100%;mask-image:linear-gradient(90deg,transparent 7%,#000 48%);z-index:-2}
+#rounds .study-hero>div:first-child {max-width:48%;z-index:1}
+#rounds .study-hero:before {content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--map-sky) 0 26%,transparent 63%);z-index:-1}
+#rounds .study-kicker {display:inline-block;color:#194a48;background:#ffffffe0;border-radius:16px;padding:6px 12px;font-size:14px;font-weight:700}
+#rounds .study-hero h2 {font-size:clamp(24px,3.45cqw,40px);line-height:1.35;color:#153e49;margin:12px 0 8px;font-weight:900}
+#rounds .study-hero p {color:#234c56;font-size:clamp(14px,1.65cqw,17px);line-height:1.65;margin:0 0 20px}
+body #rounds .study-hero button {display:inline-flex;align-items:center;gap:20px;background:#ffda75;color:#523610;padding:11px 22px;border:2px solid #b67625;border-radius:16px;font-size:17px;font-weight:800;box-shadow:0 4px 0 #b77729}
+#rounds .study-hero button:hover {background:#ffe5a3;transform:translateY(-2px)}
 .study-hero button svg,.recent-list svg {width:18px;height:18px}
-.study-mascot {width:26%;display:grid;place-items:center}
-.study-mascot svg {width:clamp(100px,17cqw,176px);max-width:100%;filter:drop-shadow(0 10px 16px #002b3238)}
+.map-progress {position:absolute;right:22px;bottom:18px;display:flex;gap:10px}
+.map-progress span {position:relative;display:grid;place-items:center;background:#edf7f8;color:#45616d;font-weight:800;border-radius:50%;width:28px;height:28px;border:2px solid #fff;box-shadow:0 3px 0 #13364455}
+.map-progress span+span:before {content:"";position:absolute;right:100%;height:3px;width:14px;background:white;z-index:-1}
+.map-progress span.here {color:#5b3b0b;background:#ffdb65;transform:scale(1.2)}
+.map-progress span.passed {background:#29866f;color:white}
 #rounds .study-section {font-size:19px;font-weight:700;color:var(--ink);margin:26px 0 13px}
 #rounds .rd-entries {margin:0;min-height:0;max-width:none;gap:18px;padding:0;grid-template-columns:repeat(2,minmax(0,1fr))}
 body #rounds .rd-entries button[data-action],#rounds .recent-list button {
@@ -321,7 +317,7 @@ body[data-skin] .app main .viewer :is(.viewer-head,.measurement-tools,.practice-
  border:1px solid #45606a;background:#243f49;color:#eef8f8;box-shadow:none;border-radius:7px
 }
 body[data-skin] .app main .viewer :is(.viewer-head,.measurement-tools,.practice-tools,.localization-tools,.tools) :is(button:hover,button[aria-pressed=true]) {background:#286d6b;color:white}
-body[data-skin] .viewer :is(#measureHint,#localizationProgress,#practiceStatus,.view-label,.viewer-head strong,.slice-control span,.tools label) {color:#c9dfe3}
+body[data-skin] .viewer :is(#measureHint,#localizationProgress,#practiceStatus,.view-label,.slice-control span,.tools label) {color:#c9dfe3}
 body[data-skin] .app main #ctStep {background:#203f47;border-color:#39535c}
 body[data-skin] .app main #ctStep p {color:#effafa}
 body[data-skin] .app main #ctStep #advance {background:#ffda8d;color:#443013;border:0}
@@ -354,3 +350,76 @@ body[data-skin] .app .viewer #measureValue {background:transparent;color:#d2e3e8
 body[data-skin] .app main .viewer #viewport {border:0}
 body[data-skin] #reportContent :is(#goDiagnosis,#submitLesson) {position:sticky;bottom:0;z-index:2;box-shadow:0 0 0 7px var(--paper);background:var(--study-accent);color:white;border:0}
 body[data-skin] .app #reportContent .report-paper {box-shadow:none;border:1px solid var(--study-line);border-radius:12px}
+
+/* Illustrated training station */
+.game-name,body[data-skin] .brand-caption,body[data-skin] .auth-kicker {
+ font-weight:800;letter-spacing:.035em;line-height:1.4
+}
+.game-name {font-size:clamp(13px,1.1vw,17px);color:var(--ink);margin-bottom:3px}
+.lb-root .lb-topbar {flex-wrap:wrap}
+.lb-root .lb-topbar .game-name {color:var(--lb-text,var(--ink))}
+body[data-skin] .brand-caption {display:block!important;letter-spacing:0!important;font-size:clamp(13px,1.08vw,17px)!important}
+body[data-skin] #rounds {background-color:var(--wash);background-image:radial-gradient(color-mix(in srgb,var(--edge) 33%,transparent) 1.3px,transparent 1.3px);background-size:22px 22px}
+body[data-skin] #rounds .rd-heading {margin-bottom:18px}
+#rounds .rd-heading h1 {font-size:clamp(23px,3cqw,32px);font-weight:900}
+body[data-skin] #rounds .rd-entries button[data-action] {
+ border-radius:24px;border:2px solid var(--edge);background:linear-gradient(115deg,color-mix(in srgb,var(--candy) 66%,var(--paper)),var(--paper) 72%);
+ box-shadow:0 5px 0 var(--shadow);padding:clamp(16px,2.3cqw,28px);transition:transform .16s,box-shadow .16s
+}
+body[data-skin] #rounds .rd-entries button[data-action=read] {background:linear-gradient(115deg,color-mix(in srgb,#81c7ff 40%,var(--paper)),var(--paper) 75%);border-color:color-mix(in srgb,#6d9ccd 70%,var(--edge))}
+#rounds .rd-entry-art {width:36%;max-height:138px}
+#rounds .rd-entry-label svg {color:white;background:#317862;width:34px;height:34px}
+#rounds [data-action=read] .rd-entry-label svg {background:#3f74ab}
+#rounds .study-section:before {content:'✦';margin-right:8px;color:#d58927}
+#rounds .study-recent>p {background:var(--paper);border:2px dashed var(--edge);border-radius:18px}
+body[data-skin] #rounds .rd-entries button[data-action]:active,body #rounds .study-hero button:active {transform:translateY(3px);box-shadow:none}
+body[data-skin] #rounds :is(.rd-case,.rd-panel,.rd-road button),body[data-skin] .app :is(.panel,header) {border:2px solid var(--edge);border-radius:20px;box-shadow:0 4px 0 var(--shadow)}
+body[data-skin] .app .panel-heading {background:var(--candy);border-bottom:2px solid var(--edge)}
+body[data-skin] .app main .viewer {border-color:#396566}
+body[data-skin] .app main .viewer .viewer-head {background:var(--candy);color:var(--ink);border-bottom:2px solid var(--edge)}
+body[data-skin] .app main .viewer .viewer-head strong {color:var(--ink);font-weight:800}
+body[data-skin] .app main .viewer .viewer-head button {background:var(--paper);border-color:var(--edge);color:var(--ink)}
+body[data-skin] #reportContent .doctor-speech {position:relative;background:var(--wash);border:2px solid var(--edge);border-radius:17px 18px 18px 4px;padding:12px;box-shadow:0 3px 0 var(--shadow)}
+body[data-skin] #reportContent .doctor-portrait {width:74px}
+body[data-skin] #reportContent .answer-option {border:2px solid var(--edge);border-radius:15px;box-shadow:0 3px 0 var(--shadow)}
+body[data-skin] #reportContent .answer-option:has(:checked) {box-shadow:inset 0 1px 2px #213a4420;transform:translateY(2px)}
+body[data-skin] #reportContent .answer-options {gap:11px;padding-bottom:5px}
+body[data-skin] #reportContent .question-navigation :is(#questionNext,#confirmVqa),body[data-skin] .app main #ctStep #advance,body[data-skin] #authForm #authSubmit {
+ background:#ffda80;color:#493408;border:2px solid #c48b35;border-radius:14px;box-shadow:0 3px 0 #bd8229;font-weight:800
+}
+body[data-skin] #reportPanel .coach-notes {border:2px solid var(--edge);border-radius:5px 20px 20px;box-shadow:0 3px 0 var(--shadow)}
+body[data-skin] #reportPanel .coach-face {background:var(--candy);border-radius:20px;padding:4px 9px}
+body[data-skin] .app .tabs button.selected {background:var(--paper);box-shadow:0 2px 0 var(--edge)}
+body[data-skin] #authForm {border:3px solid var(--edge);border-radius:30px;box-shadow:0 8px 0 #0e292f55}
+body[data-skin] #authScreen {background-image:radial-gradient(#ffffff16 1.4px,transparent 1.4px),linear-gradient(130deg,#19384b,#24625a);background-size:23px 23px,cover}
+body[data-skin] .auth-kicker {color:#ffe49a}
+@media(prefers-reduced-motion:no-preference){
+ .study-hero .rd-land>g[transform*="rotate"] {animation:trail-bob 3s ease-in-out infinite}
+ .coach-face svg {animation:trail-bob 3.6s ease-in-out infinite}
+ @keyframes trail-bob {50%{translate:0 -4px}}
+}
+@container(max-width:680px){
+ #rounds .study-hero {display:block;padding:20px 20px 145px}
+ #rounds .study-hero>div:first-child {max-width:none}
+ #rounds .study-hero .rd-land {inset:auto 0 0;width:100%;height:160px;mask-image:linear-gradient(transparent,black 38%)}
+ #rounds .study-hero:before {display:none}
+ #rounds .map-progress {right:auto;left:14px;bottom:14px}
+ #rounds .map-progress span {width:21px;height:21px;font-size:12px}
+ #rounds .rd-entry-art {width:26%}
+}
+@media(max-width:850px){
+ .lb-root .lb-topbar .game-name {flex-basis:100%}
+ body .app>header {height:auto;flex-wrap:wrap;gap:6px;padding-block:8px}
+ body .app .brand {gap:6px;flex-wrap:wrap}
+ body .app .brand-caption small {display:none}
+}
+
+@media(max-width:680px) {
+ body[data-skin] .app>header {padding:5px 8px;gap:5px;justify-content:flex-start}
+ body[data-skin] .app>header .brand {flex:1 0 100%;padding-right:43px;gap:5px}
+ body[data-skin] .app>header .brand-caption {font-size:12px!important}
+ body[data-skin] .app>header .brand-marks {font-size:20px}
+ body[data-skin] .app>header :is(.account-bar,button) {font-size:11px;gap:4px}
+ body[data-skin] .app>header button {padding:5px 6px}
+ body[data-skin] .app>header .account-bar {margin-left:auto}
+}

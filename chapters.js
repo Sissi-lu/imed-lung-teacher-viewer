@@ -130,15 +130,16 @@ window.chapters = (() => {
   const recent=(t.recent||[]).map(id=>catalog.find(c=>c.id===id)).filter(Boolean);
   const weak=t.skills.filter(s=>Number.isFinite(s.score)&&s.score<100).sort((a,b)=>a.score-b.score)[0];
   const current=t.levels[stage-1];
-  const title=!stage?'从第一份 CT 影像开始':t.passed===3?'已完成全部等级':current.ready?'准备进阶考核':'继续第 '+stage+' 级训练';
+  const title=!stage?'和小肺一起闯关！':t.passed===3?'已完成全部等级':current.ready?'准备进阶考核':'继续你的阅片挑战';
   const tips=['数一数结节，再结合肺裂和相邻层判断位置。','先找最大截面，测完长径再沿垂直方向测短径。','连续浏览相邻层，分别核对结节数目、形态和边缘。','分开观察胸膜、血管和支气管，再检查有无漏选。','先确认增强和既往检查资料是否齐全，再核对分级。'];
   const advice=!stage?'跟着小肺浏览切片、标记结节，再完成第一道报告题。':weak?
    '建议重点练习「'+escape(weak.label)+'」。'+tips[t.skills.indexOf(weak)]:
    '从阅片到填写报告，提交后可逐题复盘，查看小肺的建议。';
-  return `<section class="study-hero">
-   <div><span class="study-kicker">小肺的学习建议${stage?`　·　本级已完成 ${current.count} / 7 例`:""}</span><h2>${title}</h2><p>${advice}</p>
+  return `<section class="study-hero" style="--map-sky:${palettes[stage][0]}">
+   <div><span class="study-kicker">${stage?'Lv.'+stage+' · '+stories[stage][1]:'序章 · 初到影像站'}${stage?`　·　本级已完成 ${current.count} / 7 例`:""}</span><h2>${title}</h2><p>${advice}</p>
    <button data-action="resume">${!stage?'开始示例':t.passed===3?'回顾训练':current.ready?'查看考核':'继续训练'} ${icon('arrow')}</button></div>
-   <div class="study-mascot" aria-hidden="true">${robotSVG.replaceAll('id="','id="hub-').replaceAll('url(#','url(#hub-')}</div>
+   ${scene(stage)}
+   <div class="map-progress" aria-label="关卡进度">${stories.map(([name],i)=>`<span class="${i===stage?'here':i<stage?'passed':''}">${i<stage?'✓':i||'★'}</span>`).join('')}</div>
   </section>
   <h2 class="study-section">学习模块</h2>
   <nav class="rd-entries" aria-label="选择学习模块">

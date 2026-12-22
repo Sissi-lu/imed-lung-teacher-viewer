@@ -178,8 +178,8 @@ window.rounds = (() => {
  function renderContent(){
   const main=root.querySelector('.rd-content');
   main.innerHTML=`<div class="rd-heading">
-    <div class="rd-title">${reading?'<button data-action="hub">← 首页</button>':''}<h1 tabindex="-1">${reading?'阅片练习':'影像训练'}</h1></div>
-    <div class="rd-logos"><img src="assets/lab-emblem.png" alt="iMed 实验室队徽"><img src="assets/eilr-logo.png" alt="EILR"></div>
+    <div class="rd-title">${reading?'<button data-action="hub">← 首页</button>':''}<div><div class="game-name">EI · 放射科规培生教学游戏</div><h1 tabindex="-1">${reading?'阅片练习':'影像训练'}</h1></div></div>
+    <div class="rd-logos"><span class="mark-imed"><img src="assets/lab-emblem.png" alt="iMED"></span><span class="mark-ilr"><img src="assets/eilr-logo.png" alt="ILR"></span></div>
    </div>${reading?readingView():window.chapters.portal(provider.training,provider.catalog,activeLevel())}`;
  }
  function render(){
