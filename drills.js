@@ -3,13 +3,6 @@
 window.focusDrills = (() => {
   const sheets = new Map();
   const images = new Map();
-  const groups = [
-    ['定位与定性',['density','location']],
-    ['数目与尺寸',['measure']],
-    ['病灶表型',['shape','boundary','lobulation','spiculation','cavity']],
-    ['邻近征象',['贴邻胸膜','胸膜牵拉','血管集束','空气支气管征']],
-    ['病灶分级',['risk','screening','enhance']]
-  ];
   const measurement = {field:'measure',label:'数目与径线测量',count:10};
   async function measurementSheet(){
     const key='learning:drills:measure-v1';
@@ -40,7 +33,8 @@ window.focusDrills = (() => {
       return {id:'m'+i,preview:canvas.toDataURL('image/jpeg').split(',')[1],lobe:'示意图',
         answer:options[choice],reason:'共 '+count+' 枚，最大病灶横跨 '+w+' 格，纵跨 '+h+' 格。'};
     });
-    return {key,progress,items,options,categories:[]};
+    const {categories}=await sheet('density');
+    return {key,progress,items,options,categories};
   }
   const prompts = {
     measure:'图中有几枚病灶？最大病灶的长径和短径是多少？',
@@ -180,8 +174,7 @@ window.focusDrills = (() => {
     }
     if (!host.isConnected) return;
     const {items,answers,options} = data;
-    const active=groups.find(([,fields])=>fields.includes(field));
-    const categories=[...data.categories,measurement].filter(c=>active[1].includes(c.field));
+    const categories=[...data.categories,measurement];
     const label = categories.find(c=>c.field===field).label;
     const total = items.length;
     const completed = items.filter(q=>options.includes(answers[q.id])).length;
@@ -189,9 +182,6 @@ window.focusDrills = (() => {
     if (index === null) {
       host.innerHTML = `
         <div class="fd-row fd-title"><h1 tabindex="-1">能力训练</h1>${fromCase?'':back('课程目录')}</div>
-        <nav class="fd-fields" aria-label="选择能力模块">${groups.map(([name,fields])=>
-          `<button data-field="${fields[0]}" aria-pressed="${active[0]===name}">${name}</button>`
-        ).join('')}</nav>
         <nav class="fd-fields" aria-label="选择考点">${categories.map(c=>`
           <button data-field="${html(c.field)}" aria-pressed="${field===c.field}">${html(c.label)}<small>${c.count} 题</small></button>
         `).join('')}</nav>
@@ -281,5 +271,5 @@ window.focusDrills = (() => {
     if(previous)previous.onclick=()=>history.back();
     host.querySelector('h1').focus({preventScroll:true});
   }
-  return {mount,groups};
+  return {mount};
 })();
