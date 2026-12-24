@@ -650,7 +650,7 @@
   };
   function readingCheck(group) {
     const check=readingChecks[group];
-    return check ? `<details class="lb-disclosure"><summary>试着辨一辨</summary><p>${check[0]}</p><details><summary>查看辨别依据</summary><p>${check[1]}</p></details></details>` : '';
+    return check ? `<details class="lb-disclosure"><summary>练一练</summary><p>${check[0]}</p><details><summary>查看辨别依据</summary><p>${check[1]}</p></details></details>` : '';
   }
   const atlasLessons = [
     [[2,'从两个位置确认两个目标','先找 A 和 B 中圈出的病灶，再分别记录位置。原文说明它们位于不同部位。单靠面板数无法判断结节数。'],[12,'多发时如何选定描述对象','逐个辨认 A、B、C 中的三个目标，再选一个持续描述。测量和形态字段都应归属于选中的同一病灶。']],
@@ -939,7 +939,7 @@
     const chapter = chapters[chapterIndex];
     return `<section class="lb-course-intro">
       <div><span class="lb-course-label">${icon('book')} 新手教程</span><h1 tabindex="-1">基础知识学习</h1>
-      <p>每课先跟着示例读片，再独立答题，最后对照解析回顾。</p>
+      <p>每课先跟着题库中的影像读片，再独立答题，最后对照解析回顾。</p>
       <div class="lb-study-actions"><button class="lb-button" data-action="${resume ? 'resume-topic' : 'topic'}" data-topic="${suggested?.id || topics[0].id}">
         ${!suggested ? '从头复习' : resume ? '继续练习' : saved.viewed.includes(suggested.id) ? '继续学习' : '开始学习'} · ${(suggested || topics[0]).title} ${icon('arrow')}</button>
       ${window.resultProvider?.training?drillButton():''}</div></div>
@@ -977,11 +977,11 @@
     const isRads = topicId === 'report-topic-8';
     const last = exampleIndex === examples.length-1;
     return `<div class="lb-lesson-heading"><h1 tabindex="-1">${topic.title}</h1>
-      <p>${isRads ? '按 ACR v2022 学三步：先认识类别，再跟着算一例，最后自己判一例。' : topic.subtitle}</p></div>
+      <p>${isRads ? '按 ACR v2022 学三步：先认识类别，再跟着算一题，最后自己判一题。' : topic.subtitle}</p></div>
       <div class="lb-lesson-controls">
-        <label class="lb-example-picker">${isRads?'步骤':'示例'} ${exampleIndex+1} / ${examples.length}<select id="learningExamplePicker" aria-label="选择学习示例">${examples.map((item,i)=>`<option value="${i}" ${i===exampleIndex?'selected':''}>${html(item.objective)}</option>`).join('')}</select></label>
-        <div class="lb-example-turn"><button class="lb-text-button" data-action="prev-example" ${exampleIndex===0?'disabled':''}>← ${isRads?'上一步':'上一例'}</button>
-        <button class="lb-button" data-action="${last?'topic-practice':'next-example'}">${last?'本课练习 · '+questions.length+' 题':isRads?['跟着算一例','自己判一例'][exampleIndex]:'下一例'} ${icon('arrow')}</button></div>
+        <label class="lb-example-picker">${isRads?'步骤':'题'} ${exampleIndex+1} / ${examples.length}<select id="learningExamplePicker" aria-label="选择本届题库">${examples.map((item,i)=>`<option value="${i}" ${i===exampleIndex?'selected':''}>${html(item.objective)}</option>`).join('')}</select></label>
+        <div class="lb-example-turn"><button class="lb-text-button" data-action="prev-example" ${exampleIndex===0?'disabled':''}>← ${isRads?'上一步':'上一题'}</button>
+        <button class="lb-button" data-action="${last?'topic-practice':'next-example'}">${last?'本课练习 · '+questions.length+' 题':isRads?['跟着算一题','自己判一题'][exampleIndex]:'下一题'} ${icon('arrow')}</button></div>
       </div>
       ${example.classification ? radsSelector() : ''}
       <div class="lb-detail-grid lb-focused-lesson ${example.classification?'lb-rads-lesson':''}">
@@ -1094,12 +1094,12 @@
       <div class="lb-body">
         ${bank && !focused && page !== 'overview' ? `<div class="lb-course-nav">
         <nav class="lb-breadcrumb" aria-label="当前位置"><button data-action="overview">← 课程目录</button><span>/</span><span>${chapters[chapterIndex].title}</span></nav>
-        <nav class="lb-stage-nav" aria-label="本课学习流程">${['学习示例','本课练习','练习小结'].map((label,i)=>`<button data-action="${['examples','topic-practice','lesson-summary'][i]}" ${i===step?'aria-current="step"':''}><span>${i+1}</span>${label}</button>`).join('')}</nav></div>` : ''}
+        <nav class="lb-stage-nav" aria-label="本课学习流程">${['本届题库','本课练习','练习小结'].map((label,i)=>`<button data-action="${['examples','topic-practice','lesson-summary'][i]}" ${i===step?'aria-current="step"':''}><span>${i+1}</span>${label}</button>`).join('')}</nav></div>` : ''}
         ${content}
         <div class="lb-footer"><span>◈ LUNG LAB <span>/</span> 基础知识学习</span></div>
       </div>
     </div>
-    ${current ? `<dialog class="lb-zoom-dialog" aria-label="教学图像预览"><div class="lb-image-header"><strong>${current.number || displayNumbers[current.id]} · ${current.imagePlaceholder ? '占位图' : current.caseFacts ? '教学 CT' : (current.atlas || current.branchLesson) ? '学习示例' : page === 'detail' || showAnswer ? '答案图' : '题图'}</strong><button class="lb-text-button" data-action="close-zoom" autofocus>关闭 ✕</button></div>${current.classification ? '<div class="lb-rads-gallery" data-rads-zoom></div>' : studyImage(current, page === 'detail' || showAnswer)}</dialog>` : ''}`;
+    ${current ? `<dialog class="lb-zoom-dialog" aria-label="教学图像预览"><div class="lb-image-header"><strong>${current.number || displayNumbers[current.id]} · ${current.imagePlaceholder ? '占位图' : current.caseFacts ? '教学 CT' : (current.atlas || current.branchLesson) ? '本届题库' : page === 'detail' || showAnswer ? '答案图' : '题图'}</strong><button class="lb-text-button" data-action="close-zoom" autofocus>关闭 ✕</button></div>${current.classification ? '<div class="lb-rads-gallery" data-rads-zoom></div>' : studyImage(current, page === 'detail' || showAnswer)}</dialog>` : ''}`;
     if (focused) window.focusDrills.mount(root.querySelector('#focusDrills'),drill,changeDrill,html);
     if (inHub) root.parentElement.scrollTop = 0;
     else window.scrollTo(0, 0);
