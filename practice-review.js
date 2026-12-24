@@ -106,7 +106,7 @@ window.practiceReview = (() => {
 window.mountStudyGuide = function() {
  const guide=document.createElement('aside');
  guide.className='coach-page study-guide';
- guide.innerHTML=`<div class="coach-face">${$('#botButton').innerHTML}<div><b>小肺助手</b><div class="coach-intro"></div></div></div>
+ guide.innerHTML=`<div class="coach-face">${$('#botButton').innerHTML}<div><b>EI肺助手</b><div class="coach-intro"></div></div></div>
   <div class="coach-scroll"><div class="coach-notes">
   <div><b>观察提示</b><span></span></div></div><p class="study-count"></p></div>`;
  $('#reportPanel').append(guide);

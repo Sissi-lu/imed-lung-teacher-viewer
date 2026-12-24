@@ -25,6 +25,7 @@ class Store:
         with self.db() as db:
             db.executescript('''
             CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, username TEXT UNIQUE, salt TEXT, password TEXT, role TEXT);
+            CREATE TABLE IF NOT EXISTS feedback(id INTEGER PRIMARY KEY, user_id TEXT NOT NULL, message TEXT NOT NULL, created REAL NOT NULL);
             CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user_id TEXT, csrf TEXT, expires REAL);
             CREATE TABLE IF NOT EXISTS progress(user_id TEXT, key TEXT, value TEXT, revision INTEGER, PRIMARY KEY(user_id,key));
             CREATE TABLE IF NOT EXISTS records(id TEXT PRIMARY KEY, user_id TEXT, case_id TEXT, name TEXT, mode TEXT, started REAL, seconds REAL DEFAULT 0, snapshot TEXT, revision INTEGER DEFAULT 0, ended INTEGER DEFAULT 0);
@@ -144,6 +145,27 @@ class Store:
                 db.execute('UPDATE records SET snapshot=?,revision=? WHERE id=?', (json.dumps(data['value']),revision,rid))
             db.execute('UPDATE records SET seconds=max(seconds,?),ended=? WHERE id=?', (seconds,int(bool(data.get('ended'))),rid))
         return dict(revision=revision)
+
+    def submit_feedback(self, user, message):
+        if not isinstance(message, str) or not 1 <= len(message.strip()) <= 2000:
+            raise ApiError('请填写 1 至 2000 字的反馈内容')
+        with self.db() as db:
+            db.execute('INSERT INTO feedback(user_id,message,created) VALUES(?,?,?)',
+                       (user['id'], message.strip(), time.time()))
+        return {'ok': True}
+
+    def feedback_list(self, user, before):
+        if user['role'] != 'admin':
+            raise ApiError('需要管理员身份', 403)
+        if not before.isdigit() or len(before) > 18:
+            raise ApiError('无效的分页参数')
+        with self.db() as db:
+            rows = db.execute("""
+                SELECT f.id, u.username, f.message, f.created
+                FROM feedback f JOIN users u ON f.user_id=u.id
+                WHERE ?=0 OR f.id < ? ORDER BY f.id DESC LIMIT 21
+            """, (int(before), int(before))).fetchall()
+        return {'items': [dict(row) for row in rows[:20]], 'more': len(rows)>20}
 
     def records(self, user, query='', page=0):
         if user['role'] != 'admin':

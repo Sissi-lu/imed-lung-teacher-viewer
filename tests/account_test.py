@@ -75,6 +75,29 @@ class AccountTest(unittest.TestCase):
         self.assertEqual(self.request('/api/cases/23/meta',session=teacher,headers=headers)[0],403)
         self.assertEqual(self.request('/api/cases/80/meta',session=student,headers=headers)[0],403)
 
+    def test_feedback(self):
+        a,b=self.user('alice'),self.user('bob')
+        path='/api/feedback'
+        inbox='/api/admin/feedback'
+        self.assertEqual(self.request(path,dict(message='x'))[0],401)
+        self.assertEqual(self.request(path,dict(message='x'),headers={'Cookie':a[0]})[0],403)
+        for value in ['  ','a'*2001,None]:
+            self.assertEqual(self.request(path,dict(message=value),a)[0],400)
+        for session in [a,b]:
+            self.assertEqual(self.request(path,dict(message='  练习反馈  ',username='fake'),session)[0],200)
+            self.assertEqual(self.request(inbox,session=session)[0],403)
+        self.store.create_user('teacher','password123','admin')
+        _,user,cookie=self.request('/api/auth/login',dict(username='teacher',password='password123'))
+        admin=(cookie.split(';')[0],user)
+        rows=self.request(inbox,session=admin)[1]['items']
+        self.assertEqual([r['username'] for r in rows],['bob','alice'])
+        self.assertEqual(rows[0]['message'],'练习反馈')
+        for i in range(20):
+            self.store.submit_feedback(a[1],str(i))
+        page=self.request(inbox,session=admin)[1]
+        self.assertTrue(page['more'])
+        self.assertEqual(self.request(inbox+'?before='+str(page['items'][-1]['id']),session=admin)[1]['items'],rows)
+
     def test_auth_csrf_and_private_resources(self):
         self.assertEqual(self.request('/api/cases/30/meta')[0],401)
         a=self.user('alice');b=self.user('bob')

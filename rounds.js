@@ -428,11 +428,85 @@ window.rounds = (() => {
    $('.blackboard').append(b);
   }
  }
+ function openFeedback(inbox){
+  const dialog=document.createElement('dialog');
+  dialog.className='ei-feedback';
+  dialog.setAttribute('aria-labelledby','eiFeedbackTitle');
+  dialog.innerHTML=`<div class="dialog-head"><h2 id="eiFeedbackTitle">${inbox?'全部反馈':'意见反馈'}</h2>
+   <button type="button" data-close aria-label="关闭">×</button></div>
+   ${inbox?'<section></section><button data-more>加载更多</button>':
+    '<form><label>反馈内容<textarea rows="6" maxlength="2000" required placeholder="遇到了什么问题？你希望我们怎样改进？"></textarea></label><p>管理员可查看你的用户名和反馈内容。请勿填写患者姓名、检查号等隐私信息。</p><button type="submit">提交反馈</button></form>'}
+   <p role="status" aria-live="polite"></p>`;
+  document.body.append(dialog);
+  const status=dialog.querySelector('[role=status]');
+  dialog.querySelector('[data-close]').onclick=()=>dialog.close();
+  dialog.onclose=()=>dialog.remove();
+  dialog.showModal();
+  if(!inbox){
+   const form=dialog.querySelector('form');
+   const input=form.querySelector('textarea');
+   const submit=form.querySelector('button');
+   input.focus();
+   form.onsubmit=async event=>{
+    event.preventDefault();
+    if(submit.disabled)return;
+    const message=input.value.trim();
+    if(!message){status.textContent='请先填写反馈内容。';input.focus();return}
+    input.readOnly=submit.disabled=true;
+    status.textContent='正在提交…';
+    try{
+     await account.request('/api/feedback',{message});
+     form.hidden=true;
+     status.textContent='反馈已提交，感谢你的建议！';
+     dialog.querySelector('[data-close]').focus();
+    }catch(error){
+     input.readOnly=submit.disabled=false;
+     status.textContent=error.message;
+    }
+   };
+   return;
+  }
+  const list=dialog.querySelector('section');
+  const more=dialog.querySelector('[data-more]');
+  let before=0;
+  more.onclick=async()=>{
+   more.disabled=true;
+   status.textContent='正在读取反馈…';
+   try{
+    const page=await account.request('/api/admin/feedback?before='+before);
+    for(const item of page.items){
+     const card=document.createElement('article');
+     const title=document.createElement('strong');
+     title.textContent=item.username+' · '+new Date(item.created*1000).toLocaleString('zh-CN');
+     const content=document.createElement('p');
+     content.textContent=item.message;
+     card.append(title,content);
+     list.append(card);
+     before=item.id;
+    }
+    more.hidden=!page.more;
+    status.textContent=before?'':'暂无反馈。';
+   }catch(error){
+    status.textContent=error.message;
+    more.textContent='重试';
+   }finally{more.disabled=false}
+  };
+  more.click();
+ }
+ function feedbackAction(inbox){
+  const button=document.createElement('button');
+  button.type='button';
+  button.textContent=inbox?'查看反馈':'意见反馈';
+  button.onclick=()=>openFeedback(inbox);
+  return button;
+ }
  provider.ready.then(()=>{
   if(!provider.training)return;
   document.body.classList.add('has-rounds');
   document.body.append(tip);
-  sidebarActions=[...document.querySelectorAll('.launch-nav .account-bar button')];
+  sidebarActions=[feedbackAction(false)];
+  if(account.user.role==='admin')sidebarActions.push(feedbackAction(true));
+  sidebarActions.push(...document.querySelectorAll('.launch-nav .account-bar button'));
   try{
    const saved=JSON.parse(localStorage.getItem(pref()));
    width=fitWidth(saved?.width);folded=mobile.matches||!!saved?.folded;

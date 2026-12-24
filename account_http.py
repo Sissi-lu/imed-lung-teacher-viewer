@@ -70,6 +70,9 @@ class AccountHandler:
                     if key.startswith('rounds:'):
                         raise ApiError('请使用训练页',403)
                 return self.send_json(self.store.get_progress(self.user,key))
+            if path=='/api/admin/feedback':
+                before=parse_qs(urlsplit(self.path).query).get('before',['0'])[0]
+                return self.send_json(self.store.feedback_list(self.user,before))
             if path=='/api/admin/play-records':
                 q=parse_qs(urlsplit(self.path).query)
                 return self.send_json(self.store.records(self.user,q.get('q',[''])[0],int(q.get('page',['0'])[0])))
@@ -104,6 +107,8 @@ class AccountHandler:
                     db.execute('DELETE FROM sessions WHERE token=?',(hashlib.sha256(self.token.encode()).hexdigest(),))
                 self._cookie='lung_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0'
                 return self.send_json({'ok':True})
+            if path=='/api/feedback':
+                return self.send_json(self.store.submit_feedback(self.user,self.body().get('message')))
             if path=='/api/uploads':
                 return self.upload()
             if path=='/api/progress':

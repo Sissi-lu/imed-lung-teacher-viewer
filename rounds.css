@@ -499,3 +499,21 @@ body #rounds .study-hero p button.skill-link {
   min-height:0; width:auto; transform:none;
 }
 #focusDrills nav.fd-fields + nav.fd-fields {margin-top:14px}
+
+#rounds .rd-actions button {flex:1 0 42%;white-space:nowrap}
+dialog.ei-feedback {
+ width:min(92vw,540px);max-height:80dvh;overflow:auto;padding:24px;
+ background:var(--paper,#fff);color:var(--ink,#264c49);border:1px solid var(--edge,#bdd8ce);
+ border-radius:22px;box-shadow:0 20px 72px #132f4038;
+}
+.ei-feedback::backdrop {background:#102e416b}
+.ei-feedback h2 {margin:0;font-size:22px}
+.ei-feedback form {margin-top:18px}
+.ei-feedback textarea {display:block;width:100%;box-sizing:border-box;resize:vertical;margin-top:8px;padding:12px;
+ font:inherit;line-height:1.6;color:inherit;border-radius:12px;border:1px solid var(--edge);background:var(--wash)}
+.ei-feedback p {font-size:14px;line-height:1.65}
+.ei-feedback article {margin:14px 0;padding:16px;border-radius:14px;background:var(--wash);overflow-wrap:anywhere}
+.ei-feedback article p {white-space:pre-wrap;margin:8px 0 0}
+.ei-feedback button {border-radius:12px;padding:9px 16px;background:#27695c;color:white;border:none;cursor:pointer}
+.ei-feedback [data-close] {font-size:20px;padding:4px 12px}
+.ei-feedback [hidden],.ei-feedback [role=status]:empty {display:none}
