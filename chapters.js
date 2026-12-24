@@ -166,7 +166,7 @@ window.chapters = (() => {
    ${[['learn','基础知识学习','影像课程 · 随堂练习'],['ability','能力训练','五项能力 · 分项练习'],['read','阅片练习','分级训练 · 考试 · 扩展练习']].map(([action,title,subtitle])=>
     `<button data-action="${action}" aria-label="${title}">
      ${illustration(action)}
-     <span class="rd-entry-label"><span><strong>${title}</strong><span lang="en" class="entry-en">${action==='read'?'Image Reading':action==='ability'?'Skills Training':'Fundamentals'}</span><small>${subtitle}</small></span>${icon('arrow')}</span>
+     <span class="rd-entry-label"><span><strong>${title}</strong><span lang="en" class="entry-en">${action==='read'?'Imaging Reading':action==='ability'?'Skills Training':'Fundamentals'}</span><small>${subtitle}</small></span>${icon('arrow')}</span>
     </button>`).join('')}
   </nav>
   <section class="study-recent"><h2 class="study-section">最近完成的病例 <small lang="en">Recent Cases</small></h2>

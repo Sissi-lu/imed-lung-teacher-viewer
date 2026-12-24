@@ -181,7 +181,7 @@ window.rounds = (() => {
     <div class="rd-logos"><img class="combined-logo" src="assets/imed-ilr.svg?v=ilrmed1" alt="ILR · iMED — Education Intelligence for Lung Radiology"></div>
     <div class="game-name">EI · 放射科规培生教学游戏<span class="brand-en" lang="en">EI · Training Game for Radiology Residents</span></div>
    </div>
-   <div class="rd-title">${reading?'<button data-action="hub">← 首页</button>':''}<h1 tabindex="-1">${reading?'阅片练习 <small lang="en">Image Reading</small>':'Imaging'}</h1>
+   <div class="rd-title">${reading?'<button data-action="hub">← 首页</button>':''}<h1 tabindex="-1">${reading?'阅片练习 <small lang="en">Imaging Reading</small>':'Imaging'}</h1>
    </div>${reading?readingView():window.chapters.portal(provider.training,provider.catalog,activeLevel())}`;
  }
  function render(){
