@@ -916,7 +916,7 @@
     return incomplete.find(topic => progressFor(topic.id).answered)
       || incomplete.find(topic => saved.viewed.includes(topic.id)) || incomplete[0];
   }
-  function topicCard(id) {
+  function topicCard(id, index) {
     const topic = topicById(id);
     const questions = groupQuestions(id);
     const {answered,total} = progressFor(id);
@@ -924,7 +924,7 @@
       : studyImage(questions.find(q => q.id === topic.previewId) || questions[0],false,true);
     return `<button class="lb-topic lb-course-card" data-action="topic" data-topic="${id}">
       <div class="lb-card-preview">${preview}</div>
-      <h3>${topic.title}</h3><p>${topic.subtitle}</p>
+      <h3>第${'一二三四五六七八九十'[index]}课 · ${topic.title}</h3><p>${topic.subtitle}</p>
       <div class="lb-topic-foot"><span>练习 ${answered} / ${total}</span><strong>${answered === total ? '复习本课' : saved.viewed.includes(id) ? '继续学习' : '进入本课'} →</strong></div>
     </button>`;
   }
