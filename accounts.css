@@ -79,3 +79,19 @@ body:not(.authenticated)>:not(#authScreen,#skinGallery,#skinPicker,script){displ
 @media(max-width:1180px){
  #recordsDialog[open]{margin-top:max(64px,8vh);max-height:calc(100dvh - 82px)}
 }
+
+#authScreen .auth-kicker {
+  font-size: clamp(22px, 2.5vw, 38px);
+  line-height: 1.35;
+  letter-spacing: normal;
+  margin: 0 0 20px;
+}
+#authScreen .auth-kicker .brand-en {
+  font-size: clamp(16px, 1.45vw, 22px);
+  margin-top: 8px;
+}
+#authForm #authHeading { margin: 0 0 24px; }
+@media (max-width: 760px) {
+  #authScreen .auth-kicker { font-size: clamp(19px, 5.5vw, 26px); margin-bottom: 0; }
+  #authScreen .auth-kicker .brand-en { font-size: 15px; }
+}
