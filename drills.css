@@ -84,3 +84,30 @@
  #focusDrills .fd-choices button{padding:10px 6px;gap:4px}
  #focusDrills .fd-choices b{display:none}
 }
+
+#focusDrills .fd-modules {
+ display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(12px,1.6cqw,22px);margin:26px 0;
+}
+#focusDrills .fd-modules button {
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+ padding:clamp(18px,3cqw,36px) 8px;border-radius:22px;
+ color:var(--ink);background:linear-gradient(165deg,color-mix(in srgb,var(--tone) 18%,var(--paper)),var(--paper) 82%);
+ border:2px solid color-mix(in srgb,var(--tone) 36%,var(--edge));
+ box-shadow:0 5px 0 color-mix(in srgb,var(--tone) 18%,var(--edge));transition:transform .16s;
+}
+#focusDrills .fd-modules button:is(:hover,:focus-visible){transform:translateY(-3px);border-color:var(--tone)}
+#focusDrills .fd-modules svg {width:78%;max-width:152px;color:var(--tone)}
+#focusDrills .fd-modules strong {font-size:clamp(18px,2cqw,23px);line-height:1.4}
+#focusDrills .fd-modules span {font-size:14px;color:var(--soft-ink);font-weight:600}
+@container(max-width:840px){
+ #focusDrills .fd-modules{grid-template-columns:repeat(6,minmax(0,1fr));gap:18px}
+ #focusDrills .fd-modules button{grid-column:span 2}
+ #focusDrills .fd-modules button:nth-child(4){grid-column:2/span 2}
+}
+@container(max-width:550px){
+ #focusDrills .fd-modules{display:flex;flex-direction:column;gap:14px}
+ #focusDrills .fd-modules button{flex-direction:row;justify-content:flex-start;gap:12px;padding:12px 16px}
+ #focusDrills .fd-modules svg{width:20%;max-width:72px}
+ #focusDrills .fd-modules span{margin-left:auto;font-size:12px}
+}
+@container(max-width:340px){#focusDrills .fd-modules span{display:none}}

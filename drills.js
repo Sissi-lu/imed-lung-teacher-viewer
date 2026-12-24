@@ -161,27 +161,59 @@ window.focusDrills = (() => {
   }
 
   const number = n => String(n+1).padStart(2,'0');
+  const modules = [
+    {name:'定位与定性', fields:['density','location'], color:'#318474',
+     art:'<path fill="#fff" d="M56 38Q43 19 29 42T20 85Q23 93 49 80Q56 76 56 62ZM64 38Q77 19 91 42T100 85Q97 93 71 80Q64 76 64 62Z"/><path d="M60 20V43L41 59M60 43L79 59"/><circle cx="84" cy="66" r="12" fill="#ffc57e"/><path d="M84 49v8m0 18v8M67 66h8m18 0h8"/>'},
+    {name:'数目与尺寸', fields:['measure'], color:'#4274ae',
+     art:'<circle cx="42" cy="40" r="18" fill="#fff"/><circle cx="78" cy="29" r="8" fill="#ffc57e"/><g transform="rotate(-24 63 69)"><rect x="17" y="54" width="92" height="29" rx="5" fill="#fff"/><path d="M30 54v14m13-14v8m13-8v14m13-14v8m13-8v14m13-14v8"/></g>'},
+    {name:'病灶表型', fields:['shape','boundary','lobulation','spiculation','cavity'], color:'#8764b4',
+     art:'<path d="M73 71l22 22" stroke-width="14"/><path d="M73 71l22 22" stroke="#ffc57e" stroke-width="7"/><circle cx="51" cy="47" r="33" fill="#fff"/><path fill="#e2ceff" d="M35 44Q32 30 47 32Q61 23 66 41Q77 53 61 60Q52 73 41 61Q27 61 35 44Z"/><circle cx="53" cy="46" r="5" fill="#fff"/>'},
+    {name:'邻近征象', fields:['贴邻胸膜','胸膜牵拉','血管集束','空气支气管征'], color:'#ac6449',
+     art:'<path fill="#fff" d="M50 18Q24 20 17 80Q13 99 40 88L87 74Q107 65 96 44Q77 19 50 18Z"/><path d="M60 23L52 52L32 72M52 52L78 64M54 45L76 37M41 63L34 48"/><circle cx="78" cy="64" r="13" fill="#ffcb8b"/>'},
+    {name:'病灶分级', fields:['risk','screening','enhance'], color:'#497d94',
+     art:'<rect x="24" y="20" width="72" height="76" rx="10" fill="#fff"/><rect x="44" y="12" width="32" height="17" rx="5" fill="#ffc57e"/><path d="M39 47h41M39 60h24M39 73h16"/><circle cx="83" cy="78" r="19" fill="#a8ead7"/><path d="M74 78l6 6 12-13"/>'}
+  ];
+  function moduleMenu(host,view,navigate){
+    host.innerHTML=`<div class="fd-row fd-title"><h1 tabindex="-1">能力训练</h1>
+      ${view.fromCase?'':'<button class="fd-back" data-catalog>← 课程目录</button>'}</div>
+      <nav class="fd-modules" aria-label="选择训练能力">${modules.map((m,i)=>`
+        <button type="button" data-module="${i}" style="--tone:${m.color}">
+          <svg viewBox="0 0 120 110" aria-hidden="true" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+            <circle cx="60" cy="55" r="52" fill="white" opacity=".55" stroke="none"/>${m.art}
+          </svg>
+          <strong>${m.name}</strong><span>进入训练　→</span>
+        </button>`).join('')}</nav>`;
+    const catalog=host.querySelector('[data-catalog]');
+    if(catalog)catalog.onclick=()=>history.back();
+    host.querySelectorAll('[data-module]').forEach(b=>b.onclick=()=>
+      navigate({...view,field:modules[b.dataset.module].fields[0],viaMenu:true}));
+    host.querySelector('h1').focus({preventScroll:true});
+  }
   async function mount(host, view, navigate, html) {
-    const {field,index,fromCase} = view;
+    const {field,index} = view;
+    const active=modules.find(m=>m.fields.includes(field));
+    if(!active)return moduleMenu(host,view,navigate);
+    const menu=()=>view.viaMenu?history.back():navigate({...view,field:'modules',index:null},true);
     host.innerHTML = '<p role="status">正在打开能力题库…</p>';
     let data;
     try {
       data = await sheet(field);
     } catch (error) {
-      host.innerHTML = `<p role="alert">${html(error.message)}</p><button class="lb-button">重试</button>`;
+      host.innerHTML = `<p role="alert">${html(error.message)}</p><button class="lb-button">重试</button> <button class="fd-back" data-menu>← 全部能力</button>`;
+      host.querySelector('[data-menu]').onclick=menu;
       host.querySelector('button').onclick = () => mount(host,view,navigate,html);
       return;
     }
     if (!host.isConnected) return;
     const {items,answers,options} = data;
-    const categories=[...data.categories,measurement];
+    const categories=[...data.categories,measurement].filter(c=>active.fields.includes(c.field));
     const label = categories.find(c=>c.field===field).label;
     const total = items.length;
     const completed = items.filter(q=>options.includes(answers[q.id])).length;
     const back = text => `<button class="fd-back" data-back>← ${text}</button>`;
     if (index === null) {
       host.innerHTML = `
-        <div class="fd-row fd-title"><h1 tabindex="-1">能力训练</h1>${fromCase?'':back('课程目录')}</div>
+        <div class="fd-row fd-title"><h1 tabindex="-1">${active.name}</h1>${back('全部能力')}</div>
         <nav class="fd-fields" aria-label="选择考点">${categories.map(c=>`
           <button data-field="${html(c.field)}" aria-pressed="${field===c.field}">${html(c.label)}<small>${c.count} 题</small></button>
         `).join('')}</nav>
@@ -268,8 +300,8 @@ window.focusDrills = (() => {
       host.querySelector('[data-next]').onclick=()=>index===total-1?history.back():adjacent(1);
     }
     const previous=host.querySelector('[data-back]');
-    if(previous)previous.onclick=()=>history.back();
+    if(previous)previous.onclick=index===null?menu:()=>history.back();
     host.querySelector('h1').focus({preventScroll:true});
   }
-  return {mount};
+  return {mount, entry:skill=>modules[skill]?.fields[0] || 'modules'};
 })();

@@ -334,7 +334,7 @@ window.rounds = (() => {
    if(tab==='test')testMode=d.mode;
    else selections.set(tab==='more'?'extension':level,d.mode);
   }
-  if(d.action==='ability')return study(['density','measure','shape','贴邻胸膜','risk'][Number(d.skill||0)]);
+  if(d.action==='ability')return study(window.focusDrills.entry(d.skill));
   if(d.action==='learn')return study();
   if(d.action==='hub')return nav.backTo('hub');
   if(d.action==='resume'||d.action==='revisit'){

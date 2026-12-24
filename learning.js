@@ -145,7 +145,7 @@
   window.imagingLearning = { openTopic: openLearning, startDrill, restoreView, closeView:returnToWork };
 
   let drill = null;
-  function startDrill(field='density') {
+  function startDrill(field='modules') {
     // Direct links from a case keep its workbench and scroll position intact.
     const fromCase = root.hidden;
     if (fromCase) {
