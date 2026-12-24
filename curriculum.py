@@ -14,10 +14,10 @@ PRACTICE = (('521','45','406','258','263','401','241'),
 CHECKS = (('28','488','208'), ('1','74','442'), ('380','246','500'))
 DENSITY = {'实性': 0, '软组织': 5, '纯磨玻璃': 15, '部分实性': 20}
 QUOTAS = ((8,2,0,0), (5,1,1,3), (3,1,1,5))
-GROUPS = (('lobe','segment','density'), ('long','short','height'),
-          ('count','shape','boundary','lobulation','spiculation','cavity'),
+GROUPS = (('lobe','segment','density'), ('count','long','short','height'),
+          ('shape','boundary','lobulation','spiculation','cavity'),
           SIGNS, ('enhance','comparison','risk'))
-LABELS = ('定位与密度', '尺寸', '数目与病灶表现', '邻近征象', '强化、对比与分级')
+LABELS = ('定位与定性', '数目与尺寸', '病灶表型', '邻近征象', '病灶分级')
 MIN_PRACTICE, MAX_PRACTICE, REQUIRED, PASS = 4, 7, 90, 80
 
 
