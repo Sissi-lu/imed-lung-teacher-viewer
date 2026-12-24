@@ -3,7 +3,7 @@ window.chapters = (() => {
  const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
  const stories=[
   ['示例引导','初到影像站','林医生在等你。跟随引导，完成第一份阅片报告。'],
-  ['初级','林间初诊','山脚诊室开诊了。找到病灶，量准三径，写下所见。'],
+  ['初级','杏林初诊','山脚诊室开诊了。找到病灶，量准三径，写下所见。'],
   ['中级','云雾哨站','山腰送来会诊片。分辨密度，留意含气腔。'],
   ['高级','峰顶会诊','最后一班会诊。勾出模糊的轮廓，核对邻近征象。']
  ];
@@ -75,9 +75,27 @@ window.chapters = (() => {
    <path fill="url(#rdMist)" d="M0 0H344V238H0Z"/>
   </svg>`;
  }
- function illustration(reading){
+ function illustration(action){
   // Both entrance cards share the same 360 x 226 canvas and stroke weight.
-  const subject=reading?`
+  const subject=action==='ability'?`
+   <g stroke="#514778" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="rotate(-7 163 115)">
+     <rect x="65" y="32" width="194" height="164" rx="18" fill="#ac97e1"/>
+     <rect x="77" y="44" width="170" height="139" rx="10" fill="#fffdf6"/>
+     <path fill="#ffe29c" d="M124 55V39Q124 31 133 31H148A14 14 0 0 1 176 31H191Q200 31 200 39V55Z"/>
+     <circle cx="162" cy="31" r="4" fill="#fff" stroke-width="2"/>
+     <g transform="translate(131 112) scale(1.1)" stroke-width="3">
+      <path fill="#ffad9d" d="M-5-14q0-18-11-10-17 11-19 43-1 12 10 7l15-6q5-3 5-12ZM5-14q0-18 11-10 17 11 19 43 1 12-10 7l-15-6Q5 17 5 8Z"/>
+      <path d="M0-32v20L-19 4m19-16L19 4" fill="none"/>
+     </g>
+     <path d="M98 159h66M187 84h40m-40 17h32m-32 17h23" stroke="#b8abdb" stroke-width="6"/>
+    </g>
+    <path d="M229 159l-14 44 23-9 13 14 10-41 13 38 12-18 22 4-24-43" fill="#9984d7"/>
+    <circle cx="255" cy="134" r="51" fill="#ffce72"/>
+    <circle cx="255" cy="134" r="40" fill="#fff4d4" stroke-width="3"/>
+    <path d="M232 133l16 16 30-33" fill="none" stroke-width="15"/>
+    <path d="M232 133l16 16 30-33" fill="none" stroke="#70d9b9" stroke-width="8"/>
+   </g>`:action==='read'?`
    <g stroke="#284967" stroke-width="4" stroke-linejoin="round">
     <path d="M156 158h48l3 30 21 4q6 1 6 8H126q0-7 6-8l21-4Z" fill="#abcfec"/>
     <rect x="66" y="38" width="228" height="137" rx="15" fill="#f6fcff"/>
@@ -147,7 +165,7 @@ window.chapters = (() => {
   <nav class="rd-entries" aria-label="选择学习模块">
    ${[['learn','基础知识学习','影像课程 · 随堂练习'],['ability','能力训练','五项能力 · 分项练习'],['read','阅片练习','分级训练 · 考试 · 扩展练习']].map(([action,title,subtitle])=>
     `<button data-action="${action}" aria-label="${title}">
-     ${action==='ability'?'<svg class="rd-entry-art" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="#fff4d9"/><g fill="none" stroke="#ce783c" stroke-width="7"><circle cx="55" cy="65" r="38"/><circle cx="55" cy="65" r="21"/><path d="M55 65L99 21M82 38V18M82 38H102" stroke-linecap="round"/></g></svg>':illustration(action==='read')}
+     ${illustration(action)}
      <span class="rd-entry-label"><span><strong>${title}</strong><span lang="en" class="entry-en">${action==='read'?'Image Reading':action==='ability'?'Skills Training':'Fundamentals'}</span><small>${subtitle}</small></span>${icon('arrow')}</span>
     </button>`).join('')}
   </nav>

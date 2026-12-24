@@ -491,8 +491,8 @@ body .app .brand-marks {font-size:clamp(31px,4.4dvh,45px)}
 @container (min-width: 850px) {
   body #rounds .rd-entries {grid-template-columns:repeat(3,minmax(0,1fr))}
 }
-body #rounds .rd-entries button[data-action=ability] {background:linear-gradient(115deg,#ffdfaa,var(--paper) 74%);border-color:#dfb67c}
-body #rounds .rd-entries button[data-action=ability] .rd-entry-label svg {background:#a85a24}
+body[data-skin] #rounds .rd-entries button[data-action=ability] {background:linear-gradient(115deg,color-mix(in srgb,#c7afff 48%,var(--paper)),var(--paper) 75%);border-color:color-mix(in srgb,#a28aca 70%,var(--edge))}
+body[data-skin] #rounds .rd-entries button[data-action=ability] .rd-entry-label svg {background:#7554ab}
 body #rounds .study-hero p button.skill-link {
   display:inline; background:none; border:0; padding:0; margin:0; box-shadow:none;
   color:inherit; font:inherit; font-weight:800; text-decoration:underline; text-underline-offset:4px;
