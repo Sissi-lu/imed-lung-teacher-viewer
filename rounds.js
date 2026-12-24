@@ -63,7 +63,7 @@ window.rounds = (() => {
  }
  const help={
   cases:'长径 L（mm）的尺寸分为 1.6 × (30 − L)，限制在 0–40 分。边界模糊 +20，不规则形或楔形 +10，含气腔 +10。实性、软组织、纯磨玻璃、部分实性依次加 0、5、15、20 分。总分低于 25 为初级，25 至不足 50 为中级，50 及以上为高级。',
-  total:'本级五项经验的平均值。至少练完 4 例且达到 90%，或练完 7 例，即可参加进阶考核。示例、考试和专项训练不计经验。',
+  total:'本级五项经验的平均值。至少练完 4 例且达到 90%，或练完 7 例，即可参加进阶考核。示例、考试和能力训练不计经验。',
   skill:'每例每项增加 25% × 正确率²，上限 100%。正确率 80% 时增加 16%。无有效参考的项目不计，重复作答只取每项最好成绩。定位与定性由标注和问答各占一半。'
  };
  const tip=document.createElement('div');
@@ -181,7 +181,7 @@ window.rounds = (() => {
     <div class="rd-logos"><img class="combined-logo" src="assets/imed-ilr.svg?v=ilrmed1" alt="ILR · iMED — Education Intelligence for Lung Radiology"></div>
     <div class="game-name">EI · 放射科规培生教学游戏<span class="brand-en" lang="en">EI · Training Game for Radiology Residents</span></div>
    </div>
-   <div class="rd-title">${reading?'<button data-action="hub">← 首页</button>':''}<h1 tabindex="-1">${reading?'阅片练习':'影像训练'} <small lang="en">${reading?'Image Reading':'Imaging Training'}</small></h1>
+   <div class="rd-title">${reading?'<button data-action="hub">← 首页</button>':''}<h1 tabindex="-1">${reading?'阅片练习 <small lang="en">Image Reading</small>':'Imaging'}</h1>
    </div>${reading?readingView():window.chapters.portal(provider.training,provider.catalog,activeLevel())}`;
  }
  function render(){
@@ -199,11 +199,12 @@ window.rounds = (() => {
   launch.scrollTop=0;
   root.querySelector(reading?'h1':'[data-action=read]').focus({preventScroll:true});
  }
- function study(){
+ function study(field){
   hideTip();
   launch.classList.add('rd-studying');
   launch.append($('#imagingLearning'));
   launch.scrollTop=0;
+  if(field)return window.imagingLearning.startDrill(field);
   return window.imagingLearning.openTopic();
  }
 
@@ -333,6 +334,7 @@ window.rounds = (() => {
    if(tab==='test')testMode=d.mode;
    else selections.set(tab==='more'?'extension':level,d.mode);
   }
+  if(d.action==='ability')return study(window.focusDrills.groups[Number(d.skill||0)][1][0]);
   if(d.action==='learn')return study();
   if(d.action==='hub')return nav.backTo('hub');
   if(d.action==='resume'||d.action==='revisit'){
@@ -415,13 +417,13 @@ window.rounds = (() => {
    $('.blackboard .board-stats').after(div);
   }
   const wrong=draft.evaluation.comparisons.filter(c=>!c.correct);
-  const focused=wrong.find(c=>['density','boundary','shape','cavity','lobulation','spiculation','signs','enhance','risk','lobe','segment'].includes(c.id));
+  const focused=wrong.find(c=>['density','boundary','shape','cavity','lobulation','spiculation','signs','enhance','risk','lobe','segment','count','long','short','height'].includes(c.id));
   if(focused){
    const b=document.createElement('button');
    b.className='lesson-primary';
-   const field=['lobe','segment'].includes(focused.id)?'location':focused.signChecks?.find(c=>!c.correct)?.name||focused.id;
-   const label={location:'肺叶与肺段',risk:'Lu-RADS',enhance:'强化'}[field]||focused.label;
-   b.textContent=label+'专项训练 →';
+   const field=['count','long','short','height'].includes(focused.id)?'measure':['lobe','segment'].includes(focused.id)?'location':focused.signChecks?.find(c=>!c.correct)?.name||focused.id;
+   const label={measure:'数目与尺寸',location:'肺叶与肺段',risk:'Lu-RADS',enhance:'强化'}[field]||focused.label;
+   b.textContent=label+'能力训练 →';
    b.onclick=()=>window.imagingLearning.startDrill(field);
    $('.blackboard').append(b);
   }

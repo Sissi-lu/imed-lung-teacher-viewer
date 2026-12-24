@@ -3,7 +3,47 @@
 window.focusDrills = (() => {
   const sheets = new Map();
   const images = new Map();
+  const groups = [
+    ['定位与定性',['density','location']],
+    ['数目与尺寸',['measure']],
+    ['病灶表型',['shape','boundary','lobulation','spiculation','cavity']],
+    ['邻近征象',['贴邻胸膜','胸膜牵拉','血管集束','空气支气管征']],
+    ['病灶分级',['risk','screening','enhance']]
+  ];
+  const measurement = {field:'measure',label:'数目与径线测量',count:10};
+  async function measurementSheet(){
+    const key='learning:drills:measure-v1';
+    const progress=await account.request('/api/progress?key='+encodeURIComponent(key));
+    const options=['1 枚 · 8 × 4 mm','2 枚 · 8 × 4 mm','2 枚 · 10 × 6 mm','3 枚 · 10 × 6 mm'];
+    const items=[1,3,0,2,3,1,2,0,1,3].map((choice,i)=>{
+      const count=[1,2,2,3][choice], w=choice<2?8:10, h=w-4;
+      const canvas=document.createElement('canvas');
+      canvas.width=576; canvas.height=384;
+      const ctx=canvas.getContext('2d');
+      ctx.scale(2,2);
+      ctx.fillStyle='#122838'; ctx.fillRect(0,0,288,192);
+      ctx.fillStyle='#99e1d7';
+      const points=[[96,80],[216,48],[208,120]];
+      if(i%2)points.forEach(p=>p[0]=288-p[0]);
+      points.slice(0,count).forEach(([x,y],j)=>{
+        ctx.beginPath();
+        ctx.ellipse(x,y,j?16:8*w,j?16:8*h,0,0,Math.PI*2);
+        ctx.fill();
+      });
+      ctx.strokeStyle='#527283';
+      ctx.beginPath();
+      for(let x=0;x<=288;x+=16){ctx.moveTo(x,0);ctx.lineTo(x,160)}
+      for(let y=0;y<=160;y+=16){ctx.moveTo(0,y);ctx.lineTo(288,y)}
+      ctx.stroke();
+      ctx.fillStyle='white';ctx.font='13px sans-serif';
+      ctx.fillText('测量示意图 · 每格 1 mm',12,181);
+      return {id:'m'+i,preview:canvas.toDataURL('image/jpeg').split(',')[1],lobe:'示意图',
+        answer:options[choice],reason:'共 '+count+' 枚，最大病灶横跨 '+w+' 格，纵跨 '+h+' 格。'};
+    });
+    return {key,progress,items,options,categories:[]};
+  }
   const prompts = {
+    measure:'图中有几枚病灶？最大病灶的长径和短径是多少？',
     location:'框内病灶位于哪个肺叶、哪个肺段？',
     enhance:'结合三期 CT 值，判断病灶的强化程度。',
     risk:'结合影像与所见，你会选择哪个 Lu-RADS 分级？',
@@ -22,7 +62,7 @@ window.focusDrills = (() => {
   function sheet(field) {
     const key = account.cacheKey('drills:'+field);
     if (!sheets.has(key)) {
-      const pending = account.request('/api/rounds/drill?field='+encodeURIComponent(field))
+      const pending = (field==='measure'?measurementSheet():account.request('/api/rounds/drill?field='+encodeURIComponent(field)))
         .then(data => ({...data, answers:data.progress.value || {}, saving:Promise.resolve()}))
         .catch(error => { sheets.delete(key); throw error; });
       sheets.set(key, pending);
@@ -31,6 +71,12 @@ window.focusDrills = (() => {
   }
 
   function image(data, item) {
+    if(data.key==='learning:drills:measure-v1'){
+      const img=new Image();
+      img.src='data:image/jpeg;base64,'+item.preview;
+      img.alt='病灶计数与径线测量示意图，每格 1 mm';
+      return img;
+    }
     const url = '/api/rounds/drill/'+data.version+'/'+item.id+'.png';
     if (!images.has(url)) {
       const img = new Image();
@@ -117,13 +163,13 @@ window.focusDrills = (() => {
         key:data.key, revision:data.progress.revision, value
       });
       data.progress.revision = out.revision;
-    }).catch(error => toast('专项进度保存失败。'+error.message));
+    }).catch(error => toast('训练进度保存失败。'+error.message));
   }
 
   const number = n => String(n+1).padStart(2,'0');
   async function mount(host, view, navigate, html) {
     const {field,index,fromCase} = view;
-    host.innerHTML = '<p role="status">正在打开专项题库…</p>';
+    host.innerHTML = '<p role="status">正在打开能力题库…</p>';
     let data;
     try {
       data = await sheet(field);
@@ -133,14 +179,19 @@ window.focusDrills = (() => {
       return;
     }
     if (!host.isConnected) return;
-    const {items,answers,options,categories} = data;
+    const {items,answers,options} = data;
+    const active=groups.find(([,fields])=>fields.includes(field));
+    const categories=[...data.categories,measurement].filter(c=>active[1].includes(c.field));
     const label = categories.find(c=>c.field===field).label;
     const total = items.length;
     const completed = items.filter(q=>options.includes(answers[q.id])).length;
     const back = text => `<button class="fd-back" data-back>← ${text}</button>`;
     if (index === null) {
       host.innerHTML = `
-        <div class="fd-row fd-title"><h1 tabindex="-1">专项训练</h1>${fromCase?'':back('课程目录')}</div>
+        <div class="fd-row fd-title"><h1 tabindex="-1">能力训练</h1>${fromCase?'':back('课程目录')}</div>
+        <nav class="fd-fields" aria-label="选择能力模块">${groups.map(([name,fields])=>
+          `<button data-field="${fields[0]}" aria-pressed="${active[0]===name}">${name}</button>`
+        ).join('')}</nav>
         <nav class="fd-fields" aria-label="选择考点">${categories.map(c=>`
           <button data-field="${html(c.field)}" aria-pressed="${field===c.field}">${html(c.label)}<small>${c.count} 题</small></button>
         `).join('')}</nav>
@@ -165,7 +216,7 @@ window.focusDrills = (() => {
       const item = items[index];
       const adjacent = step => navigate({...view,index:index+step},true);
       host.innerHTML = `
-        <div class="fd-row fd-title">${back('专项题库')}<h1 tabindex="-1">${html(label)}</h1><span>${number(index)} / ${total}</span></div>
+        <div class="fd-row fd-title">${back('能力题库')}<h1 tabindex="-1">${html(label)}</h1><span>${number(index)} / ${total}</span></div>
         <div class="fd-question">
           <div><div class="fd-image"></div>${field==='location'?'<div class="fd-row fd-stack"></div>':''}</div>
           <section class="fd-panel">
@@ -230,5 +281,5 @@ window.focusDrills = (() => {
     if(previous)previous.onclick=()=>history.back();
     host.querySelector('h1').focus({preventScroll:true});
   }
-  return {mount};
+  return {mount,groups};
 })();

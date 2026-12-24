@@ -929,7 +929,7 @@
     </button>`;
   }
   function drillButton() {
-    return `<button class="lb-button lb-drill" data-action="drill">${icon('nodule')} 专项训练</button>`;
+    return `<button class="lb-button lb-drill" data-action="drill">${icon('nodule')} 能力训练</button>`;
   }
 
   function overview() {
@@ -1079,7 +1079,7 @@
     const focused = page === 'drills';
     let content;
     if (focused) {
-      content = '<section id="focusDrills" aria-label="专项训练"></section>';
+      content = '<section id="focusDrills" aria-label="能力训练"></section>';
     } else if (!bank) {
       content = `<div class="lb-summary"><h1 tabindex="-1">${loadError ? '题库暂时无法打开' : '正在载入题库'}</h1><p>${html(loadError || '请稍候…')}</p>${loadError ? '<button class="lb-button" data-action="retry">重新载入</button>' : ''}</div>`;
     } else {
@@ -1088,7 +1088,7 @@
     const current = bank && (page === 'practice' ? queue[position] : page === 'detail' ? learningExamples(topicId)[exampleIndex] : null);
     root.innerHTML = `<div class="lb-shell">
       <div class="lb-topbar"><div class="game-name">EI · 放射科规培生教学游戏<span class="brand-en" lang="en">EI · Training Game for Radiology Residents</span></div>
-        <button class="lb-back" data-action="work">← <span>${inHub?'首页':'返回影像工作台'}</span></button><span class="lb-topbar-title">${icon('book')} 基础知识学习</span>
+        <button class="lb-back" data-action="work">← <span>${inHub?'首页':'返回影像工作台'}</span></button><span class="lb-topbar-title">${icon('book')} ${focused?'能力训练':'基础知识学习'}</span>
         <div class="lb-topbar-actions">${window.resultProvider?.training&&!bank&&!focused?drillButton():''}</div>
       </div>
       <div class="lb-body">

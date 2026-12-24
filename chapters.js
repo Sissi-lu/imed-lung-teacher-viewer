@@ -1,5 +1,6 @@
 /* Original chapter artwork. Keep narrative and art separate from the access rules. */
 window.chapters = (() => {
+ const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
  const stories=[
   ['示例引导','初到影像站','林医生在等你。跟随引导，完成第一份阅片报告。'],
   ['初级','林间初诊','山脚诊室开诊了。找到病灶，量准三径，写下所见。'],
@@ -131,22 +132,23 @@ window.chapters = (() => {
   const weak=t.skills.filter(s=>Number.isFinite(s.score)&&s.score<100).sort((a,b)=>a.score-b.score)[0];
   const current=t.levels[stage-1];
   const title=!stage?'和小肺一起闯关！':t.passed===3?'已完成全部等级':current.ready?'准备进阶考核':'继续你的阅片挑战';
-  const tips=['数一数结节，再结合肺裂和相邻层判断位置。','先找最大截面，测完长径再沿垂直方向测短径。','连续浏览相邻层，分别核对结节数目、形态和边缘。','分开观察胸膜、血管和支气管，再检查有无漏选。','先确认增强和既往检查资料是否齐全，再核对分级。'];
+  const tips=['结合肺裂和相邻层判断位置。','先核对数目，再找最大截面，测完长径再沿垂直方向测短径。','连续浏览相邻层，分别核对形态和边缘。','分开观察胸膜、血管和支气管，再检查有无漏选。','先确认增强和既往检查资料是否齐全，再核对分级。'];
+  const recommend=stage && weak;
   const advice=!stage?'跟着小肺浏览切片、标记结节，再完成第一道报告题。':weak?
-   '建议重点练习「'+escape(weak.label)+'」。'+tips[t.skills.indexOf(weak)]:
+   `<button class="skill-link" data-action="ability" data-skill="${t.skills.indexOf(weak)}">建议重点练习「${escape(weak.label)}」</button>。`+tips[t.skills.indexOf(weak)]:
    '从阅片到填写报告，提交后可逐题复盘，查看小肺的建议。';
   return `<section class="study-hero" style="--map-sky:${palettes[stage][0]}">
    <div><span class="study-kicker">${stage?'Lv.'+stage+' · '+stories[stage][1]:'序章 · 初到影像站'}${stage?`　·　本级已完成 ${current.count} / 7 例`:""}</span><h2>${title}</h2><p>${advice}</p>
-   <button data-action="resume">${!stage?'开始示例':t.passed===3?'回顾训练':current.ready?'查看考核':'继续训练'} <span lang="en">${!stage?'Start':t.passed===3?'Review':current.ready?'Assessment':'Continue'}</span> ${icon('arrow')}</button></div>
+   ${recommend?`<button data-action="ability" data-skill="${t.skills.indexOf(weak)}">建议训练 <span lang="en">Recommended</span> ${icon('arrow')}</button>`:`<button data-action="resume">${!stage?'开始示例':t.passed===3?'回顾训练':current.ready?'查看考核':'建议训练'} <span lang="en">${!stage?'Start':t.passed===3?'Review':current.ready?'Assessment':'Recommended'}</span> ${icon('arrow')}</button>`}</div>
    ${scene(stage)}
    <div class="map-progress" aria-label="关卡进度">${stories.map(([name],i)=>`<span class="${i===stage?'here':i<stage?'passed':''}">${i<stage?'✓':i||'★'}</span>`).join('')}</div>
   </section>
   <h2 class="study-section">学习模块 <small lang="en">Learning Modules</small></h2>
   <nav class="rd-entries" aria-label="选择学习模块">
-   ${[['learn','基础知识学习','影像课程 · 专项训练'],['read','阅片练习','分级训练 · 考试 · 扩展练习']].map(([action,title,subtitle])=>
+   ${[['learn','基础知识学习','影像课程 · 随堂练习'],['ability','能力训练','五项能力 · 分项练习'],['read','阅片练习','分级训练 · 考试 · 扩展练习']].map(([action,title,subtitle])=>
     `<button data-action="${action}" aria-label="${title}">
-     ${illustration(action==='read')}
-     <span class="rd-entry-label"><span><strong>${title}</strong><span lang="en" class="entry-en">${action==='read'?'Image Reading':'Fundamentals'}</span><small>${subtitle}</small></span>${icon('arrow')}</span>
+     ${action==='ability'?'<svg class="rd-entry-art" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="#fff4d9"/><g fill="none" stroke="#ce783c" stroke-width="7"><circle cx="55" cy="65" r="38"/><circle cx="55" cy="65" r="21"/><path d="M55 65L99 21M82 38V18M82 38H102" stroke-linecap="round"/></g></svg>':illustration(action==='read')}
+     <span class="rd-entry-label"><span><strong>${title}</strong><span lang="en" class="entry-en">${action==='read'?'Image Reading':action==='ability'?'Skills Training':'Fundamentals'}</span><small>${subtitle}</small></span>${icon('arrow')}</span>
     </button>`).join('')}
   </nav>
   <section class="study-recent"><h2 class="study-section">最近完成的病例 <small lang="en">Recent Cases</small></h2>
