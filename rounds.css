@@ -517,3 +517,16 @@ dialog.ei-feedback {
 .ei-feedback button {border-radius:12px;padding:9px 16px;background:#27695c;color:white;border:none;cursor:pointer}
 .ei-feedback [data-close] {font-size:20px;padding:4px 12px}
 .ei-feedback [hidden],.ei-feedback [role=status]:empty {display:none}
+
+/* Keep the same brand and title rows above all three study routes. */
+.rd-studying #rounds .rd-content {display:block;padding-bottom:0}
+.rd-studying #imagingLearning {min-height:0;background:transparent}
+.rd-studying #imagingLearning .lb-shell {
+ box-sizing:border-box;max-width:1110px;margin-inline:auto;padding:0 clamp(20px,4vw,60px) 44px
+}
+body[data-skin] .rd-studying #imagingLearning .lb-shell {max-width:1210px}
+.rd-studying #imagingLearning .lb-course-intro {margin-top:0}
+.rd-studying #focusDrills {padding-top:0}
+.rd-studying #focusDrills .fd-title:has(+ .fd-modules):not(:has(button)) {display:none}
+.rd-studying #focusDrills .fd-modules {margin-top:0}
+@media(max-width:820px){.rd-studying #imagingLearning .lb-shell{padding-inline:13px}}

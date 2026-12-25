@@ -945,7 +945,7 @@
     const resume = suggested && progressFor(suggested.id).answered > 0;
     const chapter = chapters[chapterIndex];
     return `<section class="lb-course-intro">
-      <div><span class="lb-course-label">${icon('book')} 新手教程 · ${chapters.length} 章 ${chapters.flatMap(c=>c.ids).length} 节</span><h1 tabindex="-1">基础知识学习</h1>
+      <div><span class="lb-course-label">${icon('book')} 新手教程 · ${chapters.length} 章 ${chapters.flatMap(c=>c.ids).length} 节</span><h1 tabindex="-1">${root.parentElement.matches('.rd-studying')?'课程概览':'基础知识学习'}</h1>
       <p>先读图，再独立答题，最后对照解析回顾。</p>
       <div class="lb-study-actions"><button class="lb-button" data-action="${resume ? 'resume-topic' : 'topic'}" data-topic="${suggested?.id || topics[0].id}">
         ${!suggested ? '从头复习' : resume ? '继续练习' : saved.viewed.includes(suggested.id) ? '继续学习' : '开始学习'} · ${(suggested || topics[0]).title} ${icon('arrow')}</button>
@@ -1138,6 +1138,7 @@
     const step = page === 'practice' ? 1 : page === 'summary' ? 2 : 0;
     const inHub = root.parentElement.matches('.rd-studying');
     const focused = page === 'drills';
+    if(inHub)window.rounds.studyHeader(focused);
     let content;
     if (focused) {
       content = '<section id="focusDrills" aria-label="能力训练"></section>';
@@ -1148,10 +1149,10 @@
     }
     const current = bank && (page === 'practice' ? queue[position] : page === 'detail' ? learningExamples(topicId)[exampleIndex] : null);
     root.innerHTML = `<div class="lb-shell">
-      <div class="lb-topbar"><div class="ei-course-brand"><img class="ei-course-logo" src="assets/imed-ilr.svg?v=ilrmed1" alt="ILR · iMED — Education Intelligence for Lung Radiology"><div class="game-name">EI · 放射科规培生教学游戏<span class="brand-en" lang="en">EI · Training Game for Radiology Residents</span></div></div>
-        <nav class="ei-course-nav" aria-label="学习导航"><button class="lb-back" data-action="work">← <span>${inHub?'首页':'返回影像工作台'}</span></button><span aria-hidden="true">›</span><span class="lb-topbar-title">${icon('book')} ${focused?'能力训练':'基础知识学习'}</span></nav>
+      ${inHub?'':`<div class="lb-topbar"><div class="ei-course-brand"><img class="ei-course-logo" src="assets/imed-ilr.svg?v=ilrmed1" alt="ILR · iMED — Education Intelligence for Lung Radiology"><div class="game-name">EI · 放射科规培生教学游戏<span class="brand-en" lang="en">EI · Training Game for Radiology Residents</span></div></div>
+        <nav class="ei-course-nav" aria-label="学习导航"><button class="lb-back" data-action="work">← <span>返回影像工作台</span></button><span aria-hidden="true">›</span><span class="lb-topbar-title">${icon('book')} ${focused?'能力训练':'基础知识学习'}</span></nav>
 
-      </div>
+      </div>`}
       <div class="lb-body">
         ${bank && !focused && page !== 'overview' ? `<div class="lb-course-nav">
         <nav class="lb-breadcrumb" aria-label="当前位置"><button data-action="overview">← 课程目录</button><span>/</span><span>第${'一二三'[chapterIndex]}章 · ${chapters[chapterIndex].title}</span><span>/</span><span>${sectionLabel(topicId)} · ${topicById(topicId).title}</span></nav>

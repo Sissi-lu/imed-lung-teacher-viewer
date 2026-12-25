@@ -175,14 +175,22 @@ window.rounds = (() => {
       `<div class="rd-panel"><div class="rd-row rd-sub"><h3>扩展练习</h3>${tools(false)}</div>${cards(provider.catalog.filter(c=>c.role==='extension'))}</div>`}
     <output role="status"></output>`;
  }
+ let studyMode='';
  function renderContent(){
   const main=root.querySelector('.rd-content');
   main.innerHTML=`<div class="rd-heading">
     <div class="rd-logos"><img class="combined-logo" src="assets/imed-ilr.svg?v=ilrmed1" alt="ILR · iMED — Education Intelligence for Lung Radiology"></div>
     <div class="game-name">EI · 放射科规培生教学游戏<span class="brand-en" lang="en">EI · Training Game for Radiology Residents</span></div>
    </div>
-   <div class="rd-title">${reading?'<button data-action="hub">← 首页</button>':''}<h1 tabindex="-1">${reading?'阅片练习 <small lang="en">Imaging Reading</small>':'Imaging'}</h1>
-   </div>${reading?readingView():window.chapters.portal(provider.training,provider.catalog,activeLevel())}`;
+   <div class="rd-title">${reading||studyMode?'<button data-action="hub">← 首页</button>':''}<h1 tabindex="-1">${studyMode==='skills'?'能力训练 <small lang="en">Skills Training</small>':studyMode==='basics'?'基础知识学习 <small lang="en">Fundamentals</small>':reading?'阅片练习 <small lang="en">Imaging Reading</small>':'Imaging'}</h1>
+   </div>${studyMode?'':reading?readingView():window.chapters.portal(provider.training,provider.catalog,activeLevel())}`;
+ }
+ function studyHeader(focused){
+  const next=focused?'skills':'basics';
+  if(studyMode===next)return;
+  studyMode=next;
+  renderContent();
+  root.querySelector('.rd-title h1').focus({preventScroll:true});
  }
  function render(){
   const scroll=root.querySelector('#rdProfile')?.scrollTop||0;
@@ -521,7 +529,7 @@ window.rounds = (() => {
   $('#accountUpload').addEventListener('change',()=>{if($('#accountUpload').files.length)enterWorkspace()},{capture:true});
   render();
  });
- return {home, finish, restore, afterReview, enterWorkspace, trackLesson,
+ return {home, finish, restore, afterReview, enterWorkspace, trackLesson, studyHeader,
   leaveLesson(){
    if(nav?.current.page!=='lesson'||account.review)return false;
    return nav.backTo(nav.current.source.page);
@@ -531,8 +539,11 @@ window.rounds = (() => {
    if(!launch.classList.contains('rd-studying'))return false;
    document.body.append($('#imagingLearning'));
    launch.classList.remove('rd-studying');
+   const action=studyMode==='skills'?'ability':'learn';
+   studyMode='';
+   renderContent();
    launch.scrollTop=0;
-   root.querySelector('[data-action=learn]').focus({preventScroll:true});
+   root.querySelector('.rd-entries [data-action='+action+']')?.focus({preventScroll:true});
    return true;
   }};
 })();
