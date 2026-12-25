@@ -1005,11 +1005,11 @@
     const related=available.find(item=>item.figure && example.atlas?.includes(Number(item.figure)));
     const q=direct || related || available.find(item=>!saved.answers[item.id]) || available[0];
     if(!q)return '';
-    return `<details class="lb-quick" data-question="${html(q.id)}">
-      <summary><span class="quick-title">${icon('book')}练一练</span>
-        <span class="quick-kind">${direct?'同题自测':related?'同图练习':'本节复习题'}</span>
-        <span class="quick-toggle"><span>展开答题</span><span>收起</span>${icon('arrow')}</span>
-      </summary>
+    return `<button class="lb-button quick-launch" data-action="open-quick" aria-haspopup="dialog">${icon('book')}练一练</button>
+      <dialog class="lb-quick" data-question="${html(q.id)}" aria-labelledby="quick-title">
+        <header class="quick-head"><strong id="quick-title">练一练</strong>
+          <button type="button" data-action="close-quick" aria-label="关闭练一练" autofocus>×</button>
+        </header>
       <div class="quick-body">
         <div class="quick-visual">${studyImage(q,false)}
           ${q.caseFacts ? caseFactsTable(q) : ''}
@@ -1023,7 +1023,7 @@
         </fieldset>
         <div class="quick-result" role="status" hidden><strong></strong><p>${html(q.explanation)}</p></div>
       </div>
-    </details>`;
+    </dialog>`;
   }
 
   function detail() {
@@ -1054,9 +1054,9 @@
           ${example.branchLesson ? `<p class="lb-observe" data-slice-hint>${sliceHint()}</p>${bronchialDiagram(example)}` : ''}
           ${example.caseAnswer ? `<details class="lb-disclosure"><summary>核对肺叶、肺段与定位依据</summary><p><strong>${example.caseAnswer}</strong></p><p>${example.caseReason}</p></details>` : ''}
           ${topicId === 'report-topic-1' ? `<details class="lb-disclosure"><summary>复习肺叶与肺段的定位顺序</summary>${anatomyGuide}</details>` : ''}
+          ${quickCheck(example,questions)}
         </article>
-      </div>
-      ${quickCheck(example,questions)}`;
+      </div>`;
   }
 
   function lessonExplanation(example) {
@@ -1182,12 +1182,6 @@
     if (fallback) fallback.hidden = false;
   }, true);
 
-  root.addEventListener('toggle',event=>{
-    const panel=event.target;
-    if(panel.matches('.lb-quick[open]') && panel.isConnected){
-      panel.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-    }
-  },true);
   root.addEventListener('change', event => {
     if(event.target.matches('[data-direction]')){
       root.classList.toggle('lb-no-direction',!event.target.checked);
@@ -1224,6 +1218,13 @@
     const button = event.target.closest('button[data-action]');
     if (!button || button.disabled) return;
     const action = button.dataset.action;
+    if(action==='open-quick'){
+      const dialog=root.querySelector('dialog.lb-quick');
+      dialog.showModal();
+      dialog.querySelector('.quick-body').scrollTop=0;
+      return;
+    }
+    if(action==='close-quick')return button.closest('dialog').close();
 
     if (action === 'work') { if(!window.rounds?.leaveLesson()) returnToWork(); return; }
     if (action === 'retry') {
@@ -1314,13 +1315,13 @@
       case 'question-image': showAnswer = false; break;
       case 'answer-image': showAnswer = true; break;
       case 'zoom': {
-        const dialog = root.querySelector('dialog');
+        const dialog = root.querySelector('.lb-zoom-dialog');
         const category = root.querySelector('[name="rads-visual"]:checked');
         if (category) dialog.querySelector('[data-rads-zoom]').innerHTML = radsVisualCase(Number(category.value));
         dialog.showModal();
         return;
       }
-      case 'close-zoom': root.querySelector('dialog').close(); return;
+      case 'close-zoom': root.querySelector('.lb-zoom-dialog').close(); return;
       default: return;
     }
     trackView(page===previousPage && action!=='chapter');
