@@ -1149,7 +1149,7 @@
     }
     const current = bank && (page === 'practice' ? queue[position] : page === 'detail' ? learningExamples(topicId)[exampleIndex] : null);
     root.innerHTML = `<div class="lb-shell">
-      ${inHub?'':`<div class="lb-topbar"><div class="ei-course-brand"><img class="ei-course-logo" src="assets/imed-ilr.svg?v=ilrmed1" alt="ILR · iMED — Education Intelligence for Lung Radiology"><div class="game-name">EI · 放射科规培生教学游戏<span class="brand-en" lang="en">EI · Training Game for Radiology Residents</span></div></div>
+      ${inHub?'':`<div class="lb-topbar"><div class="ei-course-brand"><img class="ei-course-logo" src="assets/imed-ilr.svg?v=ilrfirst2" alt="ILR · iMED — Education Intelligence for Lung Radiology"><div class="game-name">EI · 放射科规培生教学游戏<span class="brand-en" lang="en">EI · Training Game for Radiology Residents</span></div></div>
         <nav class="ei-course-nav" aria-label="学习导航"><button class="lb-back" data-action="work">← <span>返回影像工作台</span></button><span aria-hidden="true">›</span><span class="lb-topbar-title">${icon('book')} ${focused?'能力训练':'基础知识学习'}</span></nav>
 
       </div>`}
