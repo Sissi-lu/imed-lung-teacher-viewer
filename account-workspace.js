@@ -5,12 +5,41 @@ getDraft=function(){return account.review?account.review.draft:personalDraft()};
 function accountValue(){return{draft:JSON.parse(JSON.stringify(!account.review&&account.active?.key?teachingDrafts.get(account.active.key)||getDraft():getDraft())),view:{slice:+$('#slice').value,window:$('#window').value,zoom,panX,panY,reportUnlocked,teachingTab,teachingQuestion,teachingBoard}}}
 function accountTick(){const now=performance.now();if(accountCounting)accountSeconds+=(now-accountLast)/1000;accountLast=now;accountCounting=!!(account.active&&!account.review&&!document.hidden&&!$('.app').hidden&&$('#imagingLearning').hidden)}
 function accountMessage(text,error=false){document.querySelectorAll('.account-save').forEach(el=>{el.textContent=text;el.classList.toggle('account-error',error)})}
-function accountSave(ended=false,heartbeat=false){if(!heartbeat)clearTimeout(accountTimer);accountTick();const active=account.active;if(!active||account.review||accountConflict)return accountQueue;const value=heartbeat?undefined:accountValue(),seconds=accountSeconds;accountMessage('正在保存…');
+function accountSave(ended=false,heartbeat=false){if(!heartbeat)clearTimeout(accountTimer);accountTick();const active=account.active;
+ if(active?.demo){
+  if(ended){teachingDrafts.delete(active.key);account.active=null;accountCounting=false;accountMessage('')}
+  return accountQueue;
+ }
+ if(!active||account.review||accountConflict)return accountQueue;const value=heartbeat?undefined:accountValue(),seconds=accountSeconds;accountMessage('正在保存…');
  accountQueue=accountQueue.catch(()=>{}).then(async()=>{if(active!==account.active)return;try{const out=await account.request('/api/play-records/'+active.id,{...(value?{value}:{}),revision:active.revision,seconds,ended});if(value)active.revision=out.revision;accountMessage('已保存');if(ended)account.active=null}catch(e){accountMessage('保存失败：'+e.message,true);if(e.status===409)accountConflict=true;else if(!ended)accountTimer=setTimeout(()=>accountSave(),3000);throw e}});accountQueue.catch(()=>{});return accountQueue}
-saveDraft=function(){if(account.review)return;personalSave();clearTimeout(accountTimer);accountTimer=setTimeout(()=>accountSave(),500)};
+saveDraft=function(){if(account.review||account.active?.demo||(example&&meta&&isGuidedDemo(meta.caseId)))return;personalSave();clearTimeout(accountTimer);accountTimer=setTimeout(()=>accountSave(),500)};
 function restoreAccountView(value){const v=value?.view;if(!v)return;$('#slice').value=Math.min(dims[2]-1,v.slice||0);$('#window').value=v.window||'lung';zoom=v.zoom||1;panX=v.panX||0;panY=v.panY||0;reportUnlocked=!!v.reportUnlocked;teachingTab=v.teachingTab||'structured';teachingQuestion=v.teachingQuestion||0;teachingBoard=!!v.teachingBoard;render();report()}
-sample=async function(){if(account.review)return personalSample();if(busy)return false;try{if(account.active)await accountSave(true);const cid=String(window.resultProvider.caseId||'30'),mode=window.practiceMode;const progress=await account.request('/api/progress?key='+encodeURIComponent('case:'+cid+':'+mode));const key='case:'+cid+(mode==='learning'?'':':'+mode);teachingDrafts.delete(key);if(window.rounds)progress.value=rounds.restore(progress.value,cid);if(progress.value?.draft)teachingDrafts.set(key,progress.value.draft);if(!await personalSample())return false;const active=await account.request('/api/play-records',{caseId:cid,mode});active.key=key;account.active=active;accountSeconds=0;accountLast=performance.now();accountCounting=!document.hidden&&!$('.app').hidden&&$('#imagingLearning').hidden;accountConflict=false;if(window.rounds)active.value=rounds.restore(active.value,cid);if(active.value?.draft){teachingDrafts.set(key,active.value.draft);configure();restoreAccountView(active.value)}await accountSave();return true}catch(e){toast(e.message);return false}};
-practiceRequest=function(path,data,method='POST'){if(account.review&&path==='/api/practice/submissions')return account.request('/api/admin/play-records/'+account.review.id+'/preview-grade',data);return account.request(path,data,{method})};
+function isGuidedDemo(cid){
+ const provider=window.resultProvider;
+ return !!provider.training && provider.catalog.some(c=>c.role==='demo'&&String(c.id)===String(cid));
+}
+sample=async function(){if(account.review)return personalSample();if(busy)return false;try{if(account.active)await accountSave(true);const cid=String(window.resultProvider.caseId||'30'),mode=window.practiceMode;const demo=isGuidedDemo(cid);
+ const progress=demo?{value:null}:await account.request('/api/progress?key='+encodeURIComponent('case:'+cid+':'+mode));const key='case:'+cid+(mode==='learning'?'':':'+mode);teachingDrafts.delete(key);if(window.rounds)progress.value=rounds.restore(progress.value,cid);if(demo){
+  teachingDrafts.set(key,{version:1,answers:{},findings:'',diagnosis:'',confirmed:false,submitted:false});
+  $('#window').value='lung';
+ }else if(progress.value?.draft)teachingDrafts.set(key,progress.value.draft);
+ if(!await personalSample())return false;
+ if(demo){
+  account.active={demo:true,key};
+  accountConflict=false;
+  accountMessage('示例不保存进度');
+  return true;
+ }
+ const active=await account.request('/api/play-records',{caseId:cid,mode});active.key=key;account.active=active;accountSeconds=0;accountLast=performance.now();accountCounting=!document.hidden&&!$('.app').hidden&&$('#imagingLearning').hidden;accountConflict=false;if(window.rounds)active.value=rounds.restore(active.value,cid);if(active.value?.draft){teachingDrafts.set(key,active.value.draft);configure();restoreAccountView(active.value)}await accountSave();return true}catch(e){toast(e.message);return false}};
+practiceRequest=function(path,data,method='POST'){if(account.active?.demo&&!account.review&&path==='/api/practice/submissions'){
+ const visit=account.active;
+ const payload=JSON.parse(JSON.stringify(data));
+ return account.request(path,payload).then(result=>{
+  if(visit===account.active)visit.annotation=result.passed?payload:null;
+  return result;
+ });
+}
+if(account.review&&path==='/api/practice/submissions')return account.request('/api/admin/play-records/'+account.review.id+'/preview-grade',data);return account.request(path,data,{method})};
 const normalRequired=requireLocalization;requireLocalization=function(){return account.review?true:normalRequired()};
 const normalReport=report;report=function(){if(account.review){const done=localizationFinished;localizationFinished=()=>true;try{return normalReport()}finally{localizationFinished=done}}return normalReport()};
 let recordsPage=0,recordsTotal=0,recordsScroll=0,recordsRequest=0,personalContext;
@@ -30,7 +59,7 @@ $('#caseDialog p').insertAdjacentHTML('afterend','<label class="quiet">导入我
 account.ready.then(()=>{for(const target of ['.launch-nav','header']){const bar=document.createElement('div');bar.className='account-bar';const name=document.createElement('span');name.textContent=account.user.username+(account.user.role==='admin'?' · 管理员':'');bar.append(name);if(account.user.role==='admin'){const b=document.createElement('button');b.textContent='用户游玩记录';b.dataset.recordsEntry='true';b.onclick=showRecords;bar.append(b)}const logout=document.createElement('button');logout.textContent='退出登录';logout.onclick=async()=>{logout.disabled=true;try{try{if(account.flushLearning)await account.flushLearning();if(!account.review)await accountSave(true)}catch(e){accountMessage('进度未保存：'+e.message,true)}releasePractice();try{await account.request('/api/auth/logout',{})}catch(e){if(e.status!==401)throw e}clearTimeout(accountTimer);account.active=null;account.user=null;account.csrf='';document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());document.body.classList.remove('authenticated');location.replace('/')}catch(e){toast(e.message)}finally{logout.disabled=false}};bar.append(logout);const state=document.createElement('span');state.className='account-save';bar.append(state);document.querySelector(target).append(bar)}});
 setInterval(()=>{accountTick();if(account.active&&!account.review)accountSave(false,true)},15000);
 document.addEventListener('visibilitychange',()=>{accountTick();if(account.active)accountSave().catch(()=>{})});
-window.addEventListener('pagehide',()=>{accountTick();if(account.active&&!account.review)account.request('/api/play-records/'+account.active.id,{seconds:accountSeconds},{keepalive:true}).catch(()=>{})});
+window.addEventListener('pagehide',()=>{accountTick();if(account.active&&!account.active.demo&&!account.review)account.request('/api/play-records/'+account.active.id,{seconds:accountSeconds},{keepalive:true}).catch(()=>{})});
 for(const id of ['slice','window','zoomIn','zoomOut','homeView'])$('#'+id).addEventListener('change',()=>{if(account.active)saveDraft()});
 
 document.addEventListener('click',()=>queueMicrotask(accountTick));

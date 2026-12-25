@@ -122,7 +122,8 @@ class AccountHandler:
             if path=='/api/play-records':
                 data=self.body(); cid=str(data['caseId'])
                 if getattr(self, 'course', None):
-                    self.course.validate_mode(self.user, cid, data.get('mode'))
+                    if self.course.validate_mode(self.user, cid, data.get('mode'))=='demo':
+                        raise ApiError('示例不创建游玩记录',403)
                 result=self.load_case(cid)
                 return self.send_json(self.store.start(self.user,cid,result['meta'].get('caseName','病例 '+cid),data['mode']))
             match=re.fullmatch('/api/play-records/([0-9a-f]{32})',path)

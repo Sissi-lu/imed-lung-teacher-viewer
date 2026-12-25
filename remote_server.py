@@ -231,7 +231,9 @@ class BaseHandler(SimpleHTTPRequestHandler):
     if path=='/api/exams/submissions':
      return self.send_json(course.assess(self.user,data,self.load_case))
     if path=='/api/practice/submissions':
-     course.validate_mode(self.user,str(data.get('caseId','')),data.get('mode'),practice=True)
+     role=course.validate_mode(self.user,str(data.get('caseId','')),data.get('mode'),practice=True)
+     if role=='demo':
+      return self.send_json(submit_practice(data,self.load_case))
     if path=='/api/sam/sessions':
      course.validate_mode(self.user,str(data.get('caseId','')),'innovation')
     if path in ('/api/practice/review','/api/practice/ask'):

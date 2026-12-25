@@ -8,7 +8,7 @@ window.practiceReview = (() => {
  }
 
  function eligible(draft) {
-  return window.account?.active && !account.review && !exam.active() &&
+  return window.account?.active && !account.active.demo && !account.review && !exam.active() &&
    window.resultProvider.mode === 'server' && /^\d+$/.test(meta?.caseId) &&
    draft.submitted && draft.evaluation && draft.submittedAt;
  }
@@ -267,7 +267,7 @@ window.mountReviewDeck = function(draft) {
   summary.hidden=n!==1;
   growth.hidden=n!==2;
   intro.textContent=n===0?'第 '+(current+1)+' 题 · '+items[current].field.label:n===1?'本次病例':'跨病例成长';
-  chat.hidden=n!==0;
+  chat.hidden=!!account.active?.demo||n!==0;
   log.hidden=form.hidden=n!==0||chat.getAttribute('aria-expanded')!=='true';
   scroll.scrollTop=0;
  }

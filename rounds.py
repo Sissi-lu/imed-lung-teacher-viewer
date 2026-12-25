@@ -223,13 +223,21 @@ class Course:
         if role=='demo' and not (any(exam._text(answers.get(k)) for k in FIELDS)
                                  or any(exam._text(v) for v in answers.get('signs',[]))):
             raise ApiError('请至少完成一道示例题')
-        sid = data.get('submissionId')
-        if not isinstance(sid,str) or Path(sid).name!=sid:
-            raise ApiError('请先提交标注')
-        owner = self.store.resource(sid,user,'submission')
-        if owner['user_id']!=user['id']:
-            raise ApiError('标注不属于当前账号',403)
-        saved = json.loads((self.output/sid/'submission.json').read_text())
+        if role=='demo':
+            # Regrade the current in-memory attempt. No submission files or account records.
+            from practice_api import submit
+            payload=data.get('demoAnnotation')
+            if not isinstance(payload,dict) or payload.get('caseId')!=cid or payload.get('mode')!=data.get('mode'):
+                raise ApiError('请先完成本次示例标注')
+            saved={**payload,**submit(payload,load)}
+        else:
+            sid = data.get('submissionId')
+            if not isinstance(sid,str) or Path(sid).name!=sid:
+                raise ApiError('请先提交标注')
+            owner = self.store.resource(sid,user,'submission')
+            if owner['user_id']!=user['id']:
+                raise ApiError('标注不属于当前账号',403)
+            saved = json.loads((self.output/sid/'submission.json').read_text())
         if (str(saved['caseId'])!=cid or saved['mode']!=data.get('mode')
                 or not saved['passed'] or not saved['applicable']):
             raise ApiError('请重新提交本病例标注')

@@ -137,8 +137,10 @@
   mask.setAttribute('hidden', '');
   unlockBackground();
   if (markSeen) {
-   seenThisPage = true;
+   if (!window.account?.active?.demo) {
+    seenThisPage = true;
    try { localStorage.setItem(storageKey(), '1'); } catch {}
+   }
    replay.focus({preventScroll:true});
   }
  }
@@ -177,6 +179,8 @@
   caseId = event.detail.caseId;
   mode = event.detail.mode;
   replay.hidden = false;
+  replay.textContent=window.account?.active?.demo?'从头重做示例':'查看示例引导';
+  if(window.account?.active?.demo)return start();
   let seen = seenThisPage;
   try { seen ||= localStorage.getItem(storageKey()) === '1'; } catch {}
   if (!seen) start();
@@ -186,7 +190,13 @@
   replay.hidden = true;
  });
  document.querySelector('#backLobby').addEventListener('click', () => close());
- replay.addEventListener('click', start);
+ replay.addEventListener('click',async()=>{
+  if(!window.account?.active?.demo)return start();
+  replay.disabled=true;
+  try{
+   if(await sample())document.dispatchEvent(new CustomEvent('demo-case-opened',{detail:{caseId,mode}}));
+  }finally{replay.disabled=false}
+ });
  previous.addEventListener('click', () => show(current - 1));
  next.addEventListener('click', () => current + 1 === steps.length ? close(true) : show(current + 1));
  for (const selector of ['#skipDemoTour','#closeDemoTour']) {

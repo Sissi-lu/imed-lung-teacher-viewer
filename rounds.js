@@ -142,7 +142,8 @@ window.rounds = (() => {
    </div></div>`;
   if(!level)return roadmap()+intro+`<div class="rd-panel rd-demo">
     <div class="rd-row"><h3>示例任务</h3>${tools(false)}</div>
-    <ol>${['浏览 CT','标注病灶','回答一题','提交报告'].map((v,i)=>`<li><b>${t.demoDone?'✓':i+1}</b>${v}</li>`).join('')}</ol>
+    <p>每次进入示例都从头开始。只保留解锁状态，不保存操作和作答结果。</p>
+    <ol>${['浏览 CT','标注病灶','回答一题','提交报告'].map((v,i)=>`<li><b>${i+1}</b>${v}</li>`).join('')}</ol>
     <div class="rd-row">${t.demoDone?'<button class="rd-main" data-stage="1">进入 Lv.1 →</button>':'<small>提交示例报告后解锁 Lv.1</small>'}</div></div>`;
   const checks=items.filter(c=>c.role==='review');
   return roadmap()+intro+`<div class="rd-panel">
@@ -403,7 +404,7 @@ window.rounds = (() => {
   const current=meta;
   try{
    const result=await account.request('/api/rounds/finish',{caseId:meta.caseId,mode:window.practiceMode,
-    submissionId:draft.localization.submissionId,answers:draft.answers,findings:draft.findings,diagnosis:draft.diagnosis});
+    submissionId:draft.localization.submissionId,demoAnnotation:account.active?.demo?account.active.annotation:undefined,answers:draft.answers,findings:draft.findings,diagnosis:draft.diagnosis});
    if(current!==meta||draft!==getDraft()||!account.active)return false;
    if(result.growth)provider.training.growth=result.growth;
    draft.roundResult=result;

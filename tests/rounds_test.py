@@ -128,6 +128,12 @@ class RoundsTest(unittest.TestCase):
 
     def finish(self, cid):
         mode = 'learning' if cid == plan.DEMO or cid in plan.PRACTICE[0] else 'application'
+        if cid==plan.DEMO:
+            payload=dict(caseId=cid,mode=mode,sliceIndex=0,anonymousSession='test',
+                         localization=dict(outcome='hit',clicks=[dict(index=0)]))
+            data=dict(caseId=cid,mode=mode,answers={'lobe':'右肺上叶'},findings='练习',diagnosis='练习',demoAnnotation=payload)
+            image=dict(meta=dict(dims=[1,1,1],maskVoxels=1),ct=gzip.compress(bytes(2)),mask=gzip.compress(bytes([1])))
+            return self.course.finish(self.user,data,lambda cid:image)
         sid='test'+cid
         folder=Path(self.temp.name)/sid
         folder.mkdir(exist_ok=True)
@@ -207,6 +213,9 @@ class RoundsTest(unittest.TestCase):
         with self.assertRaises(ApiError):
             c.finish(u,{'caseId':plan.DEMO,'answers':{},'findings':'观察','diagnosis':'诊断'},None)
         self.assertEqual(self.finish(plan.DEMO),{'demoDone':True})
+        self.assertEqual(self.finish(plan.DEMO),{'demoDone':True})
+        self.assertIsNone(self.store.get_progress(u,'case:'+plan.DEMO+':learning')['value'])
+        self.assertFalse(list(Path(self.temp.name).rglob('submission.json')))
         self.assertEqual(c.authorize(u,'521'),'practice')
         self.assertEqual(c.catalog(u)['training']['completed'],0)
         self.assertFalse(c.catalog(self.other)['training']['demoDone'])
