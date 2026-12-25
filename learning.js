@@ -132,6 +132,7 @@
       questions:page==='practice'?queue.map(q=>q.id):[]},replace);
   }
   function restoreView(view) {
+    tryingQuestion = null;
     if(!bank && !['drills','overview'].includes(view.page))return;
     root.querySelector('dialog[open]')?.close();
     ({page,drill,topicId,chapterIndex,exampleIndex,position,showAnswer}=view);
@@ -635,23 +636,6 @@
     result.hidden=false;
     result.innerHTML=`<figure class="lb-source-panel"><figcaption>所选位置 · 局部放大</figcaption><div class="lb-panel-crop" style="aspect-ratio:1"><img src="${panel.querySelector('img').getAttribute('src')}" alt="选中区域的原始像素放大" style="width:${307/96*100}%;height:${Number(panel.dataset.height)/96*100}%;left:${-left/96*100}%;top:${-top/96*100}%"></div></figure>`;
   });
-  const readingChecks = {
-    normal:['怎样区分血管横断面和小结节？','先看结构是否沿邻层连续、分支；单张图上的圆形外观只能作为起点。'],
-    lesion:['描述密度前，先找哪个参照？','对照邻近肺实质与血管。看病灶内原有结构是否仍可辨，以及有无明确实性部分。'],
-    quality:['这处模糊来自病灶还是图像质量？','先比较邻近血管及胸壁边缘。多处一起模糊或重影时，先检查运动与显示窗。'],
-    'report-topic-0':['图上的面板数等于结节数吗？','先核对患者、检查日期与空间位置。同一目标的不同层面或不同时相只算一个目标。'],
-    'report-topic-2':['测的是整个结节，还是中央空洞？','先沿外缘走一圈，找最长两端，再找同层的垂直宽度。毫米值来自有像素间距的原始序列。'],
-    'report-topic-3':['透亮区是空气、磨玻璃，还是需要进一步确认的成分？','先看有无腔壁，再看内部血管是否仍可辨。疑似脂肪或强化时，回到原始序列测量。'],
-    'report-topic-4':['整体形状与边界清晰度分别怎样描述？','先退回全图判断整体形状，再放大边缘判断界面。轮廓分叶与边界清楚可以同时存在。'],
-    'report-topic-5':['从结节边缘向外看，看到弧形起伏还是细线？','沿轮廓寻找凸起间的凹陷，再从边缘向肺野追踪细线。两项独立判断，细线还需连续层面排除血管。'],
-    'report-topic-6':['发生变化的是胸膜、血管，还是病灶内的支气管？','先辨认结构，再追踪它与病灶的关系。贴近胸膜、牵拉裂面和血管聚拢应分别描述。'],
-    'report-topic-7':['两幅图能证明变化吗？','先分清不同日期、不同窗设置与增强前后。比较时间变化需要同一目标的可比检查；判断强化需要相应扫描资料。'],
-    'report-topic-8':['手里的证据能支持哪一步判断？','先记录可观察的成分、形态及尺寸，再核对模板要求。缺少既往检查或其他必要资料时应写明。']
-  };
-  function readingCheck(group) {
-    const check=readingChecks[group];
-    return check ? `<details class="lb-disclosure"><summary>练一练</summary><p>${check[0]}</p><details><summary>查看辨别依据</summary><p>${check[1]}</p></details></details>` : '';
-  }
   const atlasLessons = [
     [[2,'从两个位置确认两个目标','先找 A 和 B 中圈出的病灶，再分别记录位置。原文说明它们位于不同部位。单靠面板数无法判断结节数。'],[12,'多发时如何选定描述对象','逐个辨认 A、B、C 中的三个目标，再选一个持续描述。测量和形态字段都应归属于选中的同一病灶。']],
     [[1,'定位左下叶','先用原文标注确认侧别，找到左下叶椭圆形结节。回到完整影像时从肺门沿叶支气管追向病灶，结合裂面验证。'],[22,'先确定左肺尖，再核实肺段','认出 A、B 是同一病灶的不同窗。原文定位于左肺尖；再用下方连续解剖图追踪段支气管，练习区分“位置靠上”和“所属肺段”。']],
@@ -928,10 +912,6 @@
       <div class="lb-topic-foot"><span>练习 ${answered} / ${total}</span><strong>${answered === total ? '复习本课' : saved.viewed.includes(id) ? '继续学习' : '进入本课'} →</strong></div>
     </button>`;
   }
-  function drillButton() {
-    return `<button class="lb-button lb-drill" data-action="drill">${icon('nodule')} 能力训练</button>`;
-  }
-
   function overview() {
     const result = tools.summarize(bank.questions, saved.answers);
     const suggested = suggestedTopic();
@@ -942,7 +922,7 @@
       <p>每课先跟着题库中的影像读片，再独立答题，最后对照解析回顾。</p>
       <div class="lb-study-actions"><button class="lb-button" data-action="${resume ? 'resume-topic' : 'topic'}" data-topic="${suggested?.id || topics[0].id}">
         ${!suggested ? '从头复习' : resume ? '继续练习' : saved.viewed.includes(suggested.id) ? '继续学习' : '开始学习'} · ${(suggested || topics[0]).title} ${icon('arrow')}</button>
-      ${window.resultProvider?.training?drillButton():''}</div></div>
+      </div></div>
       <div class="lb-course-progress"><strong>${result.answered}<small> / ${result.total} 题</small></strong>
         <progress aria-label="教程答题进度" value="${result.answered}" max="${result.total}"></progress>
         <span>${storageAvailable ? (window.account ? '答题进度随账号保存' : '答题进度保存在此浏览器') : '进度暂存于本页'}</span></div>
@@ -979,7 +959,7 @@
     return `<div class="lb-lesson-heading"><h1 tabindex="-1">${topic.title}</h1>
       <p>${isRads ? '按 ACR v2022 学三步：先认识类别，再跟着算一题，最后自己判一题。' : topic.subtitle}</p></div>
       <div class="lb-lesson-controls">
-        <label class="lb-example-picker">${isRads?'步骤':'题'} ${exampleIndex+1} / ${examples.length}<select id="learningExamplePicker" aria-label="选择本届题库">${examples.map((item,i)=>`<option value="${i}" ${i===exampleIndex?'selected':''}>${html(item.objective)}</option>`).join('')}</select></label>
+        <label class="lb-example-picker">${isRads?'步骤':'题'} ${exampleIndex+1} / ${examples.length}<select id="learningExamplePicker" aria-label="选择本课题库">${examples.map((item,i)=>`<option value="${i}" ${i===exampleIndex?'selected':''}>${html(item.objective)}</option>`).join('')}</select></label>
         <div class="lb-example-turn"><button class="lb-text-button" data-action="prev-example" ${exampleIndex===0?'disabled':''}>← ${isRads?'上一步':'上一题'}</button>
         <button class="lb-button" data-action="${last?'topic-practice':'next-example'}">${last?'本课练习 · '+questions.length+' 题':isRads?['跟着算一题','自己判一题'][exampleIndex]:'下一题'} ${icon('arrow')}</button></div>
       </div>
@@ -996,7 +976,7 @@
           ${example.branchLesson ? `<p class="lb-observe" data-slice-hint>${sliceHint()}</p>${bronchialDiagram(example)}` : ''}
           ${example.caseAnswer ? `<details class="lb-disclosure"><summary>核对肺叶、肺段与定位依据</summary><p><strong>${example.caseAnswer}</strong></p><p>${example.caseReason}</p></details>` : ''}
           ${topicId === 'report-topic-1' ? `<details class="lb-disclosure"><summary>复习肺叶与肺段的定位顺序</summary>${anatomyGuide}</details>` : ''}
-          ${isRads ? '' : readingCheck(topicId)}
+          <button class="lb-button" data-action="try-question">练一练 ${icon('arrow')}</button>
         </article>
       </div>`;
   }
@@ -1007,9 +987,10 @@
     return `<p>${html(example.explanation.slice(0,first))}</p><details class="lb-disclosure"><summary>展开观察步骤</summary><p>${html(example.explanation.slice(first))}</p></details>`;
   }
 
+  let tryingQuestion = null;
   function practice() {
     const question = queue[position];
-    const answer = saved.answers[question.id];
+    const answer = tryingQuestion === question.id ? null : saved.answers[question.id];
     selected = answer || null;
     const options = orderedOptions(question);
     const referenceIndex = options.findIndex(option => option.id === question.answer);
@@ -1087,19 +1068,19 @@
     }
     const current = bank && (page === 'practice' ? queue[position] : page === 'detail' ? learningExamples(topicId)[exampleIndex] : null);
     root.innerHTML = `<div class="lb-shell">
-      <div class="lb-topbar"><div class="game-name">EI · 放射科规培生教学游戏<span class="brand-en" lang="en">EI · Training Game for Radiology Residents</span></div>
+      <div class="lb-topbar"><div class="ei-course-brand"><img class="ei-course-logo" src="assets/imed-ilr.svg?v=ilrmed1" alt="ILR · iMED — Education Intelligence for Lung Radiology"><div class="game-name">EI · 放射科规培生教学游戏<span class="brand-en" lang="en">EI · Training Game for Radiology Residents</span></div></div>
         <button class="lb-back" data-action="work">← <span>${inHub?'首页':'返回影像工作台'}</span></button><span class="lb-topbar-title">${icon('book')} ${focused?'能力训练':'基础知识学习'}</span>
-        <div class="lb-topbar-actions">${window.resultProvider?.training&&!bank&&!focused?drillButton():''}</div>
+
       </div>
       <div class="lb-body">
         ${bank && !focused && page !== 'overview' ? `<div class="lb-course-nav">
         <nav class="lb-breadcrumb" aria-label="当前位置"><button data-action="overview">← 课程目录</button><span>/</span><span>${chapters[chapterIndex].title}</span></nav>
-        <nav class="lb-stage-nav" aria-label="本课学习流程">${['本届题库','本课练习','练习小结'].map((label,i)=>`<button data-action="${['examples','topic-practice','lesson-summary'][i]}" ${i===step?'aria-current="step"':''}><span>${i+1}</span>${label}</button>`).join('')}</nav></div>` : ''}
+        <nav class="lb-stage-nav" aria-label="本课学习流程">${['本课题库','本课练习','练习小结'].map((label,i)=>`<button data-action="${['examples','topic-practice','lesson-summary'][i]}" ${i===step?'aria-current="step"':''}><span>${i+1}</span>${label}</button>`).join('')}</nav></div>` : ''}
         ${content}
-        <div class="lb-footer"><span>◈ LUNG LAB <span>/</span> 基础知识学习</span></div>
+        <div class="lb-footer"><span>EI · 放射科规培生教学游戏</span></div>
       </div>
     </div>
-    ${current ? `<dialog class="lb-zoom-dialog" aria-label="教学图像预览"><div class="lb-image-header"><strong>${current.number || displayNumbers[current.id]} · ${current.imagePlaceholder ? '占位图' : current.caseFacts ? '教学 CT' : (current.atlas || current.branchLesson) ? '本届题库' : page === 'detail' || showAnswer ? '答案图' : '题图'}</strong><button class="lb-text-button" data-action="close-zoom" autofocus>关闭 ✕</button></div>${current.classification ? '<div class="lb-rads-gallery" data-rads-zoom></div>' : studyImage(current, page === 'detail' || showAnswer)}</dialog>` : ''}`;
+    ${current ? `<dialog class="lb-zoom-dialog" aria-label="教学图像预览"><div class="lb-image-header"><strong>${current.number || displayNumbers[current.id]} · ${current.imagePlaceholder ? '占位图' : current.caseFacts ? '教学 CT' : (current.atlas || current.branchLesson) ? '本课题库' : page === 'detail' || showAnswer ? '答案图' : '题图'}</strong><button class="lb-text-button" data-action="close-zoom" autofocus>关闭 ✕</button></div>${current.classification ? '<div class="lb-rads-gallery" data-rads-zoom></div>' : studyImage(current, page === 'detail' || showAnswer)}</dialog>` : ''}`;
     if (focused) window.focusDrills.mount(root.querySelector('#focusDrills'),drill,changeDrill,html);
     if (inHub) root.parentElement.scrollTop = 0;
     else window.scrollTo(0, 0);
@@ -1139,7 +1120,7 @@
     const button = event.target.closest('button[data-action]');
     if (!button || button.disabled) return;
     const action = button.dataset.action;
-    if (action === 'drill') return startDrill();
+
     if (action === 'work') { if(!window.rounds?.leaveLesson()) returnToWork(); return; }
     if (action === 'retry') {
       const pending = loadBank();
@@ -1150,6 +1131,7 @@
     }
     if (!bank) return;
     const previousPage = page;
+    if (!['zoom','submit'].includes(action)) tryingQuestion = null;
     switch (action) {
       case 'overview': page = 'overview'; break;
       case 'chapter':
@@ -1171,6 +1153,17 @@
         if (!saved.viewed.includes(topicId)) { saved.viewed.push(topicId); persist(); }
         if (action === 'resume-topic') startPractice();
         break;
+      case 'try-question': {
+        queue = groupQuestions(topicId);
+        const currentId = learningExamples(topicId)[exampleIndex].id;
+        const match = queue.findIndex(q => q.id === currentId && !q.imagePlaceholder);
+        const next = queue.findIndex(q => !saved.answers[q.id] && !q.imagePlaceholder);
+        position = match >= 0 ? match : next >= 0 ? next : Math.max(0,queue.findIndex(q => !q.imagePlaceholder));
+        tryingQuestion = queue[position].id;
+        page = 'practice';
+        showAnswer = false;
+        break;
+      }
       case 'topic-practice': startPractice(); break;
       case 'lesson-summary':
         page = 'summary';
@@ -1178,6 +1171,7 @@
       case 'submit': {
         const question = queue[position];
         if (question.imagePlaceholder || !question.options.some(option => option.id === selected)) return;
+        tryingQuestion = null;
         saved.answers[question.id] = selected;
         showAnswer = true;
         persist();

@@ -785,3 +785,15 @@ body[data-skin] :is(.lb-entry, .lb-mobile-entry) small {
  .rd-studying .lb-shell{padding-inline:14px}
  .rd-studying .lb-study-actions .lb-button{padding:9px 11px;gap:5px}
 }
+
+.ei-course-brand {display:flex;align-items:center;gap:14px;min-width:0;flex-wrap:wrap}
+.ei-course-brand .ei-course-logo,#recordsDialog .ei-course-logo {
+ display:block;width:clamp(134px,16vw,184px);height:auto;border-radius:8px
+}
+#recordsDialog .ei-course-logo {margin-bottom:10px}
+.lb-root .lb-topbar .ei-course-brand .game-name {flex:1 1 210px;line-height:1.35}
+.lb-root .lb-footer {justify-content:center}
+@media(max-width:680px){
+ .ei-course-brand {width:100%;gap:8px}
+ .lb-root .lb-topbar .ei-course-brand .game-name {flex-basis:180px}
+}
