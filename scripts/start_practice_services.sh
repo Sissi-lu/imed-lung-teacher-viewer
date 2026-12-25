@@ -17,13 +17,13 @@ if [[ "$service" == sam || "$service" == all ]]; then
   fi
 fi
 if [[ "$service" == viewer || "$service" == all ]]; then
-  if screen -S imed-lung-viewer-8765 -Q select . >/dev/null 2>&1; then
+  if screen -S imed-lung-viewer-18765 -Q select . >/dev/null 2>&1; then
     echo '阅片服务 screen 已运行。'
   else
-    screen -dmS imed-lung-viewer-8765 -L -Logfile "$log_dir/viewer.log" \
+    screen -dmS imed-lung-viewer-18765 -L -Logfile "$log_dir/viewer.log" \
       "${VIEWER_PYTHON:-/data_new/moyancheng/envs/imed-lung-teacher-viewer/bin/python}" -u remote_server.py \
       --user-data-root "${USER_DATA_ROOT:-/data5/zhangzhixuan/Med3DVLM/database}" \
-      --data-root "${DATA_ROOT:-/data5/zhangzhixuan/Med3DVLM/data}" --port 8765 \
+      --data-root "${DATA_ROOT:-/data5/zhangzhixuan/Med3DVLM/data}" --port 18765 \
       --sam-api-url http://127.0.0.1:8766 \
       --practice-output-root "${PRACTICE_OUTPUT_ROOT:-/data5/zhangzhixuan/Med3DVLM/practice_records}"
   fi

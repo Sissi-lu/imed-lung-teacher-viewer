@@ -14,8 +14,12 @@ from case_reports import FIELDS
 
 KEY = 'rounds:v1'
 # Demo, Lv.1, Lv.2, Lv.3. The first choice is the default.
-LEVEL_MODES = (('learning', 'application', 'innovation'), ('learning',),
-               ('application',), ('application', 'innovation'))
+# Historical IDs: application = manual polygon, innovation = SAM.
+SAM_ENABLED = False
+SAM_MODES = ('innovation',) if SAM_ENABLED else ()
+EXAM_MODES = ('application',) + SAM_MODES
+LEVEL_MODES = (('learning', 'application') + SAM_MODES, ('learning',),
+               ('application',), ('application',) + SAM_MODES)
 
 
 
@@ -96,7 +100,7 @@ class Course:
         if role in ('practice', 'review', 'check'):
             allowed = LEVEL_MODES[self.core[cid][0]]
         elif role == 'exam':
-            allowed = ('application', 'innovation')
+            allowed = EXAM_MODES
         else:
             allowed = LEVEL_MODES[0]
         if mode not in allowed:
@@ -127,7 +131,7 @@ class Course:
         for i, label in enumerate(plan.LABELS):
             values = [r['skills'][i] for r in results.values() if r['skills'][i] is not None]
             skills.append(dict(label=label,score=round(mean(values),1) if values else None))
-        return dict(passed=state['passed'], levels=levels, levelModes=LEVEL_MODES, skills=skills, active=state['active'],
+        return dict(passed=state['passed'], levels=levels, levelModes=LEVEL_MODES, examModes=EXAM_MODES, skills=skills, active=state['active'],
                     demoDone=state['demoDone'], completed=len(results), examScores=state['examScores'],
                     lastChecks={item['level']:item['score'] for item in state['history']},
                     minimum=plan.MIN_PRACTICE, maximum=plan.MAX_PRACTICE,

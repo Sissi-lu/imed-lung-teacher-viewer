@@ -7,6 +7,7 @@ import exam
 import rounds
 import drills
 import advanced_drills
+import size_bank
 import practice_review
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 import numpy as np
@@ -21,12 +22,13 @@ ROOT=Path(__file__).resolve().parent
 parser=argparse.ArgumentParser()
 parser.add_argument('--data-root',default=os.environ.get('DATA_ROOT', DEFAULT_DATA_ROOT))
 parser.add_argument('--host',default='0.0.0.0')
-parser.add_argument('--port',type=int,default=8765)
+parser.add_argument('--port',type=int,default=18765)
 parser.add_argument('--case-limit',type=int,default=DEFAULT_CASE_LIMIT,
                     help='默认 30 启用分级训练，其他值切换为旧版自由练习')
 parser.add_argument('--sam-api-url',default='http://127.0.0.1:8766')
 parser.add_argument('--practice-output-root',default='/data5/zhangzhixuan/Med3DVLM/practice_records')
 parser.add_argument('--user-data-root',default=DEFAULT_ROOT)
+parser.add_argument('--build-size-drills',action='store_true',help='生成数目与尺寸真实病例题库后退出')
 parser.add_argument('--build-drills', action='store_true', help='预生成专项题库后退出')
 parser.add_argument('--build-advanced-drills', action='store_true', help='生成定位、强化及分级专项后退出')
 parser.add_argument('--secure-cookie',action='store_true')
@@ -93,6 +95,7 @@ def load(cid, *, for_drill=False):
      f.seek(off+i*plane*fmt.itemsize)
      frame=np.frombuffer(f.read(plane*fmt.itemsize),dtype=fmt).reshape(dims[1],dims[0])
      return np.clip(frame.astype(np.float32)*slope+inter,-32768,32767).astype('<i2')
+    if callable(for_drill):return for_drill(z,counts,spacing,display_geometry,read_frame)
     frames=None
     if for_drill=='location':
      frames=advanced_drills.stack(read_frame,target,dims[2],display_geometry)
@@ -105,8 +108,10 @@ def load(cid, *, for_drill=False):
 def eligible_reports():
  return {cid:r for cid,r in B203_REPORTS.items() if (DATA/'Pulm'/cid/(cid+'.nii.gz')).is_file()}
 
-if args.build_drills or args.build_advanced_drills:
+if args.build_drills or args.build_advanced_drills or args.build_size_drills:
  course=rounds.Course(None,eligible_reports(),args.practice_output_root)
+ if args.build_size_drills:
+  size_bank.build(DATA,course,lambda cid,f:load(cid,for_drill=f))
  if args.build_drills:
   drills.build(DATA/drills.BANK,course,lambda cid:load(cid,for_drill=True))
  if args.build_advanced_drills:
@@ -178,10 +183,11 @@ class BaseHandler(SimpleHTTPRequestHandler):
     else:
      selected=[(cid,difficulty,None) for cid,difficulty in select_practice_cases(practice,args.case_limit)]
     for cid, difficulty, mode in selected:
+     if mode=='innovation' and not rounds.SAM_ENABLED:mode='application'
      row=ROWS.get(cid,{})
      cases.append({'id':cid,'examId':row.get('M','未匹配'),'hasStructuredReport':True,
                    'hasMask':True,'hasReport':bool(row.get('P')),'difficulty':difficulty,'practiceMode':mode})
-    return self.send_json({'server':'70服务器','cases':cases+exam.catalog(eligible)})
+    return self.send_json({'server':'70服务器','samEnabled':rounds.SAM_ENABLED,'cases':cases+exam.catalog(eligible)})
    match=re.fullmatch(r'/api/cases/(\d+|upload_[0-9a-f]{32})/(meta|ct|mask)',path)
    if match:
     cid,kind=match.groups()
@@ -200,7 +206,7 @@ class BaseHandler(SimpleHTTPRequestHandler):
    if path.startswith('/api/'):return self.send_error(404)
    # Serve only UI resources. No arbitrary directory listings or dataset paths.
    allowed={'/accounts.js','/accounts.css','/account-workspace.js','/','/index.html','/style.css','/game.css','/app.js','/game.js','/result-provider.js','/cases.js','/demo-tour.js','/demo-tour.css','/exam.js','/exam.css','/localization.js','/teaching.js','/teaching.css','/measurement.js','/cartoon.js','/cartoon.css','/assets/imed-ilr.svg','/assets/lab-emblem.png','/assets/eilr-logo.png','/practice.js','/practice.css','/image-info.js','/learning.js','/learning-bank.js','/learning.css'}
-   allowed.update({'/drills.js','/drills.css','/practice-review.js','/training-history.js','/rounds.js','/chapters.js','/rounds.css'})
+   allowed.update({'/size-view.js','/drills.js','/drills.css','/practice-review.js','/training-history.js','/rounds.js','/chapters.js','/rounds.css'})
    allowed.update(f'/assets/segment-atlas/{n:02}.jpg' for n in range(1,29))
    allowed.update({'/assets/segment-case.gif','/assets/report-ct-1.gif', '/assets/report-ct-2.gif', '/assets/report-ct-3.gif', '/assets/report-ct-4.gif', '/assets/report-ct-5.gif', '/assets/report-ct-6.jpg', '/assets/report-ct-7.jpg', '/assets/report-ct-8.gif', '/assets/report-ct-9.jpg', '/assets/report-ct-10.jpg', '/assets/report-ct-11.jpg', '/assets/report-ct-12.gif', '/assets/report-ct-13.gif', '/assets/report-ct-14.jpg', '/assets/report-ct-15.gif', '/assets/report-ct-16.gif', '/assets/report-ct-17.gif', '/assets/report-ct-18.jpg', '/assets/report-ct-19.jpg', '/assets/report-ct-20.jpg', '/assets/report-ct-21.jpg', '/assets/report-ct-22.gif', '/assets/report-ct-23.gif', '/assets/report-ct-24.jpg', '/assets/report-ct-25.jpg', '/assets/report-ct-26.gif', '/assets/report-ct-27.gif', '/assets/report-ct-28.gif'})
    if path not in allowed:return self.send_error(404)
@@ -225,6 +231,9 @@ class BaseHandler(SimpleHTTPRequestHandler):
    data=json.loads(self.rfile.read(size))
    path=self.path.split('?',1)[0]
    course=getattr(self,'course',None)
+   if not rounds.SAM_ENABLED:
+    if path.startswith('/api/sam/') or (path in ('/api/exams/submissions','/api/practice/submissions') and data.get('mode')=='innovation'):
+     raise ApiError('当前未开放辅助分割',403)
    if course:
     if path=='/api/rounds/draw':return self.send_json(course.draw(self.user,data.get('level')))
     if path=='/api/rounds/finish':return self.send_json(course.finish(self.user,data,self.load_case))
@@ -276,7 +285,8 @@ if args.case_limit == DEFAULT_CASE_LIMIT:
  Handler.course=rounds.Course(Handler.store,eligible,args.practice_output_root)
  Handler.drill_banks=[]
  for flag,build in (('--build-drills',lambda:drills.load_bank(DATA/drills.BANK,Handler.course)),
-                    ('--build-advanced-drills',lambda:advanced_drills.load(DATA,Handler.course))):
+                    ('--build-advanced-drills',lambda:advanced_drills.load(DATA,Handler.course)),
+                    ('--build-size-drills',lambda:size_bank.load_bank(DATA/size_bank.BANK,Handler.course))):
   try:
    Handler.drill_banks.append(build())
   except (OSError,ValueError,KeyError,BadZipFile) as error:

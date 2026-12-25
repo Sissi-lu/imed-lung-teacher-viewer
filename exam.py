@@ -97,7 +97,7 @@ def grade(data, load, *, point_check=False):
         if mode != 'learning':
             raise ApiError('初级考核仅支持学习模式')
     elif mode not in ('application', 'innovation'):
-        raise ApiError('考试请选择创新或应用模式')
+        raise ApiError('请使用考试页面提供的标注方式')
     answers = data.get('answers')
     if not isinstance(answers, dict) or not all(
         isinstance(data.get(field), str) and data[field].strip()

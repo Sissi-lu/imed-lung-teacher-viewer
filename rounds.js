@@ -1,7 +1,7 @@
 /* Course navigation is enabled only when the authenticated catalog includes a curriculum. */
 window.rounds = (() => {
  const provider = window.resultProvider;
- const modes = {learning:'学习',application:'创新',innovation:'应用'};
+ const modes = {learning:'学习',application:'应用',innovation:'创新'};
  const techniques = {learning:'点击定位',application:'多边形',innovation:'AI 分割'};
  const root = document.createElement('section');
  root.id = 'rounds';
@@ -13,10 +13,14 @@ window.rounds = (() => {
   return t.admin?(t.activeLevel||1):!t.demoDone?0:Math.min(3,t.passed+1);
  }
  const mobile=matchMedia('(max-width:820px)');
- let tab='train',level=0,testMode='application';
+ let tab='train',level=0;
  const selections = new Map();
  function allowedModes(stage){
+  if(stage==='exam')return provider.training.examModes||['application'];
   return provider.training.levelModes[stage==='extension'?0:stage];
+ }
+ function caseStage(entry){
+  return ['exam','extension'].includes(entry.role)?entry.role:entry.level||0;
  }
  function selectedMode(stage){
   const allowed=allowedModes(stage);
@@ -106,10 +110,10 @@ window.rounds = (() => {
   </aside><button class="rd-shade" aria-label="收起侧栏" data-action="toggle"></button>`;
  }
  function tools(isTest){
-  const stage=tab==='more'?'extension':level;
-  const active=isTest?testMode:selectedMode(stage);
+  const stage=isTest?'exam':tab==='more'?'extension':level;
+  const active=selectedMode(stage);
   return `<div class="rd-modes" role="group" aria-label="标注方式">${Object.entries(modes)
-    .filter(([id])=>isTest?id!=='learning':allowedModes(stage).includes(id))
+    .filter(([id])=>allowedModes(stage).includes(id))
     .map(([id,name])=>`<button data-mode="${id}" title="${techniques[id]}" ${pressed(id===active)}>${name}</button>`).join('')}</div>`;
  }
  function cards(items, results=null){
@@ -270,8 +274,7 @@ window.rounds = (() => {
      toast('本次考核已结束或病例暂不可用');
      return listRoute();
     }
-    if(entry.role==='exam')testMode=target.mode;
-    else selections.set(entry.role==='extension'?'extension':entry.level||0,target.mode);
+    selections.set(caseStage(entry),target.mode);
     try{await open(target.id)}
     catch(error){toast(error.message);return listRoute()}
    }
@@ -300,8 +303,7 @@ window.rounds = (() => {
  async function open(cid){
   const entry=provider.catalog.find(c=>c.id===cid);
   if(!entry)throw Error('病例暂不可用');
-  window.practiceMode=entry.role==='exam'?testMode:
-   selectedMode(entry.role==='extension'?'extension':entry.level||0);
+  window.practiceMode=selectedMode(caseStage(entry));
   provider.caseId=cid;
   pending=entry.role==='check'?provider.training.active?.token:entry.role==='exam'?'free':entry.role==='review'?'retake':null;
   enterWorkspace();
@@ -340,8 +342,7 @@ window.rounds = (() => {
   if(d.action==='toggle'){folded=!folded;layout();remember();return}
   if(b.closest('.rd-actions'))return;
   if(d.mode){
-   if(tab==='test')testMode=d.mode;
-   else selections.set(tab==='more'?'extension':level,d.mode);
+   selections.set(tab==='test'?'exam':tab==='more'?'extension':level,d.mode);
   }
   if(d.action==='ability')return study(window.focusDrills.entry(d.skill));
   if(d.action==='learn')return study();

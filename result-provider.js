@@ -52,6 +52,7 @@ window.resultProvider.ready=(async()=>{
    provider.caseIds=buildCaseIdMap(data.cases);
    provider.catalog=data.cases;
    provider.training=data.training;
+   provider.samEnabled=data.training?.levelModes?.[0]?.includes('innovation') ?? data.samEnabled===true;
    provider.mode='server';
   }
  }

@@ -12,6 +12,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from case_reports import B203_GRADING_POLICY
 import exam
+import rounds
 from account_store import ApiError
 from case_catalog import DEFAULT_CASE_LIMIT, select_grouped_practice_cases, select_practice_cases
 
@@ -36,7 +37,7 @@ class LearningApiTest(unittest.TestCase):
             'SimpleHTTPRequestHandler': SimpleHTTPRequestHandler,
             'ROOT': project, 'DATA': self.data, 're': re, 'json': json,
             'ROWS': {}, 'B203_REPORTS': self.b203_reports, 'B203_GRADING_POLICY': B203_GRADING_POLICY,
-            'exam': exam, 'ApiError': ApiError, 'DEFAULT_CASE_LIMIT': DEFAULT_CASE_LIMIT,
+            'exam': exam, 'rounds': rounds, 'ApiError': ApiError, 'DEFAULT_CASE_LIMIT': DEFAULT_CASE_LIMIT,
             'select_grouped_practice_cases': select_grouped_practice_cases,
             'select_practice_cases': select_practice_cases, 'args': SimpleNamespace(case_limit=30),
             'load': lambda case_id: {'meta': {'caseId': case_id}, 'ct': b'ct', 'mask': b'mask'},
@@ -49,16 +50,26 @@ class LearningApiTest(unittest.TestCase):
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
 
+    def test_sam_disabled_for_new_and_existing_sessions(self):
+        for path in ('/api/sam/sessions', '/api/sam/sessions/' + 'a'*32 + '/predict',
+                     '/api/practice/submissions', '/api/exams/submissions'):
+            with self.subTest(path=path):
+                status, _, _ = self.request(path, {'mode': 'innovation'})
+                self.assertEqual(status, 403)
+
     def tearDown(self):
         self.server.shutdown()
         self.server.server_close()
         self.thread.join()
         self.temporary.cleanup()
 
-    def request(self, path):
+    def request(self, path, data=None):
         connection = http.client.HTTPConnection(*self.server.server_address, timeout=5)
         try:
-            connection.request('GET', path)
+            if data is None:
+                connection.request('GET', path)
+            else:
+                connection.request('POST', path, json.dumps(data))
             response = connection.getresponse()
             return response.status, response.getheader('Content-Type'), response.read()
         finally:

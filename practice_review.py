@@ -28,7 +28,7 @@ AI 模式看前背景点和最终区域。只在记录支持时谈偏移，界�
 只输出一个 JSON 对象，格式为 {"strengths":"优点正文","improvements":"不足与改进正文"}。
 两个值均为非空字符串，正文中不重复标题，不用 Markdown、表格或原始坐标串。"""
 
-MODES = {'learning': '学习（点击定位）', 'application': '创新（手工多边形）', 'innovation': '应用（AI交互分割）'}
+MODES = {'learning': '学习（点击定位）', 'application': '应用（手工多边形）', 'innovation': '创新（AI交互分割）'}
 _lock = threading.Lock()
 _active = set()
 _last_call = {}

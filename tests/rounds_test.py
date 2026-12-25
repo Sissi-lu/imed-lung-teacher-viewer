@@ -37,7 +37,7 @@ class RoundsTest(unittest.TestCase):
 
     def test_assessment_mode_access(self):
         user = dict(id='instructor', role='admin')
-        for level, allowed in enumerate([['learning'], ['application'], ['application','innovation']], 1):
+        for level, allowed in enumerate([['learning'], ['application'], ['application']], 1):
             q = self.course.draw(user, level)
             for mode in ('learning', 'application', 'innovation'):
                 if mode in allowed:
@@ -99,21 +99,24 @@ class RoundsTest(unittest.TestCase):
 
     def test_level_modes(self):
         user = dict(id='instructor', role='admin')
-        expected = (('learning', 'application', 'innovation'), ('learning',),
-                    ('application',), ('application', 'innovation'))
+        expected = (('learning', 'application'), ('learning',),
+                    ('application',), ('application',))
         self.assertEqual(self.course.catalog(user)['training']['levelModes'], expected)
         for level, allowed in enumerate(expected):
             ids = [plan.DEMO, '900'] if not level else [plan.PRACTICE[level-1][0], plan.CHECKS[level-1][0]]
             for cid in ids:
-                for mode in expected[0]:
+                for mode in (*expected[0], 'innovation'):
                     with self.subTest(case=cid, mode=mode):
                         if mode in allowed:
                             self.course.validate_mode(user, cid, mode)
                         else:
                             with self.assertRaisesRegex(ApiError, '不支持此标注方式'):
                                 self.course.validate_mode(user, cid, mode)
-        with self.assertRaises(ApiError):
-            self.course.validate_mode(user, exam.CASE_IDS[0], 'learning')
+        self.assertEqual(self.course.catalog(user)['training']['examModes'], ('application',))
+        self.course.validate_mode(user, exam.CASE_IDS[0], 'application')
+        for mode in ('learning', 'innovation'):
+            with self.assertRaises(ApiError):
+                self.course.validate_mode(user, exam.CASE_IDS[0], mode)
 
     def test_growth(self):
         cases = {str(i):dict(skills=[i*10, None, 90, 80, 60]) for i in range(6)}
@@ -173,7 +176,7 @@ class RoundsTest(unittest.TestCase):
             with self.assertRaises(ApiError):
                 c.authorize(self.other,question['id'])
             grade.return_value=79.9
-            data=dict(caseId=question['id'],token=question['token'],mode=('learning','application','innovation')[n])
+            data=dict(caseId=question['id'],token=question['token'],mode=('learning','application','application')[n])
             self.assertEqual(c.assess(u,data,None), {'score':79.9})
             retry=c.draw(u)
             self.assertNotEqual(retry['id'],question['id'])

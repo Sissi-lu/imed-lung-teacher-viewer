@@ -19,7 +19,7 @@ systemctl --user stop lung-lab.service
 journalctl --user -u lung-lab.service -n 50 --no-pager
 ```
 
-配置：`~/.config/systemd/user/lung-lab.service`，此部署使用 9070，代码默认端口为 8765。数据根目录可通过启动参数 `--data-root` 或环境变量 `DATA_ROOT` 配置。将 `teaching-grading-policy.js` 与 B203 出题表放在同一目录。若数据目录迁移，需确保出题表中的 SEG 路径仍指向实际文件。Excel映射在服务启动时读取；更新Excel后重启服务。CT/标签按需加载，启动页不预下载CT。标签要求单层三维unsigned char NRRD且与CT空间网格匹配；不支持的格式提示未叠加。通用病例未做显示方向标准化，因此不显示未经验证的方向字母。
+配置：`~/.config/systemd/user/lung-lab.service`，此部署使用 9070，代码默认端口为 18765。数据根目录可通过启动参数 `--data-root` 或环境变量 `DATA_ROOT` 配置。将 `teaching-grading-policy.js` 与 B203 出题表放在同一目录。若数据目录迁移，需确保出题表中的 SEG 路径仍指向实际文件。Excel映射在服务启动时读取；更新Excel后重启服务。CT/标签按需加载，启动页不预下载CT。标签要求单层三维unsigned char NRRD且与CT空间网格匹配；不支持的格式提示未叠加。通用病例未做显示方向标准化，因此不显示未经验证的方向字母。
 
 B203 结构化报告按目标行的字段展示。三维、多层分割格式、在线模型与高并发优化属于后续功能。
 

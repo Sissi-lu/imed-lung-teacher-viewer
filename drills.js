@@ -3,41 +3,7 @@
 window.focusDrills = (() => {
   const sheets = new Map();
   const images = new Map();
-  const measurement = {field:'measure',label:'数目与径线测量',count:10};
-  async function measurementSheet(){
-    const key='learning:drills:measure-v1';
-    const progress=await account.request('/api/progress?key='+encodeURIComponent(key));
-    const options=['1 枚 · 8 × 4 mm','2 枚 · 8 × 4 mm','2 枚 · 10 × 6 mm','3 枚 · 10 × 6 mm'];
-    const items=[1,3,0,2,3,1,2,0,1,3].map((choice,i)=>{
-      const count=[1,2,2,3][choice], w=choice<2?8:10, h=w-4;
-      const canvas=document.createElement('canvas');
-      canvas.width=576; canvas.height=384;
-      const ctx=canvas.getContext('2d');
-      ctx.scale(2,2);
-      ctx.fillStyle='#122838'; ctx.fillRect(0,0,288,192);
-      ctx.fillStyle='#99e1d7';
-      const points=[[96,80],[216,48],[208,120]];
-      if(i%2)points.forEach(p=>p[0]=288-p[0]);
-      points.slice(0,count).forEach(([x,y],j)=>{
-        ctx.beginPath();
-        ctx.ellipse(x,y,j?16:8*w,j?16:8*h,0,0,Math.PI*2);
-        ctx.fill();
-      });
-      ctx.strokeStyle='#527283';
-      ctx.beginPath();
-      for(let x=0;x<=288;x+=16){ctx.moveTo(x,0);ctx.lineTo(x,160)}
-      for(let y=0;y<=160;y+=16){ctx.moveTo(0,y);ctx.lineTo(288,y)}
-      ctx.stroke();
-      ctx.fillStyle='white';ctx.font='13px sans-serif';
-      ctx.fillText('测量示意图 · 每格 1 mm',12,181);
-      return {id:'m'+i,preview:canvas.toDataURL('image/jpeg').split(',')[1],lobe:'示意图',
-        answer:options[choice],reason:'共 '+count+' 枚，最大病灶横跨 '+w+' 格，纵跨 '+h+' 格。'};
-    });
-    const {categories}=await sheet('density');
-    return {key,progress,items,options,categories};
-  }
   const prompts = {
-    measure:'图中有几枚病灶？最大病灶的长径和短径是多少？',
     location:'框内病灶位于哪个肺叶、哪个肺段？',
     enhance:'结合三期 CT 值，判断病灶的强化程度。',
     risk:'结合影像与所见，你会选择哪个 Lu-RADS 分级？',
@@ -56,7 +22,7 @@ window.focusDrills = (() => {
   function sheet(field) {
     const key = account.cacheKey('drills:'+field);
     if (!sheets.has(key)) {
-      const pending = (field==='measure'?measurementSheet():account.request('/api/rounds/drill?field='+encodeURIComponent(field)))
+      const pending = account.request('/api/rounds/drill?field='+encodeURIComponent(field))
         .then(data => ({...data, answers:data.progress.value || {}, saving:Promise.resolve()}))
         .catch(error => { sheets.delete(key); throw error; });
       sheets.set(key, pending);
@@ -65,12 +31,6 @@ window.focusDrills = (() => {
   }
 
   function image(data, item) {
-    if(data.key==='learning:drills:measure-v1'){
-      const img=new Image();
-      img.src='data:image/jpeg;base64,'+item.preview;
-      img.alt='病灶计数与径线测量示意图，每格 1 mm';
-      return img;
-    }
     const url = '/api/rounds/drill/'+data.version+'/'+item.id+'.png';
     if (!images.has(url)) {
       const img = new Image();
@@ -205,11 +165,12 @@ window.focusDrills = (() => {
       return;
     }
     if (!host.isConnected) return;
-    const {items,answers,options} = data;
-    const categories=[...data.categories,measurement].filter(c=>active.fields.includes(c.field));
+    const {items,answers} = data;
+    const answered=q=>(q.options||data.options).includes(answers[q.id]);
+    const categories=data.categories.filter(c=>active.fields.includes(c.field));
     const label = categories.find(c=>c.field===field).label;
     const total = items.length;
-    const completed = items.filter(q=>options.includes(answers[q.id])).length;
+    const completed = items.filter(q=>answered(q)).length;
     const back = text => `<button class="fd-back" data-back>← ${text}</button>`;
     if (index === null) {
       host.innerHTML = `
@@ -219,12 +180,12 @@ window.focusDrills = (() => {
         `).join('')}</nav>
         <div class="fd-row fd-heading"><h2>${html(label)}</h2><span>已完成 ${completed} / ${total}</span></div>
         <div class="fd-cards">${items.map((q,i)=>{
-          const done=options.includes(answers[q.id]);
+          const done=answered(q);
           const right=done && q.answer===answers[q.id];
           return `<button class="fd-card" data-index="${i}">
             <img alt="" width="288" height="192" src="data:image/jpeg;base64,${q.preview}">
             <span class="fd-no">${number(i)}</span>
-            <strong>${html(label)}</strong>
+            <strong>${q.kind==='axial'?'长径与短径':q.kind==='height'?'上下径':html(label)}</strong>
             <span class="fd-row"><span>${field==='location'?'连续切片':html(q.lobe)}</span><span class="${done?right?'fd-right':'fd-wrong':''}">${done?right?'✓ 正确':'待复习':'未作答'}</span></span>
           </button>`;
         }).join('')}</div>`;
@@ -236,13 +197,14 @@ window.focusDrills = (() => {
       });
     } else {
       const item = items[index];
+      const options=item.options||data.options;
       const adjacent = step => navigate({...view,index:index+step},true);
       host.innerHTML = `
         <div class="fd-row fd-title">${back('能力题库')}<h1 tabindex="-1">${html(label)}</h1><span>${number(index)} / ${total}</span></div>
         <div class="fd-question">
           <div><div class="fd-image"></div>${field==='location'?'<div class="fd-row fd-stack"></div>':''}</div>
           <section class="fd-panel">
-            <h2>${html(prompts[field])}</h2>
+            <h2>${html(item.prompt||prompts[field])}</h2>
              ${item.context?'<p class="fd-facts">'+html(item.context)+'</p>':''}
             ${field==='risk'?'<p class="fd-hint">按原报告核对，包含 4C。与 Lung-RADS v2022 分开练习。</p>':''}
             ${field==='screening'?'<p class="fd-hint">教学设定 · 仅按题设分级，假设无其他影响分级的发现。</p>':''}
@@ -256,12 +218,14 @@ window.focusDrills = (() => {
           </section>
         </div>`;
       host.querySelector('.fd-image').append(image(data,item));
+      const showSolution=field==='measure' ? window.sizeView(host.querySelector('.fd-image'),item,data) : null;
       if(field==='location') addStack(host,data,item);
       if(items[index+1]) image(data,items[index+1]);
       const choices = host.querySelector('.fd-choices');
       const note = host.querySelector('.fd-note');
       function present(choice) {
         const done = options.includes(choice);
+        showSolution?.(done);
         const submit = value=>{
           answers[item.id]=value;
           present(value);

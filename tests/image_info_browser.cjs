@@ -12,7 +12,7 @@ const zlib=require('node:zlib');
   return route.fulfill({body:zlib.gzipSync(Buffer.alloc(kind==='ct'?16384:8192)),contentType:'application/octet-stream'});
  });
  await require('./account_fixture.cjs')(page);
-await page.goto(process.env.PRACTICE_BASE_URL||'http://127.0.0.1:8765/');await page.click('#startExplore');await page.click('#startReading');
+await page.goto(process.env.PRACTICE_BASE_URL||'http://127.0.0.1:18765/');await page.click('#startExplore');await page.click('#startReading');
  async function select(id){await page.locator('.case-option').filter({hasText:({'30':'CASE 001','6':'CASE 002','7':'CASE 003'})[id]}).click();await page.waitForFunction(id=>!busy&&meta?.caseId===id,id);await page.waitForFunction(()=>!document.querySelector('#imageInfo').hidden)}
  async function checkBounds(){
   await page.waitForFunction(()=>{

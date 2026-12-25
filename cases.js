@@ -8,11 +8,12 @@ function updateCaseLevels(){
  all.hidden=showExamCases;
  all.setAttribute('aria-pressed',String(practiceLevel===null));
  document.querySelectorAll('[data-level]').forEach(button=>{
-  button.hidden=showExamCases&&button.dataset.level==='learning';
+  button.hidden=(showExamCases&&button.dataset.level==='learning') ||
+   (button.dataset.level==='innovation'&&!window.resultProvider.samEnabled);
   button.setAttribute('aria-pressed',String(button.dataset.level===(showExamCases?examLevel:practiceLevel)));
  });
 }
-document.body.insertAdjacentHTML('beforeend',`<dialog id="caseDialog" class="case-dialog"><div class="dialog-head"><div><div class="eyebrow">70 SERVER · PULM</div><h2>选择病例与练习难度</h2></div><button id="closeCases" class="quiet">✕ 关闭</button></div><p>选择 Pulm 病例，关联原图、分割标签和对应报告。</p><div class="practice-levels" role="group" aria-label="练习难度"><button data-level="learning" aria-pressed="false">🌿 学习<small>点击定位</small></button><button data-level="application" aria-pressed="false">✏ 创新<small>多边形标注</small></button><button data-level="innovation" aria-pressed="false">✦ 应用<small>AI交互分割</small></button></div><input id="caseSearch" type="search" placeholder="搜索病例编号或检查号" aria-label="搜索病例"><button type="button" id="allPracticeCases" class="quiet" aria-pressed="true">全部练习</button><button type="button" id="examCasesFilter" class="quiet" aria-pressed="false" hidden>考试</button><div id="caseCount"></div><div id="caseList"></div><p id="caseError" role="status"></p></dialog>`);
+document.body.insertAdjacentHTML('beforeend',`<dialog id="caseDialog" class="case-dialog"><div class="dialog-head"><div><div class="eyebrow">70 SERVER · PULM</div><h2>选择病例与练习难度</h2></div><button id="closeCases" class="quiet">✕ 关闭</button></div><p>选择 Pulm 病例，关联原图、分割标签和对应报告。</p><div class="practice-levels" role="group" aria-label="练习难度"><button data-level="learning" aria-pressed="false">🌿 学习<small>点击定位</small></button><button data-level="application" aria-pressed="false">✏ 应用<small>多边形标注</small></button><button data-level="innovation" hidden aria-pressed="false">✦ 创新<small>AI交互分割</small></button></div><input id="caseSearch" type="search" placeholder="搜索病例编号或检查号" aria-label="搜索病例"><button type="button" id="allPracticeCases" class="quiet" aria-pressed="true">全部练习</button><button type="button" id="examCasesFilter" class="quiet" aria-pressed="false" hidden>考试</button><div id="caseCount"></div><div id="caseList"></div><p id="caseError" role="status"></p></dialog>`);
 async function showCases(){await window.resultProvider.ready;if(window.resultProvider.training)return window.rounds.home();if(window.resultProvider.mode!=='server'){toast('当前为本地预览，请在70服务器页面选择全部病例');return}drawCases();document.querySelector('#caseDialog').showModal()}
 function drawCases(){
  updateCaseLevels();
@@ -69,7 +70,7 @@ document.querySelector('#examCasesFilter').onclick=()=>{
 };
 document.querySelector('#caseSearch').oninput=drawCases;document.querySelector('#closeCases').onclick=()=>document.querySelector('#caseDialog').close();
 document.querySelector('header').insertAdjacentHTML('beforeend','<button id="selectCaseWork" class="quiet">▦ 切换病例</button>');document.querySelector('#selectCaseWork').onclick=showCases;
-window.resultProvider.ready.then(()=>{if(window.resultProvider.mode==='server'){document.querySelector('.launch-bottom span:nth-child(2)').textContent='70服务器 · Pulm 病例库 · 三种阅片挑战';document.querySelector('.demo-label').textContent='服务器已有结果 · 非模型推理';document.querySelector('.mission-note .local-tag').textContent='● 70服务器数据源';document.querySelector('.launch-badges').lastElementChild.textContent='⌂ 70服务器病例库';document.querySelector('#importDialog .hint').textContent='可从服务器病例库选择完整数据；本地导入目前仅阅片，尚未接入模型。'}});
+window.resultProvider.ready.then(()=>{if(window.resultProvider.mode==='server'){document.querySelector('.launch-bottom span:nth-child(2)').textContent='70服务器 · Pulm 病例库 · 阅片挑战';document.querySelector('.demo-label').textContent='服务器已有结果 · 非模型推理';document.querySelector('.mission-note .local-tag').textContent='● 70服务器数据源';document.querySelector('.launch-badges').lastElementChild.textContent='⌂ 70服务器病例库';document.querySelector('#importDialog .hint').textContent='可从服务器病例库选择完整数据；本地导入目前仅阅片，尚未接入模型。'}});
 
 document.querySelector('#import').onclick=async()=>{await window.resultProvider.ready;if(busy)return;guideStage='ready';focusGuideStep(0,true);if(window.resultProvider.mode==='server')await showCases();else document.querySelector('#importDialog').showModal()};
 
