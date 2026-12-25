@@ -797,3 +797,55 @@ body[data-skin] :is(.lb-entry, .lb-mobile-entry) small {
  .ei-course-brand {width:100%;gap:8px}
  .lb-root .lb-topbar .ei-course-brand .game-name {flex-basis:180px}
 }
+
+.lb-root .ei-course-nav {
+ display:flex;align-items:center;gap:10px;margin-left:auto;padding:5px 16px 5px 5px;
+ background:var(--wash);border:1px solid var(--edge);border-radius:16px;color:var(--soft-ink)
+}
+.lb-root .ei-course-nav .lb-back {
+ display:inline-flex;align-items:center;gap:6px;width:auto;margin:0;padding:9px 14px;
+ color:var(--ink);background:var(--paper);border:1px solid var(--edge);border-radius:12px;font-size:15px
+}
+.lb-root .ei-course-nav .lb-back:hover {border-color:var(--cyan)}
+.lb-root .ei-course-nav .lb-topbar-title {display:flex;align-items:center;gap:7px;font-size:16px;color:var(--ink)}
+.lb-root .ei-course-nav svg {width:19px;height:19px}
+.lb-root .lb-course-intro {
+ position:relative;isolation:isolate;overflow:hidden;border-radius:24px;
+ background:radial-gradient(circle at 82% 24%,color-mix(in srgb,#9ddbcf 42%,transparent),transparent 44%),
+ linear-gradient(115deg,var(--paper),color-mix(in srgb,var(--candy) 22%,var(--paper)));
+ box-shadow:0 5px 0 var(--shadow);padding:clamp(20px,3vw,36px)
+}
+.lb-root .lb-course-intro::after {
+ content:"";position:absolute;z-index:-1;right:-35px;top:-98px;width:300px;height:300px;border-radius:50%;
+ border:24px solid #ffffff40;box-shadow:0 0 0 28px #ffffff25,0 0 0 56px #ffffff1a;pointer-events:none
+}
+.lb-root .lb-course-label {font-weight:700;letter-spacing:.04em}
+.lb-root .lb-course-intro h1 {margin:8px 0}
+.lb-root .lb-study-actions {margin-top:18px}
+.lb-root .lb-course-progress {
+ display:grid;grid-template-columns:1fr;gap:10px;flex-shrink:0;width:min(100%,240px);
+ box-sizing:border-box;background:color-mix(in srgb,var(--paper) 88%,transparent);
+ padding:20px;border:1px solid var(--edge);border-radius:18px
+}
+.lb-root .lb-course-progress strong {font-size:30px;line-height:1.15}
+.lb-root .lb-course-progress progress {height:12px;accent-color:#268674}
+.lb-root .lb-quick {margin-top:18px;border:1px solid var(--edge);background:var(--wash);border-radius:16px;padding:14px}
+.lb-root .lb-quick summary {display:flex;justify-content:space-between;align-items:center;color:var(--ink)}
+.lb-quick summary::after {content:"+"}
+.lb-quick[open] summary::after {content:"-"}
+.lb-quick .quick-hint {color:var(--soft-ink)}
+.lb-quick fieldset {min-width:0;border:0;margin:16px 0 0;padding:0}
+.lb-quick legend {font-weight:700;line-height:1.55}
+.lb-quick fieldset label {cursor:pointer;display:flex;align-items:center;gap:9px;margin-top:9px;padding:12px;border:1px solid var(--edge);background:var(--paper);border-radius:12px;line-height:1.5}
+.lb-quick input[type=radio] {width:16px;height:16px;flex:none;accent-color:#267c68}
+.lb-quick fieldset label.quick-right {border-color:#34866d;background:color-mix(in srgb,#66caa7 20%,var(--paper))}
+.lb-quick fieldset label.quick-wrong {border-color:#cf795e;background:color-mix(in srgb,#ef966c 18%,var(--paper))}
+.lb-quick .quick-result {margin-top:14px}
+.lb-quick .quick-result[hidden] {display:none}
+@container(max-width:800px){
+ .lb-root .lb-course-progress {width:100%;grid-template-columns:1fr auto;align-items:center;padding:14px}
+ .lb-root .lb-course-progress progress,.lb-root .lb-course-progress span {grid-column:1/-1}
+ .lb-root .lb-course-progress strong {font-size:22px}
+ .lb-root .ei-course-nav {margin-left:0;flex-wrap:wrap;gap:6px}
+}
+

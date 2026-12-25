@@ -132,7 +132,6 @@
       questions:page==='practice'?queue.map(q=>q.id):[]},replace);
   }
   function restoreView(view) {
-    tryingQuestion = null;
     if(!bank && !['drills','overview'].includes(view.page))return;
     root.querySelector('dialog[open]')?.close();
     ({page,drill,topicId,chapterIndex,exampleIndex,position,showAnswer}=view);
@@ -918,12 +917,12 @@
     const resume = suggested && progressFor(suggested.id).answered > 0;
     const chapter = chapters[chapterIndex];
     return `<section class="lb-course-intro">
-      <div><span class="lb-course-label">${icon('book')} 新手教程</span><h1 tabindex="-1">基础知识学习</h1>
-      <p>每课先跟着题库中的影像读片，再独立答题，最后对照解析回顾。</p>
+      <div><span class="lb-course-label">${icon('book')} 新手教程 · ${chapters.length} 章 ${chapters.flatMap(c=>c.ids).length} 课</span><h1 tabindex="-1">基础知识学习</h1>
+      <p>先读图，再独立答题，最后对照解析回顾。</p>
       <div class="lb-study-actions"><button class="lb-button" data-action="${resume ? 'resume-topic' : 'topic'}" data-topic="${suggested?.id || topics[0].id}">
         ${!suggested ? '从头复习' : resume ? '继续练习' : saved.viewed.includes(suggested.id) ? '继续学习' : '开始学习'} · ${(suggested || topics[0]).title} ${icon('arrow')}</button>
       </div></div>
-      <div class="lb-course-progress"><strong>${result.answered}<small> / ${result.total} 题</small></strong>
+      <div class="lb-course-progress"><b>学习进度</b><strong>${result.answered}<small> / ${result.total} 题</small></strong>
         <progress aria-label="教程答题进度" value="${result.answered}" max="${result.total}"></progress>
         <span>${storageAvailable ? (window.account ? '答题进度随账号保存' : '答题进度保存在此浏览器') : '进度暂存于本页'}</span></div>
     </section>
@@ -948,6 +947,24 @@
     Q06:'从标记处顺着亮影向外看，观察它能否连续追踪。',
     Q04:'在两图中找同一条小血管，看看在哪幅图里更容易追踪。'
   };
+  function quickCheck(example,questions) {
+    const available=questions.filter(q=>!q.imagePlaceholder);
+    const q=available.find(item=>item.id===example.id) || available[exampleIndex % available.length];
+    if(!q)return '';
+    return `<details class="lb-quick" data-question="${html(q.id)}">
+      <summary>练一练</summary>
+      <p class="quick-hint">选一项查看解析，不计入本课练习进度。</p>
+      ${studyImage(q,false)}
+      ${q.caseFacts ? caseFactsTable(q) : ''}
+      <fieldset><legend>${html(q.prompt)}</legend>
+        ${orderedOptions(q).map((opt,i)=>`<label>
+          <input type="radio" name="quick-answer" value="${html(opt.id)}">
+          <b>${String.fromCharCode(65+i)}</b> ${html(opt.text)}</label>`).join('')}
+      </fieldset>
+      <div class="quick-result" role="status" hidden><strong></strong><p>${html(q.explanation)}</p></div>
+    </details>`;
+  }
+
   function detail() {
     const topic = topicById(topicId);
     const questions = groupQuestions(topicId);
@@ -976,7 +993,7 @@
           ${example.branchLesson ? `<p class="lb-observe" data-slice-hint>${sliceHint()}</p>${bronchialDiagram(example)}` : ''}
           ${example.caseAnswer ? `<details class="lb-disclosure"><summary>核对肺叶、肺段与定位依据</summary><p><strong>${example.caseAnswer}</strong></p><p>${example.caseReason}</p></details>` : ''}
           ${topicId === 'report-topic-1' ? `<details class="lb-disclosure"><summary>复习肺叶与肺段的定位顺序</summary>${anatomyGuide}</details>` : ''}
-          <button class="lb-button" data-action="try-question">练一练 ${icon('arrow')}</button>
+          ${quickCheck(example,questions)}
         </article>
       </div>`;
   }
@@ -987,10 +1004,9 @@
     return `<p>${html(example.explanation.slice(0,first))}</p><details class="lb-disclosure"><summary>展开观察步骤</summary><p>${html(example.explanation.slice(first))}</p></details>`;
   }
 
-  let tryingQuestion = null;
   function practice() {
     const question = queue[position];
-    const answer = tryingQuestion === question.id ? null : saved.answers[question.id];
+    const answer = saved.answers[question.id];
     selected = answer || null;
     const options = orderedOptions(question);
     const referenceIndex = options.findIndex(option => option.id === question.answer);
@@ -1069,7 +1085,7 @@
     const current = bank && (page === 'practice' ? queue[position] : page === 'detail' ? learningExamples(topicId)[exampleIndex] : null);
     root.innerHTML = `<div class="lb-shell">
       <div class="lb-topbar"><div class="ei-course-brand"><img class="ei-course-logo" src="assets/imed-ilr.svg?v=ilrmed1" alt="ILR · iMED — Education Intelligence for Lung Radiology"><div class="game-name">EI · 放射科规培生教学游戏<span class="brand-en" lang="en">EI · Training Game for Radiology Residents</span></div></div>
-        <button class="lb-back" data-action="work">← <span>${inHub?'首页':'返回影像工作台'}</span></button><span class="lb-topbar-title">${icon('book')} ${focused?'能力训练':'基础知识学习'}</span>
+        <nav class="ei-course-nav" aria-label="学习导航"><button class="lb-back" data-action="work">← <span>${inHub?'首页':'返回影像工作台'}</span></button><span aria-hidden="true">›</span><span class="lb-topbar-title">${icon('book')} ${focused?'能力训练':'基础知识学习'}</span></nav>
 
       </div>
       <div class="lb-body">
@@ -1110,6 +1126,19 @@
       render();
       return;
     }
+    if (event.target.name === 'quick-answer') {
+      const box=event.target.closest('.lb-quick');
+      const q=groupQuestions(topicId).find(item=>item.id===box.dataset.question);
+      const result=box.querySelector('.quick-result');
+      const correct=event.target.value===q.answer;
+      result.querySelector('strong').textContent=correct?'回答正确':'正确答案为 '+optionText(q,q.answer);
+      result.hidden=false;
+      box.querySelectorAll('input').forEach(input=>{
+        input.parentElement.classList.toggle('quick-right',input.value===q.answer);
+        input.parentElement.classList.toggle('quick-wrong',input.checked && !correct);
+      });
+      return;
+    }
     if (event.target.name !== 'lb-answer') return;
     selected = event.target.value;
     root.querySelectorAll('.lb-option').forEach(label => label.classList.toggle('is-selected', label.querySelector('input').checked));
@@ -1131,7 +1160,6 @@
     }
     if (!bank) return;
     const previousPage = page;
-    if (!['zoom','submit'].includes(action)) tryingQuestion = null;
     switch (action) {
       case 'overview': page = 'overview'; break;
       case 'chapter':
@@ -1153,17 +1181,6 @@
         if (!saved.viewed.includes(topicId)) { saved.viewed.push(topicId); persist(); }
         if (action === 'resume-topic') startPractice();
         break;
-      case 'try-question': {
-        queue = groupQuestions(topicId);
-        const currentId = learningExamples(topicId)[exampleIndex].id;
-        const match = queue.findIndex(q => q.id === currentId && !q.imagePlaceholder);
-        const next = queue.findIndex(q => !saved.answers[q.id] && !q.imagePlaceholder);
-        position = match >= 0 ? match : next >= 0 ? next : Math.max(0,queue.findIndex(q => !q.imagePlaceholder));
-        tryingQuestion = queue[position].id;
-        page = 'practice';
-        showAnswer = false;
-        break;
-      }
       case 'topic-practice': startPractice(); break;
       case 'lesson-summary':
         page = 'summary';
@@ -1171,7 +1188,6 @@
       case 'submit': {
         const question = queue[position];
         if (question.imagePlaceholder || !question.options.some(option => option.id === selected)) return;
-        tryingQuestion = null;
         saved.answers[question.id] = selected;
         showAnswer = true;
         persist();
