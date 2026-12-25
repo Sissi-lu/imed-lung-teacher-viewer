@@ -161,7 +161,7 @@ window.mountReviewDeck = function(draft) {
  $('#reportPanel .panel-heading span').textContent='黑板复盘课堂';
  const coach = document.createElement('section');
  coach.className = 'coach-page';
- coach.innerHTML = `<div class="coach-face">${$('#botButton').innerHTML}<div><b>小肺老师</b><div class="coach-intro"></div></div></div>
+ coach.innerHTML = `<div class="coach-face">${$('#botButton').innerHTML}<div><b>EI肺助手</b><div class="coach-intro"></div></div></div>
   <div class="coach-switch"><button>本题点评</button><button>本次总结</button><button>成长</button></div>
   <div class="coach-scroll">
    <div class="coach-notes" aria-live="polite"></div>
@@ -171,7 +171,7 @@ window.mountReviewDeck = function(draft) {
    <section class="growth" hidden></section>
    <div class="coach-log" aria-live="polite"></div>
   </div>
-  <button class="chat-toggle" aria-expanded="false">和小肺聊聊 ↗</button>`;
+  <button class="chat-toggle" aria-expanded="false">和EI肺助手聊聊 ↗</button>`;
  const scroll=coach.querySelector('.coach-scroll');
  const notes=coach.querySelector('.coach-notes');
  const summary=coach.querySelector('.coach-summary');
@@ -190,7 +190,7 @@ window.mountReviewDeck = function(draft) {
  }
  const form = document.createElement('form');
  form.className = 'coach-entry';
- form.innerHTML = `<section class="ask-options"><button type="button">给我提示</button><button type="button">怎样复核？</button></section><div><textarea rows="1" required maxlength="300" aria-label="向小肺提问"></textarea><button type="submit">发送 ↑</button></div>
+ form.innerHTML = `<section class="ask-options"><button type="button">给我提示</button><button type="button">怎样复核？</button></section><div><textarea rows="1" required maxlength="300" aria-label="向EI肺助手提问"></textarea><button type="submit">发送 ↑</button></div>
  <small>发送后，DeepSeek 会收到本题答案、问题及最近两轮对话。请勿填写个人信息。AI 未读取原图。</small>`;
  form.hidden=true;
  coach.append(form);
@@ -202,7 +202,7 @@ window.mountReviewDeck = function(draft) {
  chat.onclick=()=>{
   form.hidden=!form.hidden;
   chat.setAttribute('aria-expanded',String(!form.hidden));
-  chat.textContent=form.hidden?'和小肺聊聊 ↗':'收起对话 ↓';
+  chat.textContent=form.hidden?'和EI肺助手聊聊 ↗':'收起对话 ↓';
   log.hidden=form.hidden;
   if (!form.hidden) input.focus();
   else scroll.scrollTop=0;
@@ -287,7 +287,7 @@ window.mountReviewDeck = function(draft) {
  }
  function refreshChat(toEnd=false) {
   const item = items[current];
-  input.placeholder = '问小肺 · '+item.field.label+'…';
+  input.placeholder = '问EI肺助手 · '+item.field.label+'…';
   send.disabled=!!item.pending;
   send.textContent=item.pending?'回答中…':'发送 ↑';
   quick.forEach(b=>b.disabled=!!item.pending);
@@ -400,7 +400,7 @@ window.mountReviewDeck = function(draft) {
   item.pending=true;
   input.value='';
   addLine(item,'你',question);
-  addLine(item,'小肺','正在思考…');
+  addLine(item,'EI肺助手','正在思考…');
   const line=item.messages.at(-1);
   try {
    const history=(item.history||[]).slice(-2);

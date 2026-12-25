@@ -80,14 +80,22 @@
         if (topics.slice(0,3).some(topic => !nextBank.questions.some(question => question.group === topic.id))) {
           throw new Error('题库缺少学习主题，请检查本地题库文件。');
         }
+        for(const q of nextBank.questions){
+          const guide=structureGuide[q.id];
+          if(guide){
+            q.objective=guide[0];
+            q.explanation=guide[2];
+          }else q.objective=q.prompt;
+        }
         nextBank.questions.push(...reportQuestions, ...radsDrills);
         storageKey = 'lung-lab-imaging-basics:' + nextBank.version;
         let stored;
         if(window.account){const progress=await account.request('/api/progress?key='+encodeURIComponent('learning:'+nextBank.version));stored=progress.value;accountLearningRevision=progress.revision;}
         try { if(!window.account)stored = JSON.parse(localStorage.getItem(storageKey)); } catch { /* Use a fresh attempt. */ }
         saved = tools.hydrate(nextBank, stored);
-        displayNumbers = tools.createDisplayNumbers(nextBank.questions);
+        saved.lastAttempt=stored?.lastAttempt || {};
         bank = nextBank;
+        displayNumbers = Object.assign({},...topics.map(t=>tools.createDisplayNumbers(groupQuestions(t.id))));
         queue = [];
         persist();
       } catch (error) {
@@ -214,7 +222,8 @@
         <figcaption>${html(labels[index])}</figcaption>
         <div class="lb-panel-crop" style="aspect-ratio:${panel.aspect}">
           <img src="${html(path)}" alt="${displayNumbers[question.id]} ${html(labels[index])}${answer ? '答案图' : '题图'}" style="${imageStyle}" decoding="async">
-          <span class="lb-image-error" hidden>图像载入失败，请刷新重试。</span>
+          ${answer && !compact ? guideOverlay(question.id,index) : ''}
+          <span class="lb-image-error"  hidden>图像载入失败，请刷新重试。</span>
         </div>
       </figure>`;
     }).join('');
@@ -222,6 +231,7 @@
   }
 
   function imageNote(question, annotated = false) {
+    if (annotated && structureGuide[question.id]) return '黄框标出观察区域。'+(question.id==='N01'?'<label><input type="checkbox" data-direction checked> 显示观察方向</label>':'');
     if (question.imageNote) return html(question.imageNote);
     const note = question.comparison ? '左右图为同一区域的不同显示窗' : annotated ? '对照标记位置，观察目标的形态和周围结构。' : '蓝色箭头用于定位';
     return note;
@@ -697,6 +707,24 @@
   root.addEventListener('input', event=>{
     if(event.target.matches('[data-segment-range]')) changeSegment(Number(event.target.value));
   });
+  let sliceDrag=null;
+  root.addEventListener('pointerdown',event=>{
+    const frame=event.target.closest('[data-segment-frame]');
+    if(!frame||!event.isPrimary||event.button!==0)return;
+    event.preventDefault();
+    frame.setPointerCapture(event.pointerId);
+    sliceDrag={id:event.pointerId,y:event.clientY,start:segmentSlice};
+  });
+  root.addEventListener('pointermove',event=>{
+    if(sliceDrag?.id!==event.pointerId)return;
+    const next=Math.max(1,Math.min(28,sliceDrag.start+Math.round((event.clientY-sliceDrag.y)/10)));
+    if(next!==segmentSlice)changeSegment(next);
+  });
+  for(const type of ['pointerup','pointercancel','lostpointercapture']){
+    root.addEventListener(type,event=>{
+      if(sliceDrag?.id===event.pointerId)sliceDrag=null;
+    });
+  }
   let lastSliceScroll=0;
   root.addEventListener('wheel',event=>{
     if(!event.target.closest('[data-segment-frame]') || event.ctrlKey || !event.deltaY)return;
@@ -899,7 +927,7 @@
     return incomplete.find(topic => progressFor(topic.id).answered)
       || incomplete.find(topic => saved.viewed.includes(topic.id)) || incomplete[0];
   }
-  function topicCard(id, index) {
+  function topicCard(id) {
     const topic = topicById(id);
     const questions = groupQuestions(id);
     const {answered,total} = progressFor(id);
@@ -907,8 +935,8 @@
       : studyImage(questions.find(q => q.id === topic.previewId) || questions[0],false,true);
     return `<button class="lb-topic lb-course-card" data-action="topic" data-topic="${id}">
       <div class="lb-card-preview">${preview}</div>
-      <h3>第${'一二三四五六七八九十'[index]}课 · ${topic.title}</h3><p>${topic.subtitle}</p>
-      <div class="lb-topic-foot"><span>练习 ${answered} / ${total}</span><strong>${answered === total ? '复习本课' : saved.viewed.includes(id) ? '继续学习' : '进入本课'} →</strong></div>
+      <h3>${sectionLabel(id)} · ${topic.title}</h3><p>${topic.subtitle}</p>
+      <div class="lb-topic-foot"><span>练习 ${answered} / ${total}</span><strong>${answered === total ? '复习本节' : saved.viewed.includes(id) ? '继续学习' : '进入本节'} →</strong></div>
     </button>`;
   }
   function overview() {
@@ -917,7 +945,7 @@
     const resume = suggested && progressFor(suggested.id).answered > 0;
     const chapter = chapters[chapterIndex];
     return `<section class="lb-course-intro">
-      <div><span class="lb-course-label">${icon('book')} 新手教程 · ${chapters.length} 章 ${chapters.flatMap(c=>c.ids).length} 课</span><h1 tabindex="-1">基础知识学习</h1>
+      <div><span class="lb-course-label">${icon('book')} 新手教程 · ${chapters.length} 章 ${chapters.flatMap(c=>c.ids).length} 节</span><h1 tabindex="-1">基础知识学习</h1>
       <p>先读图，再独立答题，最后对照解析回顾。</p>
       <div class="lb-study-actions"><button class="lb-button" data-action="${resume ? 'resume-topic' : 'topic'}" data-topic="${suggested?.id || topics[0].id}">
         ${!suggested ? '从头复习' : resume ? '继续练习' : saved.viewed.includes(suggested.id) ? '继续学习' : '开始学习'} · ${(suggested || topics[0]).title} ${icon('arrow')}</button>
@@ -931,12 +959,36 @@
       <div class="lb-topic-grid lb-bank-topics">${chapter.ids.map(topicCard).join('')}</div></section>`;
   }
 
+  // Keys refer to the reviewed image layout in imaging-basics-v3. Never change answer IDs here.
+  const structureGuide = {
+    N01: ['如何识别肺血管的分支形态？',
+      '在局部放大图的黄框下缘找到较粗的亮影。沿它向图上方追踪至分叉，再看左上方细支，观察管径变化。',
+      '黄框内的亮影相互连接，分支向肺外周逐渐变细。含气支气管中央可见低密度管腔，肺裂常呈细线状。单个圆形亮点也可能是血管横断面，需要结合相邻层面判断。'],
+    N02: ['如何区分含气支气管与肺血管？',
+      '在黄框内找到上下两个暗区。先看上方椭圆形暗区的中心，再沿边缘辨认管壁，与旁边的软组织密度影比较。',
+      '支气管内的空气呈低密度，管壁较管腔亮。肺血管横断面通常呈软组织密度。判断时要同时观察管腔、管壁和所在位置，不能只看形状。'],
+    N09: ['如何在气管分叉附近辨认主支气管？',
+      '先在定位图中找到后方的椎体。向图上方看，比较椎体前方左右两个含气管腔，再对照放大图中黄框内的管腔。',
+      '结合气管分叉附近的位置和成对的含气管腔，标记处符合主支气管。若有连续切片，可向头侧追踪至气管分叉确认。'],
+    N11: ['如何辨认局部含气肺实质？',
+      '只看放大图黄框内的区域。比较大面积暗色背景与散在细小亮点、细线的密度及分布。',
+      '框内以低密度含气背景为主，其间可见少量肺纹理，符合这一区域含气肺实质的表现。判断范围仅限黄框内，不能据此推断全肺正常。'],
+    N13: ['如何在胸部 CT 上辨认心脏？',
+      '先在定位图中辨认两侧含气肺野，再看两肺之间、椎体前方的大块软组织。对照软组织窗，沿黄框内的外缘观察轮廓。',
+      '结合两肺之间、椎体前方的位置及较大的连续软组织轮廓，可辨认心脏。椎体位于后方，降主动脉在该层面呈较小的血管截面。']
+  };
+  function sectionLabel(id) {
+    const chapter=chapters[chapterFor(id)];
+    return '第'+'一二三四五六七八九十'[chapter.ids.indexOf(id)]+'节';
+  }
+  function guideOverlay(id,index) {
+    if(id!=='N01'||index!==1)return '';
+    return `<svg class="lb-vessel-guide" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M55 62L55 24M52 27L55 24L58 27" fill="none" stroke="#071c28" stroke-width="2.3"/>
+      <path d="M55 62L55 24M52 27L55 24L58 27" fill="none" stroke="#65f6ed" stroke-width="1.2" stroke-linecap="round"/>
+    </svg>`;
+  }
   const observationCues = {
-    N01:'从标记处往外周走，看看亮影在哪里分叉、在哪里变细。',
-    N02:'看放大图，先指出管腔，再沿管腔绕一圈找薄壁。',
-    N09:'在定位图找到气管分叉，再把标记处的管腔与分叉位置对上。',
-    N11:'把视线限定在标记的小块肺野，比较里面的含气背景与血管。',
-    N13:'先找到两侧肺野，再沿中间软组织的外缘看一圈。',
     L01:'先圈出目标边缘，再比较病灶内部和附近肺野的亮度。',
     L08:'沿近圆形局灶影的轮廓走一圈，再观察内部是否均匀。',
     L13:'在靠近胸膜的位置找到淡影，看看淡影里的肺纹理是否可辨。',
@@ -949,11 +1001,13 @@
   };
   function quickCheck(example,questions) {
     const available=questions.filter(q=>!q.imagePlaceholder);
-    const q=available.find(item=>item.id===example.id) || available[exampleIndex % available.length];
+    const direct=available.find(item=>item.id===example.id);
+    const related=available.find(item=>item.figure && example.atlas?.includes(Number(item.figure)));
+    const q=direct || related || available.find(item=>!saved.answers[item.id]) || available[0];
     if(!q)return '';
     return `<details class="lb-quick" data-question="${html(q.id)}">
       <summary>练一练</summary>
-      <p class="quick-hint">选一项查看解析，不计入本课练习进度。</p>
+      <p class="quick-hint">${direct?'同题自测':related?'同图练习':'本节复习题'} · 选择后查看解析，不计入本节练习进度。</p>
       ${studyImage(q,false)}
       ${q.caseFacts ? caseFactsTable(q) : ''}
       <fieldset><legend>${html(q.prompt)}</legend>
@@ -976,19 +1030,19 @@
     return `<div class="lb-lesson-heading"><h1 tabindex="-1">${topic.title}</h1>
       <p>${isRads ? '按 ACR v2022 学三步：先认识类别，再跟着算一题，最后自己判一题。' : topic.subtitle}</p></div>
       <div class="lb-lesson-controls">
-        <label class="lb-example-picker">${isRads?'步骤':'题'} ${exampleIndex+1} / ${examples.length}<select id="learningExamplePicker" aria-label="选择本课题库">${examples.map((item,i)=>`<option value="${i}" ${i===exampleIndex?'selected':''}>${html(item.objective)}</option>`).join('')}</select></label>
-        <div class="lb-example-turn"><button class="lb-text-button" data-action="prev-example" ${exampleIndex===0?'disabled':''}>← ${isRads?'上一步':'上一题'}</button>
-        <button class="lb-button" data-action="${last?'topic-practice':'next-example'}">${last?'本课练习 · '+questions.length+' 题':isRads?['跟着算一题','自己判一题'][exampleIndex]:'下一题'} ${icon('arrow')}</button></div>
+        <label class="lb-example-picker">第 ${exampleIndex+1} 题 / 共 ${examples.length} 题<select id="learningExamplePicker" aria-label="选择本节题库">${examples.map((item,i)=>`<option value="${i}" ${i===exampleIndex?'selected':''}>${html(item.objective)}</option>`).join('')}</select></label>
+        <div class="lb-example-turn"><button class="lb-text-button" data-action="prev-example" ${exampleIndex===0?'disabled':''}>← 上一题</button>
+        <button class="lb-button" data-action="${last?'topic-practice':'next-example'}">${last?'本节练习 · '+questions.length+' 题':'下一题'} ${icon('arrow')}</button></div>
       </div>
       ${example.classification ? radsSelector() : ''}
       <div class="lb-detail-grid lb-focused-lesson ${example.classification?'lb-rads-lesson':''}">
-        <div class="lb-image-panel"><div class="lb-image-header"><span>${example.branchLesson ? '连续切片 · 滚动或拖动滑块' : example.classification ? '分类图例 · 选择类别对照' : '教学影像'}</span><button class="lb-text-button" data-action="zoom">⤢ 放大查看</button></div>
+        <div class="lb-image-panel"><div class="lb-image-header"><span>${example.branchLesson ? '连续切片 · 上下拖动图像或滚动切层' : example.classification ? '分类图例 · 选择类别对照' : '教学影像'}</span><button class="lb-text-button" data-action="zoom">⤢ 放大查看</button></div>
           ${example.classification ? `<div data-rads-visual>${radsVisualCase(3)}</div>` : studyImage(example,true)}
           ${example.classification ? '' : `<div class="lb-image-footer"><span>${imageNote(example,true)}</span></div>`}${imageCredit(example)}</div>
         <article class="lb-detail-copy lb-lesson-notes">${example.classification ? `<div data-rads-reason aria-live="polite">${radsReason(3)}</div>` : `<h2>${html(example.objective)}</h2>
-          ${basic ? `<p class="lb-observe">${html(observationCues[example.id] || example.objective)}</p><details class="lb-disclosure"><summary>查看答案与图上依据</summary><p><strong>${html(optionText(example,example.answer))}</strong></p><p>${html(example.explanation)}</p></details>` :
+          ${basic ? `<p class="lb-observe"><strong>观察提示</strong>${html(structureGuide[example.id]?.[1] || observationCues[example.id] || example.objective)}</p><details class="lb-disclosure"><summary>查看判断依据</summary><p><strong>${html(optionText(example,example.answer))}</strong></p><p>${html(example.explanation)}</p></details>` :
           example.step ? `<p>${html(example.explanation)}</p><p class="lb-observe">${html(example.step)}</p><details class="lb-disclosure" ${exampleIndex===1?'open':''}><summary>${exampleIndex===1?'算完后怎样定级？':'核对我的判断'}</summary><p>${html(example.reason)}</p></details>` : lessonExplanation(example)}`}
-          ${example.classification ? `<details class="lb-disclosure"><summary>平均径怎么算？</summary><p>在同一平面量长径和垂直短径，取平均值并记录到 0.1 mm。例如 (8.0 + 6.0) ÷ 2 = 7.0 mm。部分实性结节分别记录整体和实性成分的平均径。</p></details><details class="lb-disclosure"><summary>筛查分级与报告模板</summary><p>本课使用 ACR v2022。S 是附加标记，用于与肺癌无关、但具有或可能具有临床意义的发现。项目报告模板中的 4C、5 等选项属于另一套表单。</p></details>` : ''}
+          ${example.classification ? `<details class="lb-disclosure"><summary>平均径怎么算？</summary><p>在同一平面量长径和垂直短径，取平均值并记录到 0.1 mm。例如 (8.0 + 6.0) ÷ 2 = 7.0 mm。部分实性结节分别记录整体和实性成分的平均径。</p></details><details class="lb-disclosure"><summary>筛查分级与报告模板</summary><p>本节使用 ACR v2022。S 是附加标记，用于与肺癌无关、但具有或可能具有临床意义的发现。项目报告模板中的 4C、5 等选项属于另一套表单。</p></details>` : ''}
           ${example.measurement ? measurementGuide() : ''}
           ${example.branchLesson ? `<p class="lb-observe" data-slice-hint>${sliceHint()}</p>${bronchialDiagram(example)}` : ''}
           ${example.caseAnswer ? `<details class="lb-disclosure"><summary>核对肺叶、肺段与定位依据</summary><p><strong>${example.caseAnswer}</strong></p><p>${example.caseReason}</p></details>` : ''}
@@ -1031,13 +1085,13 @@
               <span class="lb-option-letter">${'ABCD'[index]}</span><span>${html(option.text)}</span><span class="lb-option-dot"></span>
             </label>`).join('')}
           </fieldset>
-          ${question.imagePlaceholder ? `<div class="lb-feedback" role="status"><span>${icon('image')}</span><div><strong>图片待补充</strong><p>当前图片用于版式预览，补充对应影像后开放作答。</p></div></div><button class="lb-button" data-action="next">${position === queue.length - 1 ? '查看练习小结' : '下一题'} ${icon('arrow')}</button>` : answer ? `<div class="lb-feedback ${matches ? 'lb-matched' : 'lb-needs-review'}" role="status"><span>${matches ? icon('check') : '↻'}</span><div>
+          ${question.imagePlaceholder ? `<div class="lb-feedback" role="status"><span>${icon('image')}</span><div><strong>图片待补充</strong><p>当前图片用于版式预览，补充对应影像后开放作答。</p></div></div><button class="lb-button" data-action="next">${position === queue.length - 1 ? '查看本节小结' : '下一题'} ${icon('arrow')}</button>` : answer ? `<div class="lb-feedback ${matches ? 'lb-matched' : 'lb-needs-review'}" role="status"><span>${matches ? icon('check') : '↻'}</span><div>
             <strong>${matches ? '回答正确' : '再观察一次'}</strong>
             ${matches ? '' : `<p>正确答案为 ${'ABCD'[referenceIndex]} · ${html(optionText(question, question.answer))}。</p>`}
             <p>${html(question.explanation)}</p>
             ${question.id==='rads-solid-new' && saved.answers['rads-solid-baseline'] ? '<p><strong>同为 6.5 mm：</strong>首次筛查为 3 类；复查新发为 4A 类。</p>' : ''}
           </div></div>
-          <div class="lb-question-actions"><button class="lb-text-button" data-action="reanswer">重新作答</button><button class="lb-button" data-action="next">${position === queue.length - 1 ? '查看练习小结' : '下一题'} ${icon('arrow')}</button></div>`
+          <div class="lb-question-actions"><button class="lb-text-button" data-action="reanswer">重新作答</button><button class="lb-button" data-action="next">${position === queue.length - 1 ? '查看本节小结' : '下一题'} ${icon('arrow')}</button></div>`
             : `<button class="lb-button lb-submit" data-action="submit" disabled>提交答案 ${icon('arrow')}</button>`}
         </div>
       </div>
@@ -1047,18 +1101,20 @@
   function summary() {
     const all = groupQuestions(topicId);
     const result = tools.summarize(all, saved.answers);
+    const last=saved.lastAttempt?.[topicId];
     const nextTopic = topics[topics.indexOf(topicById(topicId)) + 1];
     return `<div class="lb-summary">
-      <div class="lb-summary-icon">${icon('check')}</div><h1 tabindex="-1">${topicById(topicId).title} · 练习小结</h1>
+      <div class="lb-summary-icon">${icon('check')}</div><h1 tabindex="-1">${topicById(topicId).title} · 本节小结</h1>
+       ${Number.isInteger(last?.correct)&&Number.isInteger(last?.answered)?`<p>上一轮答对 ${last.correct} / ${last.answered} 道已提交题目</p>`:''}
       <div class="lb-summary-stats">
-        <div><strong>${result.answered}<small> / ${result.total}</small></strong><span>本组已提交</span></div>
+        <div><strong>${result.answered}<small> / ${result.total}</small></strong><span>本节已提交</span></div>
         <div><strong>${result.correct}<small> / ${result.answered}</small></strong><span>答对题目</span></div>
         <div><strong>${result.wrong.length}</strong><span>待回顾题目</span></div>
       </div>
       <div class="lb-summary-actions">
         <button class="lb-button lb-outline" data-action="review-wrong" ${result.wrong.length ? '' : 'disabled'}>回顾待复习题</button>
-        <button class="lb-button lb-outline" data-action="restart" ${result.answered ? '' : 'disabled'}>重做本组</button>
-        ${result.answered < result.total ? '<button class="lb-button" data-action="topic-practice">继续未答题 →</button>' : nextTopic ? `<button class="lb-button" data-action="topic" data-topic="${nextTopic.id}">下一课 · ${nextTopic.title} →</button>` : '<button class="lb-button" data-action="overview">返回课程目录 →</button>'}
+        <button class="lb-button lb-outline" data-action="restart" ${result.answered ? '' : 'disabled'}>重新练习</button>
+        ${result.answered < result.total ? '<button class="lb-button" data-action="topic-practice">继续未答题 →</button>' : nextTopic ? `<button class="lb-button" data-action="topic" data-topic="${nextTopic.id}">下一节 · ${nextTopic.title} →</button>` : '<button class="lb-button" data-action="overview">返回课程目录 →</button>'}
       </div>
     </div>
     ${topicId==='report-topic-8' && radsDrills.every(q=>saved.answers[q.id]) ? `<div class="lb-case-review"><table class="lb-case-facts"><caption>四道分级题对照</caption><thead><tr><th>结节类型</th><th>筛查条件</th><th>平均径</th><th>参考分级</th></tr></thead><tbody>${radsDrills.map(q=>`<tr>${q.caseFacts.map(([,v])=>`<td>${html(v)}</td>`).join('')}<td>${q.answer} 类</td></tr>`).join('')}</tbody></table></div>` : ''}
@@ -1071,6 +1127,7 @@
   }
 
   function render() {
+    root.classList.remove('lb-no-direction');
     const step = page === 'practice' ? 1 : page === 'summary' ? 2 : 0;
     const inHub = root.parentElement.matches('.rd-studying');
     const focused = page === 'drills';
@@ -1090,13 +1147,13 @@
       </div>
       <div class="lb-body">
         ${bank && !focused && page !== 'overview' ? `<div class="lb-course-nav">
-        <nav class="lb-breadcrumb" aria-label="当前位置"><button data-action="overview">← 课程目录</button><span>/</span><span>${chapters[chapterIndex].title}</span></nav>
-        <nav class="lb-stage-nav" aria-label="本课学习流程">${['本课题库','本课练习','练习小结'].map((label,i)=>`<button data-action="${['examples','topic-practice','lesson-summary'][i]}" ${i===step?'aria-current="step"':''}><span>${i+1}</span>${label}</button>`).join('')}</nav></div>` : ''}
+        <nav class="lb-breadcrumb" aria-label="当前位置"><button data-action="overview">← 课程目录</button><span>/</span><span>第${'一二三'[chapterIndex]}章 · ${chapters[chapterIndex].title}</span><span>/</span><span>${sectionLabel(topicId)} · ${topicById(topicId).title}</span></nav>
+        <nav class="lb-stage-nav" aria-label="本节学习流程">${['本节题库','本节练习','本节小结'].map((label,i)=>`<button data-action="${['examples','topic-practice','lesson-summary'][i]}" ${i===step?'aria-current="step"':''}><span>${i+1}</span>${label}</button>`).join('')}</nav></div>` : ''}
         ${content}
         <div class="lb-footer"><span>EI · 放射科规培生教学游戏</span></div>
       </div>
     </div>
-    ${current ? `<dialog class="lb-zoom-dialog" aria-label="教学图像预览"><div class="lb-image-header"><strong>${current.number || displayNumbers[current.id]} · ${current.imagePlaceholder ? '占位图' : current.caseFacts ? '教学 CT' : (current.atlas || current.branchLesson) ? '本课题库' : page === 'detail' || showAnswer ? '答案图' : '题图'}</strong><button class="lb-text-button" data-action="close-zoom" autofocus>关闭 ✕</button></div>${current.classification ? '<div class="lb-rads-gallery" data-rads-zoom></div>' : studyImage(current, page === 'detail' || showAnswer)}</dialog>` : ''}`;
+    ${current ? `<dialog class="lb-zoom-dialog" aria-label="教学图像预览"><div class="lb-image-header"><strong>${current.number || displayNumbers[current.id]} · ${current.imagePlaceholder ? '占位图' : current.caseFacts ? '教学 CT' : (current.atlas || current.branchLesson) ? '本节题库' : page === 'detail' || showAnswer ? '答案图' : '题图'}</strong><button class="lb-text-button" data-action="close-zoom" autofocus>关闭 ✕</button></div>${current.classification ? '<div class="lb-rads-gallery" data-rads-zoom></div>' : studyImage(current, page === 'detail' || showAnswer)}</dialog>` : ''}`;
     if (focused) window.focusDrills.mount(root.querySelector('#focusDrills'),drill,changeDrill,html);
     if (inHub) root.parentElement.scrollTop = 0;
     else window.scrollTo(0, 0);
@@ -1119,6 +1176,10 @@
   }, true);
 
   root.addEventListener('change', event => {
+    if(event.target.matches('[data-direction]')){
+      root.classList.toggle('lb-no-direction',!event.target.checked);
+      return;
+    }
     if (event.target.id === 'learningExamplePicker') {
       exampleIndex = Number(event.target.value);
       trackView(true);
@@ -1207,18 +1268,22 @@
         showAnswer = false;
         persist();
         break;
-      case 'restart':
+      case 'restart': {
         queue = groupQuestions(topicId);
+        const {correct,answered}=tools.summarize(queue,saved.answers);
+        const lastAttempt={...saved.lastAttempt,[topicId]:{correct,answered}};
         queue.forEach(question => {
           delete saved.answers[question.id];
           delete saved.optionOrder[question.id];
         });
         saved = tools.hydrate(bank, saved);
+        saved.lastAttempt=lastAttempt;
         persist();
         position = 0;
         showAnswer = false;
         page = 'practice';
         break;
+      }
       case 'review-wrong': {
         queue = groupQuestions(topicId).filter(question => saved.answers[question.id] && saved.answers[question.id] !== question.answer);
         position = 0;

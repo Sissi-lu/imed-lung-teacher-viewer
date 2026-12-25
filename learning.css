@@ -849,3 +849,18 @@ body[data-skin] :is(.lb-entry, .lb-mobile-entry) small {
  .lb-root .ei-course-nav {margin-left:0;flex-wrap:wrap;gap:6px}
 }
 
+
+.lb-root .lb-panel-crop .lb-vessel-guide {
+ position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 1px 1px #000);
+}
+.lb-root.lb-no-direction .lb-vessel-guide {display:none}
+.lb-root .lb-image-footer label {display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.lb-root .lb-image-footer input[data-direction] {width:16px;height:16px;accent-color:#237c76}
+.lb-root .lb-breadcrumb {display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:15px}
+.lb-root .lb-lesson-notes h2,.lb-root .lb-question-panel h2 {font-size:clamp(20px,2.2vw,25px);line-height:1.45}
+.lb-root .lb-lesson-notes :is(p,summary,legend),.lb-root .lb-stage-nav button {font-size:16px;line-height:1.65}
+.lb-root .lb-lesson-controls .lb-example-picker {flex-wrap:wrap;gap:8px}
+.lb-root .lb-example-picker select {max-width:100%;text-overflow:ellipsis}
+.lb-root .lb-lesson-notes .lb-observe {border-radius:14px;padding:14px;background:var(--wash);color:var(--ink)}
+.lb-root .lb-lesson-notes .lb-observe strong {display:block;margin-bottom:4px}
+.lb-root [data-segment-frame] {touch-action:none;cursor:ns-resize;user-select:none}
