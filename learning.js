@@ -1006,16 +1006,23 @@
     const q=direct || related || available.find(item=>!saved.answers[item.id]) || available[0];
     if(!q)return '';
     return `<details class="lb-quick" data-question="${html(q.id)}">
-      <summary>练一练</summary>
-      <p class="quick-hint">${direct?'同题自测':related?'同图练习':'本节复习题'} · 选择后查看解析，不计入本节练习进度。</p>
-      ${studyImage(q,false)}
-      ${q.caseFacts ? caseFactsTable(q) : ''}
-      <fieldset><legend>${html(q.prompt)}</legend>
-        ${orderedOptions(q).map((opt,i)=>`<label>
-          <input type="radio" name="quick-answer" value="${html(opt.id)}">
-          <b>${String.fromCharCode(65+i)}</b> ${html(opt.text)}</label>`).join('')}
-      </fieldset>
-      <div class="quick-result" role="status" hidden><strong></strong><p>${html(q.explanation)}</p></div>
+      <summary><span class="quick-title">${icon('book')}练一练</span>
+        <span class="quick-kind">${direct?'同题自测':related?'同图练习':'本节复习题'}</span>
+        <span class="quick-toggle"><span>展开答题</span><span>收起</span>${icon('arrow')}</span>
+      </summary>
+      <div class="quick-body">
+        <div class="quick-visual">${studyImage(q,false)}
+          ${q.caseFacts ? caseFactsTable(q) : ''}
+        </div>
+        <fieldset><legend>${html(q.prompt)}</legend>
+          <p class="quick-hint">选择后查看解析，不计入本节练习进度。</p>
+          <div class="quick-options">${orderedOptions(q).map((opt,i)=>`<label>
+            <input type="radio" name="quick-answer" value="${html(opt.id)}">
+            <b>${String.fromCharCode(65+i)}</b><span>${html(opt.text)}</span></label>`).join('')}
+          </div>
+        </fieldset>
+        <div class="quick-result" role="status" hidden><strong></strong><p>${html(q.explanation)}</p></div>
+      </div>
     </details>`;
   }
 
@@ -1047,9 +1054,9 @@
           ${example.branchLesson ? `<p class="lb-observe" data-slice-hint>${sliceHint()}</p>${bronchialDiagram(example)}` : ''}
           ${example.caseAnswer ? `<details class="lb-disclosure"><summary>核对肺叶、肺段与定位依据</summary><p><strong>${example.caseAnswer}</strong></p><p>${example.caseReason}</p></details>` : ''}
           ${topicId === 'report-topic-1' ? `<details class="lb-disclosure"><summary>复习肺叶与肺段的定位顺序</summary>${anatomyGuide}</details>` : ''}
-          ${quickCheck(example,questions)}
         </article>
-      </div>`;
+      </div>
+      ${quickCheck(example,questions)}`;
   }
 
   function lessonExplanation(example) {
@@ -1175,6 +1182,12 @@
     if (fallback) fallback.hidden = false;
   }, true);
 
+  root.addEventListener('toggle',event=>{
+    const panel=event.target;
+    if(panel.matches('.lb-quick[open]') && panel.isConnected){
+      panel.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    }
+  },true);
   root.addEventListener('change', event => {
     if(event.target.matches('[data-direction]')){
       root.classList.toggle('lb-no-direction',!event.target.checked);
@@ -1194,6 +1207,7 @@
       const correct=event.target.value===q.answer;
       result.querySelector('strong').textContent=correct?'回答正确':'正确答案为 '+optionText(q,q.answer);
       result.hidden=false;
+      result.classList.toggle('is-correct',correct);
       box.querySelectorAll('input').forEach(input=>{
         input.parentElement.classList.toggle('quick-right',input.value===q.answer);
         input.parentElement.classList.toggle('quick-wrong',input.checked && !correct);

@@ -829,19 +829,55 @@ body[data-skin] :is(.lb-entry, .lb-mobile-entry) small {
 }
 .lb-root .lb-course-progress strong {font-size:30px;line-height:1.15}
 .lb-root .lb-course-progress progress {height:12px;accent-color:#268674}
-.lb-root .lb-quick {margin-top:18px;border:1px solid var(--edge);background:var(--wash);border-radius:16px;padding:14px}
-.lb-root .lb-quick summary {display:flex;justify-content:space-between;align-items:center;color:var(--ink)}
-.lb-quick summary::after {content:"+"}
-.lb-quick[open] summary::after {content:"-"}
-.lb-quick .quick-hint {color:var(--soft-ink)}
-.lb-quick fieldset {min-width:0;border:0;margin:16px 0 0;padding:0}
-.lb-quick legend {font-weight:700;line-height:1.55}
-.lb-quick fieldset label {cursor:pointer;display:flex;align-items:center;gap:9px;margin-top:9px;padding:12px;border:1px solid var(--edge);background:var(--paper);border-radius:12px;line-height:1.5}
-.lb-quick input[type=radio] {width:16px;height:16px;flex:none;accent-color:#267c68}
-.lb-quick fieldset label.quick-right {border-color:#34866d;background:color-mix(in srgb,#66caa7 20%,var(--paper))}
-.lb-quick fieldset label.quick-wrong {border-color:#cf795e;background:color-mix(in srgb,#ef966c 18%,var(--paper))}
-.lb-quick .quick-result {margin-top:14px}
+.lb-root .lb-quick {
+ container-type:inline-size; margin:24px 0 8px; border:1px solid var(--edge);
+ background:var(--paper);border-radius:20px;overflow:hidden;scroll-margin-block:20px;
+}
+.lb-root .lb-quick summary {
+ display:flex;align-items:center;gap:12px;color:var(--ink);cursor:pointer;
+ padding:16px 22px;background:linear-gradient(110deg,color-mix(in srgb,#68cbb0 20%,var(--paper)),var(--wash));
+}
+.lb-quick summary::-webkit-details-marker {display:none}
+.lb-quick .quick-title,.lb-quick .quick-toggle {display:inline-flex;align-items:center;gap:8px;font-weight:700}
+.lb-quick .quick-title {font-size:20px}
+.lb-quick .quick-kind {font-size:14px;color:var(--soft-ink);padding-left:12px;border-left:1px solid var(--edge)}
+.lb-quick .quick-toggle {margin-left:auto;font-size:14px}
+.lb-quick .quick-toggle svg {width:18px;height:18px;transform:rotate(90deg)}
+.lb-quick[open] .quick-toggle svg {transform:rotate(-90deg)}
+.lb-quick:not([open]) .quick-toggle span:last-of-type,.lb-quick[open] .quick-toggle span:first-child {display:none}
+.lb-quick .quick-body {
+ display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start;
+ gap:clamp(16px,2.6cqw,32px);padding:clamp(16px,2.6cqw,32px);
+}
+.lb-quick .quick-visual {min-width:0;align-self:center}
+.lb-quick .quick-visual .lb-source-image {gap:10px}
+.lb-quick .lb-panel-crop {border-radius:10px}
+.lb-quick fieldset {min-width:0;border:0;margin:0;padding:0}
+.lb-quick legend {font-weight:750;font-size:clamp(18px,2cqw,22px);line-height:1.5;padding:0}
+.lb-root .lb-quick .quick-hint {font-size:14px;color:var(--soft-ink);margin:6px 0 16px}
+.lb-quick .quick-options {display:grid;gap:9px}
+.lb-quick fieldset label {
+ position:relative;cursor:pointer;display:flex;align-items:center;gap:12px;padding:10px 14px;
+ border:1px solid var(--edge);background:var(--wash);border-radius:13px;line-height:1.5;
+}
+.lb-quick label b {display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:10px;background:var(--paper)}
+.lb-quick input[type=radio] {position:absolute;width:1px;height:1px;opacity:0}
+.lb-quick label:hover {border-color:var(--cyan)}
+.lb-quick label:focus-within,.lb-quick summary:focus-visible {outline:2px solid var(--cyan);outline-offset:-3px}
+.lb-quick fieldset .quick-right {border-color:#34866d;background:color-mix(in srgb,#66caa7 20%,var(--paper))}
+.lb-quick fieldset .quick-wrong {border-color:#cf795e;background:color-mix(in srgb,#ef966c 18%,var(--paper))}
+.lb-quick .quick-right b {background:#28755e;color:white}
+.lb-quick .quick-wrong b {background:#ac5036;color:white}
+.lb-quick .quick-result {grid-column:1/-1;padding:16px 20px;border-radius:12px;background:var(--wash);border-left:4px solid #cf795e}
+.lb-quick .quick-result.is-correct {border-color:#34866d}
+.lb-quick .quick-result p {margin:6px 0 0;line-height:1.7}
 .lb-quick .quick-result[hidden] {display:none}
+@container(max-width:740px){
+ .lb-quick .quick-body {grid-template-columns:minmax(0,1fr)}
+ .lb-root .lb-quick summary {padding:14px;gap:8px}
+}
+@container(max-width:360px){.lb-quick .quick-kind{display:none}}
+
 @container(max-width:800px){
  .lb-root .lb-course-progress {width:100%;grid-template-columns:1fr auto;align-items:center;padding:14px}
  .lb-root .lb-course-progress progress,.lb-root .lb-course-progress span {grid-column:1/-1}
