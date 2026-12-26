@@ -7,8 +7,22 @@ window.practiceReview = (() => {
    typeof review?.[key] === 'string' && review[key].trim());
  }
 
+ function reviewRequest(draft) {
+  const request={caseId:meta?.caseId,mode:window.practiceMode,submittedAt:draft.submittedAt};
+  if(account.active?.demo){
+   const e=draft.evaluation;
+   request.demoToken=account.active.demoToken;
+   request.grades={
+    comparisons:e.comparisons.map(({id,correct})=>({id,correct:!!correct})),
+    score:e.score,reportScore:e.reportScore,reportMax:e.reportMax,
+    localizationScore:e.localizationScore,complete:e.complete,matched:e.matched
+   };
+  }
+  return request;
+ }
+
  function eligible(draft) {
-  return window.account?.active && !account.active.demo && !account.review && !exam.active() &&
+  return window.account?.active && !account.review && !exam.active() &&
    window.resultProvider.mode === 'server' && /^\d+$/.test(meta?.caseId) &&
    draft.submitted && draft.evaluation && draft.submittedAt;
  }
@@ -67,14 +81,13 @@ window.practiceReview = (() => {
   const e = draft.evaluation;
   if (!eligible(draft) || e.aiReview || states.get(e) === 'pending') return;
   const visit = account.active;
-  const request = {caseId:meta.caseId, mode:window.practiceMode, submittedAt:draft.submittedAt};
+  const request = reviewRequest(draft);
   const current = () => account.active === visit && !account.review && !busy &&
    meta?.caseId === request.caseId && getDraft() === draft && draft.evaluation === e && draft.submitted;
   states.set(e, 'pending');
   render(draft);
   try {
-   // The server reads this account's saved submission, not a browser-supplied prompt.
-   await accountSave();
+   if(!visit.demo)await accountSave();
    if (!current()) return;
    const result = await account.request('/api/practice/review', request, {signal:AbortSignal.timeout(40000)});
    if (!current()) return;
@@ -88,7 +101,7 @@ window.practiceReview = (() => {
    if (current() && teachingBoard) render(draft);
   }
  }
- return {render, generate};
+ return {render, generate, reviewRequest};
 })();
 
  const observationCues = {
@@ -140,7 +153,7 @@ window.mountReviewDeck = function(draft) {
   return {field,row,grade,mark};
  }).filter(item => item.row);
  if (!items.length) return;
- const request = {caseId:meta?.caseId,mode:window.practiceMode,submittedAt:draft.submittedAt};
+ const request = window.practiceReview.reviewRequest(draft);
  const annotated = draft.practice?.sliceIndex;
  const valid = z => Number.isInteger(z) && z >= 0 && z < dims[2];
  const target = meta?.hasMask && valid(meta.target) ? meta.target : null;
@@ -267,7 +280,7 @@ window.mountReviewDeck = function(draft) {
   summary.hidden=n!==1;
   growth.hidden=n!==2;
   intro.textContent=n===0?'第 '+(current+1)+' 题 · '+items[current].field.label:n===1?'本次病例':'跨病例成长';
-  chat.hidden=!!account.active?.demo||n!==0;
+  chat.hidden=n!==0;
   log.hidden=form.hidden=n!==0||chat.getAttribute('aria-expanded')!=='true';
   scroll.scrollTop=0;
  }

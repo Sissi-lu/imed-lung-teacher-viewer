@@ -408,6 +408,10 @@ window.rounds = (() => {
     submissionId:draft.localization.submissionId,demoAnnotation:account.active?.demo?account.active.annotation:undefined,answers:draft.answers,findings:draft.findings,diagnosis:draft.diagnosis});
    if(current!==meta||draft!==getDraft()||!account.active)return false;
    if(result.growth)provider.training.growth=result.growth;
+   if(account.active.demo){
+    account.active.demoToken=result.demoToken;
+    delete result.demoToken;
+   }
    draft.roundResult=result;
   }catch(err){toast(err.message);return false}
   finally{if(button)button.disabled=false}

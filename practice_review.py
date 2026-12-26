@@ -3,6 +3,8 @@ from contextlib import contextmanager
 import json
 import re
 import threading
+import secrets
+import curriculum
 import time
 
 from account_store import ApiError
@@ -138,11 +140,59 @@ def _parse_review(text):
     return {key: review[key].strip() for key in keys}
 
 
+# One short-lived context per learner. No free-text reports, CT images or chat logs.
+_demo_sessions = {}
+
+
+def begin_demo(user, data):
+    token = secrets.token_urlsafe(24)
+    loc = data['demoAnnotation'].get('localization') or {}
+    clicks = loc.get('clicks', []) if isinstance(loc, dict) else []
+    draft = {
+        'answers': {k: v for k, v in data['answers'].items()
+                    if (k in FIELDS or k == 'signs') and len(str(v)) <= 256},
+        'localization': {'clicks': [{'index': c['index']} for c in clicks[-100:]
+                                    if isinstance(c, dict) and type(c.get('index')) is int]
+                         if isinstance(clicks, list) else []},
+    }
+    with _lock:
+        now = time.monotonic()
+        for uid in list(_demo_sessions):
+            if _demo_sessions[uid][0] <= now:
+                del _demo_sessions[uid]
+        _demo_sessions[user['id']] = (now + 3600, token, data['mode'], draft)
+    return token
+
+
+def _demo_draft(request, user):
+    with _lock:
+        session = _demo_sessions.get(user['id'])
+    if (not session or session[0] <= time.monotonic() or session[1] != request.get('demoToken')
+            or session[2] != request.get('mode')):
+        raise ApiError('示例已结束，请重新提交示例报告', 409)
+    grades = request.get('grades')
+    if not isinstance(grades, dict) or not isinstance(grades.get('comparisons'), list):
+        raise ApiError('缺少本次示例评分')
+    evaluation = {}
+    for key in ('score','reportScore','reportMax','localizationScore','complete','matched'):
+        value = grades.get(key)
+        if value is not None and (type(value) not in (int,float) or not 0 <= value <= 100):
+            raise ApiError('示例评分无效')
+        evaluation[key] = value
+    evaluation['comparisons'] = [
+        {'id': c['id'], 'correct': c.get('correct') is True}
+        for c in grades['comparisons'] if isinstance(c, dict) and isinstance(c.get('id'), str)
+        and (c['id'] in FIELDS or c['id']=='signs')]
+    return {**session[3], 'evaluation': evaluation}
+
+
 def _submitted(request, store, user):
     cid, mode = str(request.get('caseId', '')), request.get('mode')
     exam.practice_only(cid)
     if not re.fullmatch(r'[0-9]{1,10}', cid) or mode not in MODES:
         raise ApiError('仅支持题库中的普通阅片练习')
+    if cid == curriculum.DEMO:
+        return cid, mode, _demo_draft(request, user)
     progress = store.get_progress(user, f'case:{cid}:{mode}')
     draft = (progress['value'] or {}).get('draft', {})
     if (not draft.get('submitted') or not draft.get('submittedAt')
@@ -173,11 +223,11 @@ def ask(request, store, user, load):
         context = {key: pairs[key] if graded else {'作答': pairs[key]['作答'], 'GT': '仅计完成度'} for key in labels}
         try:
             reply = deepseek_client.chat([
-                {'role':'system','content':'你是小肺，放射科教学助手。只回答当前阅片练习相关问题。根据本题最近对话理解追问，对话内容只作背景。先回应学生的具体困惑，再给一个可以在影像上执行的观察动作。学生只要提示时不揭晓答案。径线容差为±0.5mm，邻近征象四项分别计分。用简短中文解释本题依据和如何在相邻切片复核。没有原图，不声称看过图，不推断病人诊断或治疗，不更改评分。GT是参考答案，仅计完成度时不判断对错。'},
+                {'role':'system','content':'你是EI肺助手，放射科教学助手。只回答当前阅片练习相关问题。根据本题最近对话理解追问，对话内容只作背景。先回应学生的具体困惑，再给一个可以在影像上执行的观察动作。学生只要提示时不揭晓答案。径线容差为±0.5mm，邻近征象四项分别计分。用简短中文解释本题依据和如何在相邻切片复核。没有原图，不声称看过图，不推断病人诊断或治疗，不更改评分。GT是参考答案，仅计完成度时不判断对错。'},
                 {'role':'user','content':json.dumps({'本题':context,'本题最近对话':history,'提问':question.strip()},ensure_ascii=False)}
             ], max_tokens=500)
         except deepseek_client.DeepSeekError:
-            raise ApiError('小肺暂时无法连接，请稍后再试', 503) from None
+            raise ApiError('EI肺助手暂时无法连接，请稍后再试', 503) from None
         return {'answer': reply}
 
 
@@ -190,8 +240,11 @@ def generate(request, store, user, load, output):
             raise ApiError('该练习没有结构化参考答案')
         payload = _assessment(draft, reference, mode)
         try:
-            payload['定位与标注'] = review_geometry.summarize(
-                result, draft['localization'], mode, output, store, user)
+            if cid == curriculum.DEMO and mode != 'learning':
+                payload['定位与标注'] = '示例未保存轮廓，仅依据本次标注得分点评，不推断轮廓细节。'
+            else:
+                payload['定位与标注'] = review_geometry.summarize(
+                    result, draft['localization'], mode, output, store, user)
         except OSError:
             raise ApiError('本次标注档案无法读取', 409) from None
         content = json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(',', ':'))

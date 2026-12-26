@@ -236,7 +236,11 @@ class BaseHandler(SimpleHTTPRequestHandler):
      raise ApiError('当前未开放辅助分割',403)
    if course:
     if path=='/api/rounds/draw':return self.send_json(course.draw(self.user,data.get('level')))
-    if path=='/api/rounds/finish':return self.send_json(course.finish(self.user,data,self.load_case))
+    if path=='/api/rounds/finish':
+     result=course.finish(self.user,data,self.load_case)
+     if result.get('demoDone'):
+      result['demoToken']=practice_review.begin_demo(self.user,data)
+     return self.send_json(result)
     if path=='/api/exams/submissions':
      return self.send_json(course.assess(self.user,data,self.load_case))
     if path=='/api/practice/submissions':
